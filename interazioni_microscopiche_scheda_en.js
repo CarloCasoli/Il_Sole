@@ -1,4 +1,4 @@
-SCHEDA = String.raw`
+SCHEDA_EN = String.raw`
 %% First line: do not modify. Below is the description in Markdown:
 %% ## heading  **bold**  *italic*  - list  math inside $...$
 %% Do not use backticks inside the text.
