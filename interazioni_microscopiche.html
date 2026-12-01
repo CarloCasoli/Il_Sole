@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Carlo Casoli — "Il Sole: Osservazione e Fisica"
+  Licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it
+  Vietati l'uso commerciale e la distribuzione di versioni modificate senza autorizzazione scritta dell'autore.
+-->
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="Microscopic interactions between radiation and matter">Interazioni microscopiche tra radiazione e materia</title>
+<style>
+:root{
+  --bg:#05070d; --panel:#0d1220; --panel2:#141b30; --text:#e8ecf5; --muted:#8b93ab;
+  --accent:#ffb347; --accent2:#ff6b35; --line:#232c47;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;overflow-x:hidden;}
+#app{display:flex;align-items:stretch;justify-content:center;width:100%;max-width:1360px;
+  margin:12px auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  box-shadow:0 12px 36px rgba(0,0,0,0.45);}
+#stage{position:relative;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at center,#0a0e1c 0%,#05070d 70%);overflow:hidden;}
+#tabsBar{display:flex;flex-wrap:wrap;gap:6px;padding:9px 14px;background:rgba(13,18,32,0.88);
+  border-bottom:1px solid var(--line);z-index:2;flex:none;}
+.tab-btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);
+  border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;
+  transition:all .15s ease;}
+.tab-btn:hover{color:var(--text);border-color:var(--muted);}
+.tab-btn.active{background:rgba(255,107,53,0.18);color:var(--text);border-color:var(--accent2);
+  box-shadow:0 0 0 1px rgba(255,107,53,0.35);}
+#canvasWrap{position:relative;flex:1 1 auto;height:390px;min-height:360px;
+  display:flex;gap:10px;padding:10px 14px;}
+#simCanvas{flex:1.5;min-width:0;height:100%;display:block;border-radius:8px;
+  border:1px solid var(--line);background:rgba(5,7,13,0.55);}
+#specCanvas{flex:1;min-width:0;height:100%;display:block;border-radius:8px;
+  border:1px solid var(--line);background:rgba(5,7,13,0.55);}
+#outcomeBar{padding:6px 14px;background:rgba(13,18,32,0.88);border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  font-size:12px;color:var(--accent);display:flex;justify-content:space-between;align-items:center;
+  gap:8px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#bottomDesc{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;padding:8px 14px;
+  background:rgba(13,18,32,0.65);flex:0 0 auto;align-items:stretch;}
+#bottomDesc .stats{margin:0;padding:7px 10px;gap:3px;font-size:11.5px;line-height:1.35;
+  justify-content:center;border:1px solid var(--line);}
+#bottomDesc .stats .pill{margin-top:2px;padding:2px 7px;font-size:12px;}
+#panel{width:320px;flex:0 0 320px;background:var(--panel);border-left:1px solid var(--line);
+  padding:14px 16px;display:flex;flex-direction:column;
+  gap:12px;justify-content:flex-start;}
+.ctrl-box{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:11px 12px;display:flex;flex-direction:column;gap:11px;}
+#panel h1{font-size:15px;font-weight:600;margin:0 0 2px;letter-spacing:.2px;}
+#panel p.sub{margin:0;color:var(--muted);font-size:12px;line-height:1.5;}
+.ctrl{display:flex;flex-direction:column;gap:6px;}
+.ctrl label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;}
+.ctrl label b{color:var(--text);font-weight:500;}
+input[type=range]{width:100%;accent-color:var(--accent);}
+select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
+  border-radius:8px;padding:8px 10px;font-size:12px;cursor:pointer;}
+select:focus{outline:none;border-color:var(--accent);}
+#fireBtn{background:var(--accent2);color:#1a0d05;border:none;border-radius:8px;
+  padding:11px;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:.2px;}
+#fireBtn:active{transform:translateY(1px);}
+.btn-row{display:flex;gap:8px;}
+.btn-row button{flex:1;background:transparent;color:var(--muted);border:1px solid var(--line);
+  border-radius:8px;padding:8px;font-size:12px;cursor:pointer;}
+.btn-row button:hover{color:var(--text);border-color:var(--muted);}
+.btn-row button.on{color:var(--accent);border-color:var(--accent);}
+.stats{background:var(--panel2);border-radius:8px;padding:11px 13px;display:flex;
+  flex-direction:column;gap:6px;font-size:12px;line-height:1.45;}
+.stats .pill{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:6px;
+  background:var(--bg);border:1px solid var(--line);color:var(--accent);
+  font-family:"Cambria Math","Times New Roman",serif;font-size:12.5px;}
+hr{border:none;border-top:1px solid var(--line);margin:2px 0;}
+.tools{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+.tools .cc-badge{margin-left:0}
+
+/* Schermi medi / tablet (701px - 1024px) */
+@media (max-width:1024px) and (min-width:701px){
+  #app{flex-direction:column;margin:0;border:none;border-radius:0;}
+  #stage{flex:none;}
+  #canvasWrap{flex-direction:row;height:290px;padding:8px 12px;}
+  #simCanvas{flex:1.45;width:auto;height:100%;}
+  #specCanvas{flex:1;width:auto;height:100%;}
+  #bottomDesc{grid-template-columns:1fr 1fr;padding:8px 12px;}
+  #panel{width:auto;flex:none;border-left:none;border-top:1px solid var(--line);padding:14px 16px;gap:10px;}
+}
+
+/* Smartphone in verticale (portrait) */
+@media (max-width:700px) and (orientation:portrait){
+  #app{flex-direction:column;margin:0;border:none;border-radius:0;}
+  #stage{flex:none;}
+  #tabsBar{padding:6px 8px;gap:4px;}
+  .tab-btn{padding:5px 7px;font-size:11px;}
+  #canvasWrap{flex-direction:row;height:230px;padding:6px 8px;gap:6px;}
+  #simCanvas{flex:1.3;width:auto;height:100%;}
+  #specCanvas{flex:1;width:auto;height:100%;}
+  #outcomeBar{padding:4px 8px;font-size:11px;}
+  #bottomDesc{grid-template-columns:1fr;padding:8px;}
+  #panel{width:auto;flex:none;border-left:none;border-top:1px solid var(--line);padding:12px 14px;gap:10px;}
+}
+
+/* Smartphone in orizzontale (landscape) */
+@media (max-height:500px) and (orientation:landscape){
+  #app{height:100vh;height:100dvh;}
+  #tabsBar{padding:5px 8px;gap:4px;}
+  .tab-btn{padding:4px 7px;font-size:11px;}
+  #canvasWrap{padding:6px 8px;gap:6px;}
+  #outcomeBar{padding:4px 8px;font-size:11px;}
+  #panel{width:245px;padding:10px 12px;gap:10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="tabsBar" role="tablist">
+      <button class="tab-btn" data-mode="bb" data-en="1. Bound–bound">1. Bound–bound</button>
+      <button class="tab-btn active" data-mode="bf" data-en="2. Bound–free / Free–bound">2. Bound–free / Free–bound</button>
+      <button class="tab-btn" data-mode="ff" data-en="3. Free–free">3. Free–free</button>
+      <button class="tab-btn" data-mode="sc" data-en="4. Scattering">4. Diffusione</button>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="simCanvas"></canvas>
+      <canvas id="specCanvas"></canvas>
+    </div>
+    <div id="outcomeBar">
+      <span id="eventOutcome">In attesa di fotone...</span>
+      <span id="regimeBadge" style="color:var(--muted);">Spettro continuo (soglia)</span>
+    </div>
+
+    <div id="bottomDesc">
+      <div class="stats" id="physicsDesc"></div>
+      <div class="stats" id="solarRoleBox"></div>
+    </div>
+  </div>
+
+  <div id="panel">
+    <div>
+      <h1><span data-en="⚛ Radiation &amp; matter">⚛ Radiazione e materia</span><span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span></h1>
+      <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span></div>
+      <p class="sub" id="simTitle" data-en="Bound–free and Free–bound: ionization and recombination">Bound–free e Free–bound: ionizzazione e ricombinazione</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button id="fireBtn" data-en="▶ Fire photon">▶ Lancia fotone</button>
+      <div class="btn-row">
+        <button id="autoBtn" class="on" data-en="Auto stream: ON">Flusso: ON</button>
+        <button id="resetBtn" data-en="↺ Clear spectrum">↺ Azzera spettro</button>
+      </div>
+    </div>
+
+    <div class="ctrl-box">
+      <div class="ctrl">
+        <label><span id="ctrlEnergyLabel">Energia totale (E_ion + E_k)</span> <b id="energyVal">16.4 eV</b></label>
+        <input type="range" id="energySlider" min="8.0" max="22.0" step="0.1" value="16.4">
+      </div>
+
+      <hr>
+
+      <div class="ctrl">
+        <label><span id="ctrlSubModeLabel" data-en="Process / regime">Processo / regime</span> <b id="subModeVal">Bound–free</b></label>
+        <select id="subModeSelect"></select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="lingua.js"></script>
+<script>
+const T = window.T || (it => it);
+const IS_EN = window.LANG === 'en';
+
+const simCanvas = document.getElementById('simCanvas');
+const ctx = simCanvas.getContext('2d');
+const specCanvas = document.getElementById('specCanvas');
+const sctx = specCanvas.getContext('2d');
+
+const tabs = document.querySelectorAll('.tab-btn');
+const energySlider = document.getElementById('energySlider');
+const ctrlEnergyLabel = document.getElementById('ctrlEnergyLabel');
+const subModeSelect = document.getElementById('subModeSelect');
+const subModeVal = document.getElementById('subModeVal');
+const fireBtn = document.getElementById('fireBtn');
+const autoBtn = document.getElementById('autoBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+const simTitle = document.getElementById('simTitle');
+const regimeBadge = document.getElementById('regimeBadge');
+const eventOutcome = document.getElementById('eventOutcome');
+const physicsDesc = document.getElementById('physicsDesc');
+const solarRoleBox = document.getElementById('solarRoleBox');
+
+let mode = 'bf';
+let autoFire = true;
+let autoTimer = 0;
+let lastTime = performance.now();
+
+let photons = [];
+let electrons = [];
+let flashes = [];
+let atomState = {
+  level: 1,
+  excitedTimer: 0,
+  ionized: false,
+  ionTimer: 0,
+  comptonTargetPresent: true
+};
+
+const BB_RESONANCES = [
+  { id: 'lyman', center: 10.20, tol: 0.08, targetLevel: 2 },
+  { id: 'balmer', center: 12.10, tol: 0.08, targetLevel: 3 }
+];
+
+const BF_THRESH = 13.6;
+const BINS = 80;
+let spectrumBins = new Array(BINS).fill(0);
+let continuumBaseline = new Array(BINS).fill(100);
+
+function resizeCanvases() {
+  const sw = simCanvas.clientWidth;
+  const sh = simCanvas.clientHeight;
+  if (sw > 0 && sh > 0 && (simCanvas.width !== sw || simCanvas.height !== sh)) {
+    simCanvas.width = sw;
+    simCanvas.height = sh;
+  }
+  const pw = specCanvas.clientWidth;
+  const ph = specCanvas.clientHeight;
+  if (pw > 0 && ph > 0 && (specCanvas.width !== pw || specCanvas.height !== ph)) {
+    specCanvas.width = pw;
+    specCanvas.height = ph;
+  }
+}
+window.addEventListener('resize', resizeCanvases);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 300));
+
+function getSimGeom() {
+  const w = simCanvas.width || 760;
+  const h = simCanvas.height || 420;
+  const showLevelBox = (mode === 'bb' || mode === 'bf');
+  const cx = showLevelBox ? Math.round(w * 0.38) : Math.round(w * 0.48);
+  const cy = Math.round(h * 0.52);
+  return { w, h, cx, cy, showLevelBox };
+}
+
+function getBBMatch(e) {
+  for (const res of BB_RESONANCES) {
+    const diff = Math.abs(e - res.center);
+    if (diff <= res.tol) return { matched: true, res, diff };
+  }
+  return { matched: false, res: null, diff: Infinity };
+}
+
+function isBFIonizing(e) { return e >= BF_THRESH - 1e-6; }
+function isFBRecombining(e) { return e > BF_THRESH + 1e-6; }
+
+const MODE_CONFIG = {
+  bb: {
+    title: T('Bound–bound: transizioni tra livelli discreti', 'Bound–bound: transitions between discrete levels'),
+    badge: T('Regime: Righe spettrali', 'Regime: Spectral lines'),
+    energyLabel: T('Energia fotone hν', 'Photon energy hν'),
+    min: 9.0, max: 13.0, step: 0.02, defaultVal: 10.20, unit: ' eV',
+    subOptions: [
+      { value: 'lyman', label: T('Centra E₁ → E₂ (10.20 eV)', 'Center E₁ → E₂ (10.20 eV)') },
+      { value: 'balmer', label: T('Centra E₁ → E₃ (12.10 eV)', 'Center E₁ → E₃ (12.10 eV)') },
+      { value: 'off', label: T('Fuori risonanza (11.10 eV)', 'Off resonance (11.10 eV)') }
+    ],
+    desc: T(
+      'L\'elettrone legato assorbe il fotone <b>solo</b> quando h&nu; rientra nella banda <b>&Delta;E &plusmn; &delta;E</b>; fuori banda il fotone prosegue indisturbato.<br><span class="pill">h\u03bd \u2208 [E<sub>n</sub> &minus; E<sub>1</sub> &minus; \u03b4E,\; E<sub>n</sub> &minus; E<sub>1</sub> + \u03b4E]</span>',
+      'The bound electron absorbs the photon <b>only</b> when h&nu; falls within <b>&Delta;E &plusmn; &delta;E</b>; outside this band the photon passes undisturbed.<br><span class="pill">h\u03bd \u2208 [E<sub>n</sub> &minus; E<sub>1</sub> &minus; \u03b4E,\; E<sub>n</sub> &minus; E<sub>1</sub> + \u03b4E]</span>'
+    ),
+    solar: T(
+      '<b>Nel Sole:</b> le righe di Fraunhofer hanno larghezza finita per agitazione termica (Doppler) e urti nel plasma.',
+      '<b>In the Sun:</b> Fraunhofer lines have a finite width due to thermal motion (Doppler) and plasma collisions.'
+    )
+  },
+  bf: {
+    title: T('Bound–free e Free–bound: ionizzazione e ricombinazione', 'Bound–free and Free–bound: ionization and recombination'),
+    badge: T('Regime: Spettro continuo (soglia)', 'Regime: Continuum spectrum (threshold)'),
+    energyLabel: T('Energia totale (E_ion + E_k)', 'Total energy (E_ion + E_k)'),
+    min: 8.0, max: 22.0, step: 0.1, defaultVal: 16.4, unit: ' eV',
+    subOptions: [
+      { value: 'bf', label: T('Bound–free (Ionizzazione: hν ≥ 13.6 eV)', 'Bound–free (Ionization: hν ≥ 13.6 eV)') },
+      { value: 'fb', label: T('Free–bound (Ricombinazione: E > 13.6 eV)', 'Free–bound (Recombination: E > 13.6 eV)') }
+    ],
+    desc: T(
+      'In <i>bound–free</i> il fotone libera l\'elettrone per <b>h&nu; &ge; 13,6 eV</b>. In <i>free–bound</i> la cattura emette un fotone nel continuo solo per <b>E &gt; 13,6 eV</b> (E<sub>k</sub> &gt; 0).<br><span class="pill">h\u03bd = E<sub>ion</sub> + E<sub>k</sub></span>',
+      'In <i>bound–free</i> the photon frees the electron for <b>h&nu; &ge; 13.6 eV</b>. In <i>free–bound</i> capture emits a continuum photon only for <b>E &gt; 13.6 eV</b> (E<sub>k</sub> &gt; 0).<br><span class="pill">h\u03bd = E<sub>ion</sub> + E<sub>k</sub></span>'
+    ),
+    solar: T(
+      '<b>Nel Sole:</b> nella fotosfera (~5800 K) il continuo visibile è dominato dallo ione negativo dell\'idrogeno <b>H<sup>&minus;</sup></b> (soglia 0,75 eV).',
+      '<b>In the Sun:</b> in the photosphere (~5800 K) the visible continuum is dominated by the negative hydrogen ion <b>H<sup>&minus;</sup></b> (0.75 eV threshold).'
+    )
+  },
+  ff: {
+    title: T('Free–free: Bremsstrahlung e inverso', 'Free–free: Bremsstrahlung and inverse'),
+    badge: T('Regime: Continuo (plasma ionizzato)', 'Regime: Continuum (ionized plasma)'),
+    energyLabel: T('Energia cinetica iniziale E_k,i', 'Initial kinetic energy E_k,i'),
+    min: 2.0, max: 20.0, step: 0.2, defaultVal: 12.0, unit: ' eV',
+    subOptions: [
+      { value: 'emission', label: T('Emissione free–free (Bremsstrahlung)', 'Free–free emission (Bremsstrahlung)') },
+      { value: 'absorption', label: T('Assorbimento free–free (Inverso)', 'Free–free absorption (Inverse)') }
+    ],
+    desc: T(
+      'Nel campo coulombiano di uno ione <b>Z<sup>+</sup></b> l\'elettrone libero viene deflesso e scambia energia con il campo radiativo conservando impulso ed energia.<br><span class="pill">E<sub>k,i</sub> = E<sub>k,f</sub> + h\u03bd &nbsp;|&nbsp; Emiss. &prop; n<sub>e</sub> n<sub>i</sub> &radic;T</span>',
+      'In the Coulomb field of an ion <b>Z<sup>+</sup></b> the free electron is deflected and exchanges energy with radiation while conserving energy and momentum.<br><span class="pill">E<sub>k,i</sub> = E<sub>k,f</sub> + h\u03bd &nbsp;|&nbsp; Emiss. &prop; n<sub>e</sub> n<sub>i</sub> &radic;T</span>'
+    ),
+    solar: T(
+      '<b>Nel Sole:</b> contribuisce all\'opacità continua nell\'infrarosso/radio e domina l\'emissione continua della corona solare calda.',
+      '<b>In the Sun:</b> contributes to infrared/radio continuum opacity and dominates continuum emission in the hot solar corona.'
+    )
+  },
+  sc: {
+    title: T('Diffusione: Thomson, Rayleigh, Compton', 'Scattering: Thomson, Rayleigh, Compton'),
+    badge: T('Regime: Ridistribuzione direzionale', 'Regime: Directional redistribution'),
+    energyLabel: T('Energia fotone incidente hν', 'Incident photon energy hν'),
+    min: 1.0, max: 20.0, step: 0.2, defaultVal: 4.0, unit: ' keV',
+    subOptions: [
+      { value: 'thomson', label: T('Thomson (e⁻ libero, σ = cost.)', 'Thomson (free e⁻, σ = const.)') },
+      { value: 'rayleigh', label: T('Rayleigh (e⁻ legato, σ ∝ ν⁴)', 'Rayleigh (bound e⁻, σ ∝ ν⁴)') },
+      { value: 'compton', label: T('Compton (rinculo e⁻, λ′ > λ)', 'Compton (e⁻ recoil, λ′ > λ)') }
+    ],
+    desc: T(
+      'In <b>Thomson</b> l\'elettrone libero diffonde senza selettività cromatica; in <b>Rayleigh</b> l\'elettrone legato diffonde con <b>&sigma; &prop; &nu;<sup>4</sup></b>; in <b>Compton</b> l\'elettrone rincula cedendo energia.<br><span class="pill">&kappa;<sub>s</sub> = n &middot; &sigma; &nbsp;|&nbsp; &Delta;&lambda; = (h / m<sub>e</sub>c)(1 &minus; cos&theta;)</span>',
+      'In <b>Thomson</b> a free electron scatters acromatically; in <b>Rayleigh</b> a bound electron scatters with <b>&sigma; &prop; &nu;<sup>4</sup></b>; in <b>Compton</b> the electron recoils.<br><span class="pill">&kappa;<sub>s</sub> = n &middot; &sigma; &nbsp;|&nbsp; &Delta;&lambda; = (h / m<sub>e</sub>c)(1 &minus; cos&theta;)</span>'
+    ),
+    solar: T(
+      '<b>Nel Sole:</b> la diffusione Thomson illumina la corona K senza alterarne il colore; la diffusione Rayleigh pesa negli strati freddi e neutri.',
+      '<b>In the Sun:</b> Thomson scattering illuminates the K-corona acromatically; Rayleigh scattering acts in cooler neutral layers.'
+    )
+  }
+};
+
+function updateFireButtonLabel() {
+  if ((mode === 'bf' && subModeSelect.value === 'fb') || mode === 'ff') {
+    fireBtn.textContent = T('▶ Lancia elettrone', '▶ Fire electron');
+  } else {
+    fireBtn.textContent = T('▶ Lancia fotone', '▶ Fire photon');
+  }
+}
+
+function resetSpectrum() {
+  spectrumBins = new Array(BINS).fill(0);
+  continuumBaseline = new Array(BINS).fill(100);
+  photons = [];
+  electrons = [];
+  flashes = [];
+  atomState.level = 1;
+  atomState.excitedTimer = 0;
+  atomState.ionized = false;
+  atomState.ionTimer = 0;
+  atomState.comptonTargetPresent = true;
+  eventOutcome.textContent = T('Spettro azzerato', 'Spectrum cleared');
+}
+
+function updateBBStatusFromSlider() {
+  const e = parseFloat(energySlider.value);
+  const match = getBBMatch(e);
+  if (match.matched) {
+    subModeSelect.value = match.res.id;
+    subModeVal.textContent = T('IN RISONANZA', 'IN RESONANCE');
+  } else {
+    subModeSelect.value = 'off';
+    subModeVal.textContent = T('Fuori banda', 'Off band');
+  }
+}
+
+function applyMode(newMode) {
+  mode = newMode;
+  tabs.forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
+  const cfg = MODE_CONFIG[mode];
+  simTitle.textContent = cfg.title;
+  regimeBadge.textContent = cfg.badge;
+  ctrlEnergyLabel.textContent = cfg.energyLabel;
+  const decimals = mode === 'bb' ? 2 : 1;
+  document.getElementById('energyVal').textContent = cfg.defaultVal.toFixed(decimals) + cfg.unit;
+
+  energySlider.min = cfg.min;
+  energySlider.max = cfg.max;
+  energySlider.step = cfg.step;
+  energySlider.value = cfg.defaultVal;
+
+  subModeSelect.innerHTML = '';
+  cfg.subOptions.forEach(opt => {
+    const o = document.createElement('option');
+    o.value = opt.value;
+    o.textContent = opt.label;
+    subModeSelect.appendChild(o);
+  });
+  if (mode === 'bb') {
+    updateBBStatusFromSlider();
+  } else {
+    subModeVal.textContent = cfg.subOptions[0].label.split(' (')[0];
+  }
+  physicsDesc.innerHTML = cfg.desc;
+  solarRoleBox.innerHTML = cfg.solar;
+  updateFireButtonLabel();
+  resizeCanvases();
+  resetSpectrum();
+  spawnEvent();
+}
+
+tabs.forEach(btn => btn.addEventListener('click', () => applyMode(btn.dataset.mode)));
+
+energySlider.addEventListener('input', () => {
+  const cfg = MODE_CONFIG[mode];
+  const decimals = mode === 'bb' ? 2 : 1;
+  document.getElementById('energyVal').textContent = parseFloat(energySlider.value).toFixed(decimals) + cfg.unit;
+  if (mode === 'bb') {
+    updateBBStatusFromSlider();
+  } else if (mode === 'bf') {
+    updateFireButtonLabel();
+    photons = [];
+    electrons = [];
+    flashes = [];
+    autoTimer = 0;
+  }
+});
+
+subModeSelect.addEventListener('change', () => {
+  if (mode === 'bb') {
+    if (subModeSelect.value === 'lyman') energySlider.value = 10.20;
+    if (subModeSelect.value === 'balmer') energySlider.value = 12.10;
+    if (subModeSelect.value === 'off') energySlider.value = 11.10;
+    document.getElementById('energyVal').textContent = parseFloat(energySlider.value).toFixed(2) + ' eV';
+    updateBBStatusFromSlider();
+  } else {
+    subModeVal.textContent = subModeSelect.options[subModeSelect.selectedIndex].text.split(' (')[0];
+    updateFireButtonLabel();
+  }
+  resetSpectrum();
+  spawnEvent();
+});
+
+fireBtn.addEventListener('click', () => spawnEvent());
+autoBtn.addEventListener('click', () => {
+  autoFire = !autoFire;
+  autoBtn.classList.toggle('on', autoFire);
+  autoBtn.textContent = autoFire ? T('Flusso: ON', 'Auto stream: ON') : T('Flusso: OFF', 'Auto stream: OFF');
+});
+resetBtn.addEventListener('click', () => resetSpectrum());
+
+function energyToColor(e, maxE = 20) {
+  const t = Math.max(0, Math.min(1, (e - 1) / (maxE - 1)));
+  const hue = 30 + t * 230;
+  return 'hsl(' + hue + ', 95%, 62%)';
+}
+
+function addFlash(x, y, color, text) {
+  flashes.push({ x, y, r: 6, alpha: 1, color, text });
+}
+
+function spawnEvent() {
+  const { h, cx, cy } = getSimGeom();
+  const e = parseFloat(energySlider.value);
+  const sub = subModeSelect.value;
+
+  if (mode === 'bb') {
+    photons.push({ type: 'incident_bb', x: 32, y: cy, vx: 240, vy: 0, energy: e, color: energyToColor(e, 14), handled: false });
+  } else if (mode === 'bf') {
+    if (sub === 'bf') {
+      atomState.ionized = false;
+      photons.push({ type: 'incident_bf', x: 32, y: cy, vx: 240, vy: 0, energy: e, color: energyToColor(e, 22), handled: false });
+    } else {
+      atomState.ionized = true;
+      const ek = e - BF_THRESH;
+      const angle = (Math.random() - 0.5) * 0.9;
+      const speed = Math.max(65, 145 + ek * 13);
+      electrons.push({
+        type: 'recomb_e',
+        x: 45,
+        y: cy + Math.sin(angle) * Math.min(75, h * 0.22),
+        vx: speed * Math.cos(angle),
+        vy: -speed * Math.sin(angle) * 0.45,
+        energy: ek,
+        totalEnergy: e,
+        handled: false
+      });
+    }
+  } else if (mode === 'ff') {
+    const startX = 28 + Math.random() * 20;
+    const startY = cy + (Math.random() - 0.5) * Math.min(170, h * 0.45);
+    const targetY = cy + (Math.random() - 0.5) * 38;
+    const baseSpeed = Math.max(145, 170 + e * 4.2);
+    const aimAngle = Math.atan2(targetY - startY, cx - startX) + (Math.random() - 0.5) * 0.2;
+    electrons.push({
+      type: sub === 'emission' ? 'ff_emit_e' : 'ff_abs_e',
+      x: startX,
+      y: startY,
+      vx: Math.cos(aimAngle) * baseSpeed,
+      vy: Math.sin(aimAngle) * baseSpeed,
+      energy: e,
+      deflected: false,
+      trail: []
+    });
+    if (sub === 'absorption') {
+      const pStartX = 36 + Math.random() * 45;
+      const pFromTop = Math.random() > 0.5;
+      const pStartY = pFromTop ? (28 + Math.random() * 40) : (h - 28 - Math.random() * 40);
+      const pTargetY = cy + (Math.random() - 0.5) * 32;
+      const pAng = Math.atan2(pTargetY - pStartY, cx - pStartX) + (Math.random() - 0.5) * 0.18;
+      photons.push({
+        type: 'ff_in_photon',
+        x: pStartX,
+        y: pStartY,
+        vx: Math.cos(pAng) * 230,
+        vy: Math.sin(pAng) * 230,
+        energy: 4.5,
+        color: '#ffb347',
+        handled: false
+      });
+    }
+  } else if (mode === 'sc') {
+    if (sub === 'compton') {
+      electrons = electrons.filter(el => el.type !== 'recoil_e');
+      atomState.comptonTargetPresent = true;
+    }
+    photons.push({ type: 'incident_sc', x: 35, y: cy, vx: 250, vy: 0, energy: e, color: energyToColor(e, 20), handled: false });
+  }
+}
+
+function update(dt) {
+  if (autoFire) {
+    autoTimer += dt;
+    if (autoTimer > 1.85) {
+      autoTimer = 0;
+      spawnEvent();
+    }
+  }
+
+  const { w, h, cx, cy } = getSimGeom();
+
+  if (mode === 'bb' && atomState.level > 1) {
+    atomState.excitedTimer -= dt;
+    if (atomState.excitedTimer <= 0) {
+      const emittedE = atomState.level === 2 ? 10.20 : 12.10;
+      atomState.level = 1;
+      let theta = Math.random() * Math.PI * 2;
+      if (Math.abs(theta) < 0.25 || Math.abs(theta - Math.PI * 2) < 0.25) theta += 0.7;
+      photons.push({
+        type: 'emitted_iso',
+        x: cx,
+        y: cy,
+        vx: Math.cos(theta) * 220,
+        vy: Math.sin(theta) * 220,
+        energy: emittedE,
+        color: energyToColor(emittedE, 14),
+        handled: true
+      });
+      addFlash(cx, cy, '#34d399', T('Riemissione isotropica!', 'Isotropic re-emission!'));
+    }
+  }
+
+  if (mode === 'bf' && atomState.ionized && atomState.ionTimer > 0) {
+    atomState.ionTimer -= dt;
+    if (atomState.ionTimer <= 0) atomState.ionized = false;
+  }
+
+  for (let i = photons.length - 1; i >= 0; i--) {
+    const p = photons[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    if (p.type === 'incident_bb' && !p.handled && Math.hypot(p.x - cx, p.y - cy) < 26) {
+      p.handled = true;
+      const match = getBBMatch(p.energy);
+      const bin = Math.min(BINS - 1, Math.max(0, Math.floor(((p.energy - 9.0) / 4.0) * BINS)));
+      if (match.matched) {
+        atomState.level = match.res.targetLevel;
+        atomState.excitedTimer = 0.75;
+        continuumBaseline[bin] = Math.max(16, continuumBaseline[bin] - 16);
+        eventOutcome.textContent = T('IN BANDA: assorbito hν = ', 'IN BAND: absorbed hν = ') + p.energy.toFixed(2) + ' eV';
+        addFlash(cx, cy, '#34d399', T('Assorbito!', 'Absorbed!'));
+        photons.splice(i, 1);
+        continue;
+      } else {
+        eventOutcome.textContent = T('Fuori risonanza (hν = ', 'Off resonance (hν = ') + p.energy.toFixed(2) + T(' eV): passa oltre', ' eV): passes through');
+      }
+    }
+
+    if (p.type === 'incident_bf' && !p.handled && Math.hypot(p.x - cx, p.y - cy) < 25) {
+      p.handled = true;
+      if (isBFIonizing(p.energy)) {
+        const ek = Math.max(0, p.energy - BF_THRESH);
+        atomState.ionized = true;
+        atomState.ionTimer = 1.4;
+        const speed = 125 + ek * 17;
+        electrons.push({ type: 'ejected_e', x: cx, y: cy, vx: Math.cos(-0.55) * speed, vy: Math.sin(-0.55) * speed, energy: ek });
+        const bin = Math.min(BINS - 1, Math.max(0, Math.floor(((p.energy - 8.0) / 14.0) * BINS)));
+        continuumBaseline[bin] = Math.max(25, continuumBaseline[bin] - 12);
+        eventOutcome.textContent = T('Fotoionizzazione! E_k = ', 'Photoionization! E_k = ') + ek.toFixed(1) + ' eV';
+        addFlash(cx, cy, '#34d399', T('Ionizzato!', 'Ionized!'));
+        photons.splice(i, 1);
+        continue;
+      } else {
+        eventOutcome.textContent = 'hν = ' + p.energy.toFixed(1) + T(' eV < 13.6 eV: sotto soglia', ' eV < 13.6 eV: below threshold');
+        addFlash(cx, cy, '#ff6b35', T('Sotto soglia', 'Below threshold'));
+      }
+    }
+
+    if (p.type === 'incident_sc' && !p.handled && Math.hypot(p.x - cx, p.y - cy) < 22) {
+      p.handled = true;
+      const sub = subModeSelect.value;
+      const theta = (Math.random() > 0.5 ? 1 : -1) * (0.55 + Math.random() * 1.15);
+      let newE = p.energy;
+      if (sub === 'compton') {
+        const shiftFactor = 1 + (p.energy / 25) * (1 - Math.cos(theta));
+        newE = p.energy / shiftFactor;
+        atomState.comptonTargetPresent = false;
+        const recoilAng = -theta * 0.65;
+        const recoilSpeed = 95 + (p.energy - newE) * 38;
+        electrons.push({
+          type: 'recoil_e',
+          x: cx,
+          y: cy,
+          vx: Math.cos(recoilAng) * recoilSpeed,
+          vy: Math.sin(recoilAng) * recoilSpeed,
+          energy: p.energy - newE,
+          trail: []
+        });
+      }
+      p.vx = Math.cos(theta) * 240;
+      p.vy = Math.sin(theta) * 240;
+      p.energy = newE;
+      p.color = energyToColor(newE, 20);
+
+      const bin = Math.min(BINS - 1, Math.max(0, Math.floor((newE / 20) * BINS)));
+      spectrumBins[bin] = Math.min(100, spectrumBins[bin] + 16);
+
+      const deg = Math.round((theta * 180) / Math.PI);
+      if (sub === 'thomson') {
+        eventOutcome.textContent = T('Thomson: deviato di ', 'Thomson: scattered by ') + deg + '° (λ′ = λ)';
+      } else if (sub === 'rayleigh') {
+        eventOutcome.textContent = T('Rayleigh: deviato di ', 'Rayleigh: scattered by ') + deg + '° (σ ∝ ν⁴)';
+      } else {
+        eventOutcome.textContent = T('Compton: deviato di ', 'Compton: scattered by ') + deg + '°, hν′ = ' + newE.toFixed(1) + ' keV';
+      }
+      addFlash(cx, cy, '#ffb347', 'θ = ' + deg + '°');
+    }
+
+    if (p.x < -40 || p.x > w + 40 || p.y < -40 || p.y > h + 40) photons.splice(i, 1);
+  }
+
+  for (let i = electrons.length - 1; i >= 0; i--) {
+    const el = electrons[i];
+    if (el.trail) {
+      el.trail.push({ x: el.x, y: el.y });
+      if (el.trail.length > 75) el.trail.shift();
+    }
+
+    if (el.type === 'ff_emit_e' || el.type === 'ff_abs_e') {
+      const dx = cx - el.x;
+      const dy = cy - el.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 180 && dist > 1) {
+        const force = 64000 / Math.max(1500, dist * dist);
+        el.vx += (dx / dist) * force * dt;
+        el.vy += (dy / dist) * force * dt;
+      }
+      if (!el.deflected && el.x >= cx - 10) {
+        el.deflected = true;
+        const curAng = Math.atan2(el.vy, el.vx);
+        const sign = Math.random() > 0.5 ? 1 : -1;
+        let outAngle = Math.max(-1.05, Math.min(1.05, curAng * 0.35 + sign * (0.35 + Math.random() * 0.65)));
+
+        if (el.type === 'ff_emit_e') {
+          const hnu = Math.min(el.energy * 0.45, 7.5);
+          el.energy -= hnu;
+          const speed = Math.hypot(el.vx, el.vy) * 0.84;
+          el.vx = Math.cos(outAngle) * speed;
+          el.vy = Math.sin(outAngle) * speed;
+          let pAngle = Math.random() * Math.PI * 2;
+          if (Math.abs(Math.atan2(Math.sin(pAngle - outAngle), Math.cos(pAngle - outAngle))) < 0.35) pAngle += 0.9;
+          photons.push({
+            type: 'ff_out_photon',
+            x: el.x,
+            y: el.y,
+            vx: Math.cos(pAngle) * 230,
+            vy: Math.sin(pAngle) * 230,
+            energy: hnu,
+            color: energyToColor(hnu, 12),
+            handled: true
+          });
+          const bin = Math.min(BINS - 1, Math.max(0, Math.floor((hnu / 12) * BINS)));
+          spectrumBins[bin] = Math.min(100, spectrumBins[bin] + 18);
+          eventOutcome.textContent = T('Bremsstrahlung: emesso hν = ', 'Bremsstrahlung: emitted hν = ') + hnu.toFixed(1) + ' eV';
+          addFlash(el.x, el.y, '#34d399', '+ hν');
+        } else {
+          for (let j = photons.length - 1; j >= 0; j--) {
+            if (photons[j].type === 'ff_in_photon') { photons.splice(j, 1); break; }
+          }
+          el.energy += 4.5;
+          const speed = Math.hypot(el.vx, el.vy) * 1.22;
+          el.vx = Math.cos(-0.24) * speed;
+          el.vy = Math.sin(-0.24) * speed;
+          const bin = Math.min(BINS - 1, Math.max(0, Math.floor((4.5 / 12) * BINS)));
+          continuumBaseline[bin] = Math.max(30, continuumBaseline[bin] - 10);
+          eventOutcome.textContent = T('Bremsstrahlung inverso: E_k = ', 'Inverse Bremsstrahlung: E_k = ') + el.energy.toFixed(1) + ' eV';
+          addFlash(el.x, el.y, '#ffb347', T('Assorbito!', 'Absorbed!'));
+        }
+      }
+    }
+
+    if (el.type === 'recomb_e' && !el.handled && Math.hypot(el.x - cx, el.y - cy) < 25) {
+      el.handled = true;
+      const hnu = el.totalEnergy !== undefined ? el.totalEnergy : (BF_THRESH + el.energy);
+      const isAtThreshold = Math.abs(hnu - BF_THRESH) <= 1e-6;
+      if (isFBRecombining(hnu)) {
+        atomState.ionized = false;
+        const ang = (Math.random() - 0.5) * 1.4;
+        photons.push({
+          type: 'fb_out_photon',
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * 240,
+          vy: Math.sin(ang) * 240,
+          energy: hnu,
+          color: energyToColor(hnu, 22),
+          handled: true
+        });
+        const bin = Math.min(BINS - 1, Math.max(0, Math.floor(((hnu - 8.0) / 14.0) * BINS)));
+        spectrumBins[bin] = Math.min(100, spectrumBins[bin] + 20);
+        eventOutcome.textContent = T('Ricombinazione: emesso hν = ', 'Recombination: emitted hν = ') + hnu.toFixed(1) + ' eV';
+        addFlash(cx, cy, '#34d399', '+ hν ' + hnu.toFixed(1) + ' eV');
+        electrons.splice(i, 1);
+        continue;
+      } else if (isAtThreshold) {
+        atomState.ionized = false;
+        eventOutcome.textContent = T('A 13.6 eV: e⁻ catturato senza fotone', 'At 13.6 eV: e⁻ captured without photon');
+        addFlash(cx, cy, '#38bdf8', T('Catturato (13.6 eV)', 'Captured (13.6 eV)'));
+        electrons.splice(i, 1);
+        continue;
+      } else {
+        const baseAng = Math.atan2(el.y - cy, el.x - cx);
+        const scatterAng = baseAng + (Math.random() > 0.5 ? 0.55 : -0.55);
+        const speed = Math.hypot(el.vx, el.vy) || 135;
+        el.vx = Math.cos(scatterAng) * speed;
+        el.vy = Math.sin(scatterAng) * speed;
+        eventOutcome.textContent = T('Sotto soglia (< 13.6 eV): nessun fotone', 'Below threshold (< 13.6 eV): no photon');
+        addFlash(cx, cy, '#ff6b35', T('Sotto soglia', 'Below threshold'));
+      }
+    }
+
+    el.x += el.vx * dt;
+    el.y += el.vy * dt;
+    if (el.x < -50 || el.x > w + 50 || el.y < -50 || el.y > h + 50) electrons.splice(i, 1);
+  }
+
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    flashes[i].r += 40 * dt;
+    flashes[i].alpha -= 1.25 * dt;
+    if (flashes[i].alpha <= 0) flashes.splice(i, 1);
+  }
+}
+
+function drawWavePacket(ctx, p) {
+  const angle = Math.atan2(p.vy, p.vx);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(angle);
+
+  const freq = 0.25 + (p.energy / 20) * 0.45;
+  ctx.beginPath();
+  for (let dx = -22; dx <= 15; dx += 2) {
+    const env = Math.exp(-(dx + 4) * (dx + 4) / 240);
+    const dy = Math.sin(dx * freq) * 6.5 * env;
+    if (dx === -22) ctx.moveTo(dx, dy);
+    else ctx.lineTo(dx, dy);
+  }
+  ctx.strokeStyle = p.color;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(20, 0);
+  ctx.lineTo(12, -4.5);
+  ctx.lineTo(12, 4.5);
+  ctx.closePath();
+  ctx.fillStyle = p.color;
+  ctx.fill();
+
+  ctx.rotate(-angle);
+  ctx.fillStyle = '#ffb347';
+  ctx.font = '600 10.5px sans-serif';
+  ctx.fillText('hν', -7, -11);
+  ctx.restore();
+}
+
+function drawAtomOrIon(ctx, geom) {
+  const { w, h, cx, cy } = geom;
+
+  if (mode === 'bb') {
+    const curE = parseFloat(energySlider.value);
+    const match = getBBMatch(curE);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff6b35';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 9.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('+p', cx, cy + 3);
+
+    const maxR = Math.min(cx - 28, h * 0.36, 92);
+    const radii = [maxR * 0.38, maxR * 0.68, maxR];
+    radii.forEach((r, idx) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = atomState.level === idx + 1 ? 'rgba(255, 179, 71, 0.85)' : 'rgba(139, 147, 171, 0.28)';
+      ctx.lineWidth = atomState.level === idx + 1 ? 2 : 1;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#8b93ab';
+      ctx.font = '10px sans-serif';
+      ctx.fillText('E' + (idx + 1), cx, cy - r - 4);
+    });
+
+    const activeR = radii[atomState.level - 1];
+    const t = performance.now() * 0.004;
+    const ex = cx + Math.cos(t) * activeR;
+    const ey = cy + Math.sin(t) * activeR;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+
+    // Box livelli energetici a destra
+    const boxW = Math.min(210, Math.round(w * 0.38));
+    const lx = w - boxW - 14;
+    const boxTop = 26;
+    const boxH = h - 42;
+    ctx.strokeStyle = '#232c47';
+    ctx.strokeRect(lx, boxTop, boxW, boxH);
+    ctx.fillStyle = '#e8ecf5';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(T('Livelli & Risonanza', 'Levels & Resonance'), lx + boxW / 2, boxTop + 17);
+
+    const eToY = (ev) => (boxTop + boxH - 18) - (ev / 13.5) * (boxH - 44);
+    const yE1 = eToY(0);
+    const yE2 = eToY(10.20);
+    const yE3 = eToY(12.10);
+
+    BB_RESONANCES.forEach(res => {
+      const yCenter = eToY(res.center);
+      const isMatched = match.matched && match.res.id === res.id;
+      const bandHalfPx = 6;
+      ctx.fillStyle = isMatched ? 'rgba(52, 211, 153, 0.28)' : 'rgba(52, 211, 153, 0.13)';
+      ctx.fillRect(lx + 10, yCenter - bandHalfPx, boxW - 20, bandHalfPx * 2);
+      ctx.strokeStyle = isMatched ? '#34d399' : 'rgba(52, 211, 153, 0.55)';
+      ctx.strokeRect(lx + 10, yCenter - bandHalfPx, boxW - 20, bandHalfPx * 2);
+    });
+
+    const levels = [
+      { y: yE1, label: 'E₁ (0.00 eV)', idx: 1 },
+      { y: yE2, label: 'E₂ (10.20 eV)', idx: 2 },
+      { y: yE3, label: 'E₃ (12.10 eV)', idx: 3 }
+    ];
+    levels.forEach(lv => {
+      ctx.beginPath();
+      ctx.moveTo(lx + 12, lv.y);
+      ctx.lineTo(lx + boxW - 12, lv.y);
+      ctx.strokeStyle = atomState.level === lv.idx ? '#ffb347' : '#64748b';
+      ctx.lineWidth = atomState.level === lv.idx ? 2.2 : 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(lv.label, lx + 14, lv.y - 4);
+    });
+
+    const yPhoton = eToY(curE);
+    ctx.beginPath();
+    ctx.setLineDash([4, 3]);
+    ctx.moveTo(lx + 10, yPhoton);
+    ctx.lineTo(lx + boxW - 10, yPhoton);
+    ctx.strokeStyle = match.matched ? '#34d399' : '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const occupiedY = levels[atomState.level - 1].y;
+    ctx.beginPath();
+    ctx.arc(lx + boxW - 18, occupiedY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+    ctx.textAlign = 'left';
+  } else if (mode === 'bf') {
+    const curE = parseFloat(energySlider.value);
+    const sub = subModeSelect.value;
+    const activeProcess = sub === 'fb' ? isFBRecombining(curE) : isBFIonizing(curE);
+    const ek = Math.max(0, curE - BF_THRESH);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff6b35';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('H⁺', cx, cy + 3);
+
+    const orbR = Math.min(42, h * 0.16);
+    ctx.beginPath();
+    ctx.arc(cx, cy, orbR, 0, Math.PI * 2);
+    ctx.strokeStyle = atomState.ionized ? 'rgba(255, 107, 53, 0.35)' : 'rgba(56, 189, 248, 0.7)';
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (!atomState.ionized) {
+      const t = performance.now() * 0.0045;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(t) * orbR, cy + Math.sin(t) * orbR, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fill();
+    }
+
+    const boxW = Math.min(210, Math.round(w * 0.38));
+    const lx = w - boxW - 14;
+    const boxTop = 26;
+    const boxH = h - 42;
+    ctx.strokeStyle = '#232c47';
+    ctx.strokeRect(lx, boxTop, boxW, boxH);
+    ctx.fillStyle = '#e8ecf5';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(T('Soglia & Continuo', 'Threshold & Continuum'), lx + boxW / 2, boxTop + 17);
+
+    const eToY = (ev) => (boxTop + boxH - 18) - (ev / 23.0) * (boxH - 44);
+    const yE1 = eToY(0);
+    const yThresh = eToY(BF_THRESH);
+    const yTopCont = eToY(22.5);
+
+    ctx.fillStyle = 'rgba(255, 179, 71, 0.10)';
+    ctx.fillRect(lx + 10, yTopCont, boxW - 20, yThresh - yTopCont);
+    ctx.fillStyle = '#ffb347';
+    ctx.font = 'bold 9.5px sans-serif';
+    ctx.fillText(T('CONTINUO (LIBERO)', 'CONTINUUM (FREE)'), lx + boxW / 2, yTopCont + 12);
+
+    ctx.beginPath();
+    ctx.moveTo(lx + 12, yThresh);
+    ctx.lineTo(lx + boxW - 12, yThresh);
+    ctx.strokeStyle = '#ffb347';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffb347';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('E_ion = 13.6 eV', lx + 14, yThresh + 13);
+
+    ctx.beginPath();
+    ctx.moveTo(lx + 12, yE1);
+    ctx.lineTo(lx + boxW - 12, yE1);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('E₁ (0.0 eV)', lx + 14, yE1 - 5);
+
+    const yCur = eToY(curE);
+    const lineCol = activeProcess ? '#34d399' : '#ff6b35';
+
+    if (activeProcess && ek > 0.05) {
+      ctx.beginPath();
+      ctx.moveTo(lx + boxW - 24, yThresh);
+      ctx.lineTo(lx + boxW - 24, yCur);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.setLineDash([4, 3]);
+    ctx.moveTo(lx + 10, yCur);
+    ctx.lineTo(lx + boxW - 10, yCur);
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const elY = atomState.ionized || activeProcess ? yCur : yE1;
+    ctx.beginPath();
+    ctx.arc(lx + boxW - 18, elY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = activeProcess ? '#34d399' : '#38bdf8';
+    ctx.fill();
+    ctx.textAlign = 'left';
+  } else if (mode === 'ff') {
+    const rField = Math.min(95, h * 0.34);
+    const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, rField);
+    grad.addColorStop(0, 'rgba(255, 107, 53, 0.35)');
+    grad.addColorStop(1, 'rgba(255, 107, 53, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rField, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff6b35';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Z⁺', cx, cy + 4);
+    ctx.fillStyle = '#8b93ab';
+    ctx.font = '10.5px sans-serif';
+    ctx.fillText(T('Campo dello ione', 'Ion Coulomb field'), cx, cy + 31);
+    ctx.textAlign = 'left';
+  } else if (mode === 'sc') {
+    const sub = subModeSelect.value;
+    if (sub === 'rayleigh') {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 179, 71, 0.22)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffb347';
+      ctx.stroke();
+      ctx.fillStyle = '#e8ecf5';
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(T('Atomo', 'Atom'), cx, cy + 4);
+    } else if (sub !== 'compton' || atomState.comptonTargetPresent) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fill();
+      ctx.fillStyle = '#05070d';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('e⁻', cx, cy + 3);
+      ctx.fillStyle = '#8b93ab';
+      ctx.font = '10.5px sans-serif';
+      ctx.fillText(T('Elettrone libero', 'Free electron'), cx, cy + 24);
+    }
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawSim() {
+  const geom = getSimGeom();
+  const { w, h } = geom;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(139, 147, 171, 0.07)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 36) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = 0; y < h; y += 36) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  ctx.fillStyle = '#8b93ab';
+  ctx.font = '10.5px sans-serif';
+  ctx.fillText(T('Sorgente →', 'Source →'), 12, 18);
+
+  drawAtomOrIon(ctx, geom);
+
+  electrons.forEach(el => {
+    if (el.trail && el.trail.length > 1) {
+      ctx.beginPath();
+      el.trail.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(el.x, el.y, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+    ctx.fillStyle = '#05070d';
+    ctx.font = 'bold 8.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('e⁻', el.x, el.y + 3);
+    ctx.textAlign = 'left';
+  });
+
+  photons.forEach(p => drawWavePacket(ctx, p));
+
+  flashes.forEach(f => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, f.alpha);
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.strokeStyle = f.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (f.text) {
+      ctx.fillStyle = f.color;
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(f.text, f.x + 12, f.y - 10);
+    }
+    ctx.restore();
+  });
+}
+
+function drawSpectrum() {
+  const sw = specCanvas.width || 480;
+  const sh = specCanvas.height || 420;
+  sctx.clearRect(0, 0, sw, sh);
+
+  const padL = 42, padR = 16, padT = 30, padB = 34;
+  const w = Math.max(60, sw - padL - padR);
+  const h = Math.max(40, sh - padT - padB);
+
+  sctx.strokeStyle = '#64748b';
+  sctx.lineWidth = 1.4;
+  sctx.beginPath();
+  sctx.moveTo(padL, padT);
+  sctx.lineTo(padL, padT + h);
+  sctx.lineTo(padL + w, padT + h);
+  sctx.stroke();
+
+  sctx.fillStyle = '#8b93ab';
+  sctx.font = '10.5px sans-serif';
+  sctx.fillText(T('Intensità', 'Intensity'), 10, 17);
+  sctx.fillText(T('Frequenza ν / Energia hν →', 'Frequency ν / Energy hν →'), padL + w * 0.42, padT + h + 24);
+
+  const sub = subModeSelect.value;
+
+  if (mode === 'bb') {
+    const curE = parseFloat(energySlider.value);
+    const match = getBBMatch(curE);
+
+    BB_RESONANCES.forEach(res => {
+      const xCenter = padL + ((res.center - 9.0) / 4.0) * w;
+      const halfBandPx = Math.max(5, (res.tol / 4.0) * w);
+      const isMatched = match.matched && match.res.id === res.id;
+
+      sctx.fillStyle = isMatched ? 'rgba(52, 211, 153, 0.28)' : 'rgba(52, 211, 153, 0.13)';
+      sctx.fillRect(xCenter - halfBandPx, padT, halfBandPx * 2, h);
+
+      sctx.fillStyle = isMatched ? '#34d399' : '#a7f3d0';
+      sctx.font = '10px sans-serif';
+      sctx.textAlign = 'center';
+      sctx.fillText(res.center.toFixed(2), xCenter, padT - 7);
+      sctx.textAlign = 'left';
+    });
+
+    const xCur = padL + ((curE - 9.0) / 4.0) * w;
+    sctx.strokeStyle = match.matched ? '#34d399' : '#ffb347';
+    sctx.lineWidth = 1.8;
+    sctx.beginPath();
+    sctx.moveTo(xCur, padT);
+    sctx.lineTo(xCur, padT + h);
+    sctx.stroke();
+
+    sctx.beginPath();
+    for (let i = 0; i < BINS; i++) {
+      const x = padL + (i / (BINS - 1)) * w;
+      const y = padT + h - (continuumBaseline[i] / 115) * h;
+      if (i === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.strokeStyle = '#38bdf8';
+    sctx.lineWidth = 2.4;
+    sctx.stroke();
+  } else if (mode === 'bf') {
+    const curE = parseFloat(energySlider.value);
+    const activeProcess = sub === 'fb' ? isFBRecombining(curE) : isBFIonizing(curE);
+    const threshX = padL + ((BF_THRESH - 8.0) / 14.0) * w;
+
+    sctx.fillStyle = 'rgba(255, 179, 71, 0.08)';
+    sctx.fillRect(threshX, padT, padL + w - threshX, h);
+
+    sctx.strokeStyle = '#ffb347';
+    sctx.lineWidth = 1.6;
+    sctx.setLineDash([4, 4]);
+    sctx.beginPath();
+    sctx.moveTo(threshX, padT);
+    sctx.lineTo(threshX, padT + h);
+    sctx.stroke();
+    sctx.setLineDash([]);
+
+    sctx.fillStyle = '#ffb347';
+    sctx.font = 'bold 10px sans-serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('13.6 eV', threshX, padT - 7);
+    sctx.textAlign = 'left';
+
+    const xCur = padL + ((curE - 8.0) / 14.0) * w;
+    sctx.strokeStyle = activeProcess ? '#34d399' : '#ff6b35';
+    sctx.lineWidth = 1.8;
+    sctx.beginPath();
+    sctx.moveTo(xCur, padT);
+    sctx.lineTo(xCur, padT + h);
+    sctx.stroke();
+
+    if (sub === 'bf') {
+      sctx.beginPath();
+      for (let i = 0; i < BINS; i++) {
+        const x = padL + (i / (BINS - 1)) * w;
+        const y = padT + h - (continuumBaseline[i] / 115) * h;
+        if (i === 0) sctx.moveTo(x, y);
+        else sctx.lineTo(x, y);
+      }
+      sctx.strokeStyle = '#38bdf8';
+      sctx.lineWidth = 2.4;
+      sctx.stroke();
+    } else {
+      const barW = w / BINS;
+      for (let i = 0; i < BINS; i++) {
+        const val = spectrumBins[i];
+        if (val > 0) {
+          const bh = (val / 110) * h;
+          sctx.fillStyle = 'rgba(52, 211, 153, 0.75)';
+          sctx.fillRect(padL + i * barW + 1, padT + h - bh, Math.max(2, barW - 2), bh);
+        }
+      }
+    }
+  } else if (mode === 'ff' && sub === 'absorption') {
+    sctx.beginPath();
+    for (let i = 0; i < BINS; i++) {
+      const x = padL + (i / (BINS - 1)) * w;
+      const y = padT + h - (continuumBaseline[i] / 115) * h;
+      if (i === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.strokeStyle = '#38bdf8';
+    sctx.lineWidth = 2.4;
+    sctx.stroke();
+  } else {
+    const barW = w / BINS;
+    for (let i = 0; i < BINS; i++) {
+      const val = spectrumBins[i];
+      if (val > 0) {
+        const bh = (val / 110) * h;
+        sctx.fillStyle = mode === 'sc' ? 'rgba(255, 179, 71, 0.72)' : 'rgba(52, 211, 153, 0.75)';
+        sctx.fillRect(padL + i * barW + 1, padT + h - bh, Math.max(2, barW - 2), bh);
+      }
+    }
+    if (mode === 'sc' && sub === 'rayleigh') {
+      sctx.beginPath();
+      for (let i = 0; i < BINS; i++) {
+        const t = i / (BINS - 1);
+        const y = padT + h - Math.pow(t, 3.2) * h * 0.85;
+        const x = padL + t * w;
+        if (i === 0) sctx.moveTo(x, y);
+        else sctx.lineTo(x, y);
+      }
+      sctx.strokeStyle = '#ff6b35';
+      sctx.lineWidth = 2;
+      sctx.stroke();
+    }
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  resizeCanvases();
+  update(dt);
+  drawSim();
+  drawSpectrum();
+  requestAnimationFrame(loop);
+}
+
+applyMode('bf');
+requestAnimationFrame(loop);
+</script>
+<style id="cc-copyright">
+.cc-badge{display:inline-block;vertical-align:middle;margin:0 0 0 .5em;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font:400 11.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;max-width:100%;box-sizing:border-box;opacity:.8;color:inherit;text-shadow:none;pointer-events:auto}
+.cc-n,.cc-badge a{white-space:nowrap}
+.cc-badge a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.cc-badge.cc-doc{text-decoration:none;opacity:1;font-weight:600;margin-left:.4em}
+.cc-badge.lang-sw{opacity:1;margin-left:.4em}.cc-badge.lang-sw a{cursor:pointer}
+.cc-badge.cc-fixed{position:fixed;top:10px;right:10px;margin:0;z-index:2147483000;background:rgba(10,10,18,.62);color:#f2efe6;border-color:rgba(242,239,230,.45);opacity:1;backdrop-filter:blur(4px)}
+@media (max-width:520px){.cc-badge{font-size:11px;padding:2px 7px}}
+</style>
+<script src="interazioni_microscopiche_scheda.js"></script>
+<script src="interazioni_microscopiche_scheda_en.js"></script>
+<script src="scheda.js"></script>
+</body>
+</html>
