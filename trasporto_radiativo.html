@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Carlo Casoli — "Il Sole: Osservazione e Fisica"
+  Licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it
+  Vietati l'uso commerciale e la distribuzione di versioni modificate senza autorizzazione scritta dell'autore.
+-->
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="Radiative transfer equation and source function">Equazione del trasporto radiativo e funzione sorgente</title>
+<style>
+:root{
+  --bg:#05070d; --panel:#0d1220; --panel2:#141b30; --text:#e8ecf5; --muted:#8b93ab;
+  --accent:#ffb347; --accent2:#ff6b35; --line:#232c47;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;overflow-x:hidden;}
+#app{display:flex;align-items:stretch;justify-content:center;width:100%;max-width:1360px;
+  margin:12px auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  box-shadow:0 12px 36px rgba(0,0,0,0.45);}
+#stage{position:relative;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at center,#0a0e1c 0%,#05070d 70%);overflow:hidden;}
+#tabsBar{display:flex;flex-wrap:wrap;gap:6px;padding:9px 14px;background:rgba(13,18,32,0.88);
+  border-bottom:1px solid var(--line);z-index:2;flex:none;}
+.tab-btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);
+  border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;
+  transition:all .15s ease;}
+.tab-btn:hover{color:var(--text);border-color:var(--muted);}
+.tab-btn.active{background:rgba(255,107,53,0.18);color:var(--text);border-color:var(--accent2);
+  box-shadow:0 0 0 1px rgba(255,107,53,0.35);}
+#canvasWrap{position:relative;flex:1 1 auto;height:390px;min-height:360px;
+  display:flex;gap:10px;padding:10px 14px;}
+#simCanvas{flex:1.45;min-width:0;height:100%;display:block;border-radius:8px;
+  border:1px solid var(--line);background:rgba(5,7,13,0.55);}
+#plotCanvas{flex:1.05;min-width:0;height:100%;display:block;border-radius:8px;
+  border:1px solid var(--line);background:rgba(5,7,13,0.55);}
+#outcomeBar{padding:6px 14px;background:rgba(13,18,32,0.88);border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  font-size:12px;color:var(--accent);display:flex;justify-content:space-between;align-items:center;
+  gap:8px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#bottomDesc{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;padding:8px 14px;
+  background:rgba(13,18,32,0.65);flex:0 0 auto;align-items:stretch;}
+#bottomDesc .stats{margin:0;padding:7px 10px;gap:3px;font-size:11.5px;line-height:1.35;
+  justify-content:center;border:1px solid var(--line);}
+#bottomDesc .stats .pill{margin-top:2px;padding:2px 7px;font-size:12px;}
+#panel{width:320px;flex:0 0 320px;background:var(--panel);border-left:1px solid var(--line);
+  padding:14px 16px;display:flex;flex-direction:column;
+  gap:12px;justify-content:flex-start;}
+.ctrl-box{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:11px 12px;display:flex;flex-direction:column;gap:10px;}
+#panel h1{font-size:15px;font-weight:600;margin:0 0 2px;letter-spacing:.2px;}
+#panel p.sub{margin:0;color:var(--muted);font-size:12px;line-height:1.5;}
+.ctrl{display:flex;flex-direction:column;gap:5px;}
+.ctrl label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;}
+.ctrl label b{color:var(--text);font-weight:500;}
+input[type=range]{width:100%;accent-color:var(--accent);}
+select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
+  border-radius:8px;padding:7px 10px;font-size:12px;cursor:pointer;}
+select:focus{outline:none;border-color:var(--accent);}
+#fireBtn{background:var(--accent2);color:#1a0d05;border:none;border-radius:8px;
+  padding:11px;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:.2px;}
+#fireBtn:active{transform:translateY(1px);}
+.btn-row{display:flex;gap:8px;}
+.btn-row button{flex:1;background:transparent;color:var(--muted);border:1px solid var(--line);
+  border-radius:8px;padding:8px;font-size:12px;cursor:pointer;}
+.btn-row button:hover{color:var(--text);border-color:var(--muted);}
+.btn-row button.on{color:var(--accent);border-color:var(--accent);}
+.stats{background:var(--panel2);border-radius:8px;padding:11px 13px;display:flex;
+  flex-direction:column;gap:6px;font-size:12px;line-height:1.45;}
+.stats .pill{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:6px;
+  background:var(--bg);border:1px solid var(--line);color:var(--accent);
+  font-family:"Cambria Math","Times New Roman",serif;font-size:12.5px;}
+hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
+.tools{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+.tools .cc-badge{margin-left:0}
+
+/* Schermi medi / tablet (701px - 1024px) */
+@media (max-width:1024px) and (min-width:701px){
+  #app{flex-direction:column;margin:0;border:none;border-radius:0;}
+  #stage{flex:none;}
+  #canvasWrap{flex-direction:row;height:290px;padding:8px 12px;}
+  #simCanvas{flex:1.4;width:auto;height:100%;}
+  #plotCanvas{flex:1;width:auto;height:100%;}
+  #bottomDesc{grid-template-columns:1fr 1fr;padding:8px 12px;}
+  #panel{width:auto;flex:none;border-left:none;border-top:1px solid var(--line);padding:14px 16px;gap:10px;}
+}
+
+/* Smartphone in verticale (portrait) */
+@media (max-width:700px) and (orientation:portrait){
+  #app{flex-direction:column;margin:0;border:none;border-radius:0;}
+  #stage{flex:none;}
+  #tabsBar{padding:6px 8px;gap:4px;}
+  .tab-btn{padding:5px 7px;font-size:11px;}
+  #canvasWrap{flex-direction:row;height:230px;padding:6px 8px;gap:6px;}
+  #simCanvas{flex:1.3;width:auto;height:100%;}
+  #plotCanvas{flex:1;width:auto;height:100%;}
+  #outcomeBar{padding:4px 8px;font-size:11px;}
+  #bottomDesc{grid-template-columns:1fr;padding:8px;}
+  #panel{width:auto;flex:none;border-left:none;border-top:1px solid var(--line);padding:12px 14px;gap:10px;}
+}
+
+/* Smartphone in orizzontale (landscape) */
+@media (max-height:500px) and (orientation:landscape){
+  #app{height:100vh;height:100dvh;}
+  #tabsBar{padding:5px 8px;gap:4px;}
+  .tab-btn{padding:4px 7px;font-size:11px;}
+  #canvasWrap{padding:6px 8px;gap:6px;}
+  #outcomeBar{padding:4px 8px;font-size:11px;}
+  #panel{width:245px;padding:10px 12px;gap:10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="tabsBar" role="tablist">
+      <button class="tab-btn active" data-mode="uniform" data-en="1. Uniform slab">1. Strato uniforme</button>
+      <button class="tab-btn" data-mode="optdepth" data-en="2. Thin vs thick (τ_ν)">2. Sottile vs spesso (τ_ν)</button>
+      <button class="tab-btn" data-mode="gradient" data-en="3. Source gradient S_ν(τ)">3. Gradiente S_ν(τ)</button>
+      <button class="tab-btn" data-mode="nlte" data-en="4. LTE vs non-LTE">4. ETL vs non-ETL</button>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="simCanvas"></canvas>
+      <canvas id="plotCanvas"></canvas>
+    </div>
+    <div id="outcomeBar">
+      <span id="eventOutcome">I_ν(uscente) = 0.86 · S_ν = 1.00</span>
+      <span id="regimeBadge" style="color:var(--muted);">Trasporto lungo raggio: dI_ν/dτ_ν = S_ν − I_ν</span>
+    </div>
+
+    <div id="bottomDesc">
+      <div class="stats" id="physicsDesc"></div>
+      <div class="stats" id="solarRoleBox"></div>
+    </div>
+  </div>
+
+  <div id="panel">
+    <div>
+      <h1><span data-en="☀ Radiative transfer">☀ Trasporto radiativo</span><span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span></h1>
+      <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span></div>
+      <p class="sub" id="simTitle" data-en="Radiative transfer equation and source function S_ν = j_ν / α_ν">Equazione del trasporto radiativo e funzione sorgente S_ν = j_ν / α_ν</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button id="fireBtn" data-en="▶ Send wave packet">▶ Lancia pacchetto radiativo</button>
+      <div class="btn-row">
+        <button id="autoBtn" class="on" data-en="Auto stream: ON">Flusso: ON</button>
+        <button id="resetBtn" data-en="↺ Reset packets">↺ Azzera pacchetti</button>
+      </div>
+    </div>
+
+    <div class="ctrl-box">
+      <div class="ctrl">
+        <label><span id="ctrlTauLabel" data-en="Total optical depth Δτ_ν">Profondità ottica totale Δτ_ν</span> <b id="tauVal">2.00</b></label>
+        <input type="range" id="tauSlider" min="0.05" max="6.0" step="0.05" value="2.0">
+      </div>
+
+      <div class="ctrl">
+        <label><span id="ctrlSourceLabel" data-en="Source function S_ν (or B_ν)">Funzione sorgente S_ν (o B_ν)</span> <b id="sourceVal">1.00</b></label>
+        <input type="range" id="sourceSlider" min="0.10" max="1.60" step="0.05" value="1.00">
+      </div>
+
+      <div class="ctrl">
+        <label><span id="ctrlIncLabel" data-en="Incident intensity I_ν,0">Intensità incidente I_ν,0</span> <b id="incVal">0.15</b></label>
+        <input type="range" id="incSlider" min="0.00" max="1.60" step="0.05" value="0.15">
+      </div>
+
+      <hr>
+
+      <div class="ctrl">
+        <label><span id="ctrlSubLabel" data-en="Sub-regime / profile">Sottoregime / profilo</span> <b id="subVal">Intermedio</b></label>
+        <select id="subSelect"></select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="lingua.js"></script>
+<script>
+const T = window.T || (it => it);
+
+const simCanvas = document.getElementById('simCanvas');
+const ctx = simCanvas.getContext('2d');
+const plotCanvas = document.getElementById('plotCanvas');
+const pctx = plotCanvas.getContext('2d');
+
+const tabs = document.querySelectorAll('.tab-btn');
+const tauSlider = document.getElementById('tauSlider');
+const sourceSlider = document.getElementById('sourceSlider');
+const incSlider = document.getElementById('incSlider');
+const subSelect = document.getElementById('subSelect');
+
+const tauVal = document.getElementById('tauVal');
+const sourceVal = document.getElementById('sourceVal');
+const incVal = document.getElementById('incVal');
+const subVal = document.getElementById('subVal');
+
+const ctrlTauLabel = document.getElementById('ctrlTauLabel');
+const ctrlSourceLabel = document.getElementById('ctrlSourceLabel');
+const ctrlIncLabel = document.getElementById('ctrlIncLabel');
+
+const fireBtn = document.getElementById('fireBtn');
+const autoBtn = document.getElementById('autoBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+const simTitle = document.getElementById('simTitle');
+const regimeBadge = document.getElementById('regimeBadge');
+const eventOutcome = document.getElementById('eventOutcome');
+const physicsDesc = document.getElementById('physicsDesc');
+const solarRoleBox = document.getElementById('solarRoleBox');
+
+let mode = 'uniform';
+let autoFire = true;
+let autoTimer = 0;
+let lastTime = performance.now();
+
+let packets = [];
+let emitters = [];
+let events = [];
+
+const MODE_CONFIG = {
+  uniform: {
+    title: T('Strato uniforme: bilancio tra emissione j_ν e assorbimento α_ν I_ν', 'Uniform slab: balance between emission j_ν and absorption α_ν I_ν'),
+    badge: T('dI_ν/ds = j_ν − α_ν I_ν   |   S_ν = j_ν/α_ν', 'dI_ν/ds = j_ν − α_ν I_ν   |   S_ν = j_ν/α_ν'),
+    tauDefault: 2.0, sourceDefault: 1.0, incDefault: 0.15,
+    subOptions: [
+      { value: 'amplifying', label: T('Sorgente intensa (I_ν,0 < S_ν → crescita)', 'Strong source (I_ν,0 < S_ν → growth)') },
+      { value: 'attenuating', label: T('Fascio intenso (I_ν,0 > S_ν → attenuazione)', 'Bright beam (I_ν,0 > S_ν → attenuation)') },
+      { value: 'equilibrium', label: T('Equilibrio radiativo (I_ν,0 = S_ν)', 'Radiative equilibrium (I_ν,0 = S_ν)') }
+    ],
+    desc: T(
+      'Lungo il cammino ottico <b>d&tau;<sub>&nu;</sub> = &alpha;<sub>&nu;</sub> ds</b> l\'intensità tende sempre verso <b>S<sub>&nu;</sub> = j<sub>&nu;</sub>/&alpha;<sub>&nu;</sub></b>, attenuando il fascio iniziale come <b>I<sub>&nu;,0</sub>e<sup>&minus;&Delta;&tau;</sup></b>.<br><span class="pill">I<sub>&nu;</sub>(&Delta;&tau;<sub>&nu;</sub>) = I<sub>&nu;,0</sub> e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup> + S<sub>&nu;</sub>(1 &minus; e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup>)</span>',
+      'Along the optical path <b>d&tau;<sub>&nu;</sub> = &alpha;<sub>&nu;</sub> ds</b> intensity always relaxes toward <b>S<sub>&nu;</sub> = j<sub>&nu;</sub>/&alpha;<sub>&nu;</sub></b>, damping the incident beam as <b>I<sub>&nu;,0</sub>e<sup>&minus;&Delta;&tau;</sup></b>.<br><span class="pill">I<sub>&nu;</sub>(&Delta;&tau;<sub>&nu;</sub>) = I<sub>&nu;,0</sub> e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup> + S<sub>&nu;</sub>(1 &minus; e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup>)</span>'
+    ),
+    solar: T(
+      '<b>Nel Sole:</b> ogni strato atmosferico assorbe i fotoni provenienti dal basso e riemette secondo la propria funzione sorgente locale.',
+      '<b>In the Sun:</b> every atmospheric layer absorbs photons coming from below and re-emits according to its local source function.'
+    )
+  },
+  optdepth: {
+    title: T('Regimi limite: otticamente sottile (τ_ν ≪ 1) vs otticamente spesso (τ_ν ≫ 1)', 'Limiting regimes: optically thin (τ_ν ≪ 1) vs optically thick (τ_ν ≫ 1)'),
+    badge: T('Regime limite della profondità ottica Δτ_ν', 'Optical depth limiting regime Δτ_ν'),
+    tauDefault: 0.25, sourceDefault: 1.15, incDefault: 0.05,
+    subOptions: [
+      { value: 'thin', label: T('Otticamente sottile (Δτ_ν = 0.20 ≪ 1)', 'Optically thin (Δτ_ν = 0.20 ≪ 1)') },
+      { value: 'unit', label: T('Soglia di formazione (Δτ_ν = 1.00)', 'Formation threshold (Δτ_ν = 1.00)') },
+      { value: 'thick', label: T('Otticamente spesso (Δτ_ν = 5.00 ≫ 1)', 'Optically thick (Δτ_ν = 5.00 ≫ 1)') }
+    ],
+    desc: T(
+      'Per <b>&Delta;&tau;<sub>&nu;</sub> &ll; 1</b> il mezzo è trasparente e l\'emissione si somma linearmente (<b>I<sub>&nu;</sub> &approx; I<sub>&nu;,0</sub> + j<sub>&nu;</sub>&Delta;s</b>); per <b>&Delta;&tau;<sub>&nu;</sub> &gg; 1</b> la radiazione satura a <b>I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></b>.<br><span class="pill">&tau;<sub>&nu;</sub> &ll; 1 &rArr; trasparente &nbsp;|&nbsp; &tau;<sub>&nu;</sub> &gg; 1 &rArr; I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></span>',
+      'For <b>&Delta;&tau;<sub>&nu;</sub> &ll; 1</b> the medium is transparent and emission adds linearly (<b>I<sub>&nu;</sub> &approx; I<sub>&nu;,0</sub> + j<sub>&nu;</sub>&Delta;s</b>); for <b>&Delta;&tau;<sub>&nu;</sub> &gg; 1</b> intensity saturates to <b>I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></b>.<br><span class="pill">&tau;<sub>&nu;</sub> &ll; 1 &rArr; transparent &nbsp;|&nbsp; &tau;<sub>&nu;</sub> &gg; 1 &rArr; I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></span>'
+    ),
+    solar: T(
+      '<b>Nel Sole:</b> la corona è otticamente sottile nel visibile/EUV (vediamo l\'intero volume), mentre la fotosfera è otticamente spessa (vediamo solo fino a &tau;<sub>&nu;</sub> &approx; 1).',
+      '<b>In the Sun:</b> the corona is optically thin in visible/EUV (we see the whole volume), whereas the photosphere is optically thick (we see down to &tau;<sub>&nu;</sub> &approx; 1).'
+    )
+  },
+  gradient: {
+    title: T('Funzione sorgente variabile S_ν(τ_ν) e funzione contributo e^{−τ_ν}', 'Varying source function S_ν(τ_ν) and contribution function e^{−τ_ν}'),
+    badge: T('I_ν(0) = ∫ S_ν(τ_ν) e^{−τ_ν} dτ_ν   (Eddington–Barbier)', 'I_ν(0) = ∫ S_ν(τ_ν) e^{−τ_ν} dτ_ν   (Eddington–Barbier)'),
+    tauDefault: 4.5, sourceDefault: 1.0, incDefault: 0.0,
+    subOptions: [
+      { value: 'photosphere', label: T('Gradiente fotosferico (T cala verso l\'esterno)', 'Photospheric gradient (T decreases outward)') },
+      { value: 'chromosphere', label: T('Inversione cromosferica (S_ν risale in superficie)', 'Chromospheric rise (S_ν increases near surface)') },
+      { value: 'linear', label: T('Profilo lineare S_ν(τ) = a + bτ', 'Linear profile S_ν(τ) = a + bτ') }
+    ],
+    desc: T(
+      'L\'intensità emergente all\'osservatore (<b>&tau;<sub>&nu;</sub> = 0</b>) è la media di <b>S<sub>&nu;</sub>(&tau;<sub>&nu;</sub>)</b> pesata da <b>e<sup>&minus;&tau;<sub>&nu;</sub></sup></b>: per la relazione di <b>Eddington–Barbier</b> vale <b>I<sub>&nu;</sub>(0) &approx; S<sub>&nu;</sub>(&tau;<sub>&nu;</sub> = 1)</b>.<br><span class="pill">I<sub>&nu;</sub>(0) = &int;<sub>0</sub><sup>&infin;</sup> S<sub>&nu;</sub>(&tau;<sub>&nu;</sub>) e<sup>&minus;&tau;<sub>&nu;</sub></sup> d&tau;<sub>&nu;</sub> &approx; S<sub>&nu;</sub>(&tau;<sub>&nu;</sub> = 1)</span>',
+      'Emergent intensity at the observer (<b>&tau;<sub>&nu;</sub> = 0</b>) is the average of <b>S<sub>&nu;</sub>(&tau;<sub>&nu;</sub>)</b> weighted by <b>e<sup>&minus;&tau;<sub>&nu;</sub></sup></b>: by <b>Eddington–Barbier</b>, <b>I<sub>&nu;</sub>(0) &approx; S<sub>&nu;</sub>(&tau;<sub>&nu;</sub> = 1)</b>.<br><span class="pill">I<sub>&nu;</sub>(0) = &int;<sub>0</sub><sup>&infin;</sup> S<sub>&nu;</sub>(&tau;<sub>&nu;</sub>) e<sup>&minus;&tau;<sub>&nu;</sub></sup> d&tau;<sub>&nu;</sub> &approx; S<sub>&nu;</sub>(&tau;<sub>&nu;</sub> = 1)</span>'
+    ),
+    solar: T(
+      '<b>Nel Sole:</b> spiega sia l\'oscuramento al bordo fotosferico (T decrescente) sia le righe in emissione cromosferiche (T crescente).',
+      '<b>In the Sun:</b> explains both photospheric limb darkening (outward-decreasing T) and chromospheric emission lines (outward-increasing T).'
+    )
+  },
+  nlte: {
+    title: T('Equilibrio Termodinamico Locale (ETL: S_ν = B_ν) vs non-ETL (S_ν ≠ B_ν)', 'Local Thermodynamic Equilibrium (LTE: S_ν = B_ν) vs non-LTE (S_ν ≠ B_ν)'),
+    badge: T('Accoppiamento collisionale ε = C_ul / (C_ul + A_ul)', 'Collisional coupling ε = C_ul / (C_ul + A_ul)'),
+    tauDefault: 4.0, sourceDefault: 1.1, incDefault: 0.1,
+    subOptions: [
+      { value: 'lte', label: T('ETL puro (alta densità, ε → 1: S_ν = B_ν(T))', 'Pure LTE (high density, ε → 1: S_ν = B_ν(T))') },
+      { value: 'nlte_scat', label: T('Non-ETL con diffusione (ε = 0.08: S_ν < B_ν al bordo)', 'Non-LTE with scattering (ε = 0.08: S_ν < B_ν near edge)') },
+      { value: 'nlte_pump', label: T('Non-ETL estremo (ε = 0.01: disaccoppiamento da T)', 'Extreme non-LTE (ε = 0.01: decoupled from T)') }
+    ],
+    desc: T(
+      'In <b>ETL</b> le collisioni termalizzano le popolazioni imponendo <b>S<sub>&nu;</sub> = B<sub>&nu;</sub>(T)</b>; in <b>non-ETL</b> (bassa densità, piccola probabilità di distruzione collisionale <b>&epsilon;</b>) la fuga dei fotoni fa scendere <b>S<sub>&nu;</sub></b> sotto <b>B<sub>&nu;</sub>(T)</b>.<br><span class="pill">S<sub>&nu;</sub> = (1 &minus; &epsilon;) J<sub>&nu;</sub> + &epsilon; B<sub>&nu;</sub>(T)</span>',
+      'In <b>LTE</b> collisions thermalize level populations forcing <b>S<sub>&nu;</sub> = B<sub>&nu;</sub>(T)</b>; in <b>non-LTE</b> (low density, small collisional destruction probability <b>&epsilon;</b>) photon escape drops <b>S<sub>&nu;</sub></b> below <b>B<sub>&nu;</sub>(T)</b>.<br><span class="pill">S<sub>&nu;</sub> = (1 &minus; &epsilon;) J<sub>&nu;</sub> + &epsilon; B<sub>&nu;</sub>(T)</span>'
+    ),
+    solar: T(
+      '<b>Nel Sole:</b> la fotosfera profonda è prossima all\'ETL, mentre i nuclei delle righe forti (H&alpha;, Ca II H&amp;K) e la cromosfera richiedono il calcolo in non-ETL.',
+      '<b>In the Sun:</b> the deep photosphere is close to LTE, whereas strong line cores (H&alpha;, Ca II H&amp;K) and the chromosphere require non-LTE modeling.'
+    )
+  }
+};
+
+function resizeCanvases() {
+  const sw = simCanvas.clientWidth;
+  const sh = simCanvas.clientHeight;
+  if (sw > 0 && sh > 0 && (simCanvas.width !== sw || simCanvas.height !== sh)) {
+    simCanvas.width = sw;
+    simCanvas.height = sh;
+    initEmitters();
+  }
+  const pw = plotCanvas.clientWidth;
+  const ph = plotCanvas.clientHeight;
+  if (pw > 0 && ph > 0 && (plotCanvas.width !== pw || plotCanvas.height !== ph)) {
+    plotCanvas.width = pw;
+    plotCanvas.height = ph;
+  }
+}
+window.addEventListener('resize', resizeCanvases);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 300));
+
+function initEmitters() {
+  const w = simCanvas.width || 700;
+  const h = simCanvas.height || 390;
+  emitters = [];
+  const count = 42;
+  for (let i = 0; i < count; i++) {
+    emitters.push({
+      u: Math.random(),
+      v: 0.14 + Math.random() * 0.72,
+      phase: Math.random() * Math.PI * 2,
+      size: 2.2 + Math.random() * 2.2
+    });
+  }
+}
+
+// Restituisce il profilo S_nu(u) lungo u in [0, 1] dove u=0 è lato interno/entrata (tau = tauMax)
+// e u=1 è lato osservatore/uscita (tau = 0).
+function getProfiles() {
+  const tauMax = parseFloat(tauSlider.value);
+  const sBase = parseFloat(sourceSlider.value);
+  const i0 = parseFloat(incSlider.value);
+  const sub = subSelect.value;
+
+  const N = 160;
+  const uArr = new Array(N);
+  const tauArr = new Array(N);   // profondità ottica misurata dall'osservatore (0 a u=1, tauMax a u=0)
+  const sArr = new Array(N);     // funzione sorgente S_nu
+  const bArr = new Array(N);     // funzione di Planck B_nu (per confronto ETL / non-ETL)
+  const iArr = new Array(N);     // intensità specifica I_nu propagata da u=0 a u=1
+
+  for (let k = 0; k < N; k++) {
+    const u = k / (N - 1);
+    const tauFromObs = (1 - u) * tauMax;
+    uArr[k] = u;
+    tauArr[k] = tauFromObs;
+
+    let B = sBase;
+    let S = sBase;
+
+    if (mode === 'uniform' || mode === 'optdepth') {
+      B = sBase;
+      S = sBase;
+    } else if (mode === 'gradient') {
+      if (sub === 'photosphere') {
+        // B_nu aumenta verso l'interno (tau crescente)
+        B = sBase * (0.42 + 0.24 * tauFromObs);
+        S = B;
+      } else if (sub === 'chromosphere') {
+        // Decresce verso l'esterno fino a tau ~ 0.6 e poi risale in superficie
+        const core = sBase * (0.45 + 0.20 * tauFromObs);
+        const rise = sBase * 0.78 * Math.exp(-tauFromObs / 0.35);
+        B = core + rise;
+        S = B;
+      } else {
+        B = sBase * (0.50 + 0.18 * tauFromObs);
+        S = B;
+      }
+    } else if (mode === 'nlte') {
+      // Profilo termico B_nu(tau) leggermente crescente verso l'interno
+      B = sBase * (0.85 + 0.08 * tauFromObs);
+      let eps = 1.0;
+      if (sub === 'nlte_scat') eps = 0.08;
+      if (sub === 'nlte_pump') eps = 0.012;
+      // Soluzione analitica a due flussi in strato semi-infinito: S(tau) = B * [1 - (1 - sqrt(eps)) * exp(-sqrt(3*eps)*tau)]
+      const sq = Math.sqrt(eps);
+      const decay = Math.exp(-Math.sqrt(3 * eps) * tauFromObs);
+      S = B * (1 - (1 - sq) * decay);
+    }
+
+    bArr[k] = B;
+    sArr[k] = S;
+  }
+
+  // Integrazione passo-passo di dI/dtau_path = S - I da u=0 (tau_path=0) a u=1 (tau_path=tauMax)
+  iArr[0] = i0;
+  const dTau = tauMax / (N - 1);
+  for (let k = 1; k < N; k++) {
+    const sMid = 0.5 * (sArr[k - 1] + sArr[k]);
+    const ex = Math.exp(-dTau);
+    iArr[k] = iArr[k - 1] * ex + sMid * (1 - ex);
+  }
+
+  // Valore di S_nu a tau = 1 (se tauMax >= 1)
+  let sAtTau1 = null;
+  if (tauMax >= 1.0) {
+    const uTau1 = 1 - 1.0 / tauMax;
+    const idx = Math.min(N - 1, Math.max(0, Math.round(uTau1 * (N - 1))));
+    sAtTau1 = sArr[idx];
+  }
+
+  return { N, uArr, tauArr, sArr, bArr, iArr, tauMax, sBase, i0, iOut: iArr[N - 1], sAtTau1 };
+}
+
+function updateOutcomeText() {
+  const prof = getProfiles();
+  const sOut = prof.sArr[prof.N - 1];
+  let extra = '';
+  if (prof.sAtTau1 !== null) {
+    extra = '  |  S_ν(τ=1) = ' + prof.sAtTau1.toFixed(2);
+  } else {
+    extra = T('  |  Mezzo sottile (Δτ < 1)', '  |  Thin slab (Δτ < 1)');
+  }
+  eventOutcome.textContent =
+    T('I_ν(uscente) = ', 'I_ν(emergent) = ') + prof.iOut.toFixed(2) +
+    '  |  S_ν(0) = ' + sOut.toFixed(2) + extra;
+}
+
+function applyMode(newMode) {
+  mode = newMode;
+  tabs.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  const cfg = MODE_CONFIG[mode];
+  simTitle.textContent = cfg.title;
+  regimeBadge.textContent = cfg.badge;
+
+  tauSlider.value = cfg.tauDefault;
+  sourceSlider.value = cfg.sourceDefault;
+  incSlider.value = cfg.incDefault;
+
+  tauVal.textContent = cfg.tauDefault.toFixed(2);
+  sourceVal.textContent = cfg.sourceDefault.toFixed(2);
+  incVal.textContent = cfg.incDefault.toFixed(2);
+
+  subSelect.innerHTML = '';
+  cfg.subOptions.forEach(opt => {
+    const o = document.createElement('option');
+    o.value = opt.value;
+    o.textContent = opt.label;
+    subSelect.appendChild(o);
+  });
+  subVal.textContent = cfg.subOptions[0].label.split(' (')[0];
+
+  physicsDesc.innerHTML = cfg.desc;
+  solarRoleBox.innerHTML = cfg.solar;
+
+  packets = [];
+  events = [];
+  resizeCanvases();
+  initEmitters();
+  updateOutcomeText();
+  spawnPacket();
+}
+
+tabs.forEach(btn => btn.addEventListener('click', () => applyMode(btn.dataset.mode)));
+
+tauSlider.addEventListener('input', () => {
+  tauVal.textContent = parseFloat(tauSlider.value).toFixed(2);
+  updateOutcomeText();
+});
+sourceSlider.addEventListener('input', () => {
+  sourceVal.textContent = parseFloat(sourceSlider.value).toFixed(2);
+  updateOutcomeText();
+});
+incSlider.addEventListener('input', () => {
+  incVal.textContent = parseFloat(incSlider.value).toFixed(2);
+  updateOutcomeText();
+});
+
+subSelect.addEventListener('change', () => {
+  const val = subSelect.value;
+  subVal.textContent = subSelect.options[subSelect.selectedIndex].text.split(' (')[0];
+  if (mode === 'uniform') {
+    if (val === 'amplifying') { incSlider.value = 0.15; sourceSlider.value = 1.05; tauSlider.value = 2.2; }
+    if (val === 'attenuating') { incSlider.value = 1.45; sourceSlider.value = 0.35; tauSlider.value = 2.2; }
+    if (val === 'equilibrium') { incSlider.value = 0.95; sourceSlider.value = 0.95; tauSlider.value = 2.2; }
+  } else if (mode === 'optdepth') {
+    if (val === 'thin') { tauSlider.value = 0.20; incSlider.value = 0.05; sourceSlider.value = 1.15; }
+    if (val === 'unit') { tauSlider.value = 1.00; incSlider.value = 0.05; sourceSlider.value = 1.15; }
+    if (val === 'thick') { tauSlider.value = 5.00; incSlider.value = 0.05; sourceSlider.value = 1.15; }
+  } else if (mode === 'gradient') {
+    tauSlider.value = 4.5;
+    incSlider.value = 0.0;
+    sourceSlider.value = 1.0;
+  } else if (mode === 'nlte') {
+    tauSlider.value = 4.0;
+    incSlider.value = 0.10;
+    sourceSlider.value = 1.10;
+  }
+  tauVal.textContent = parseFloat(tauSlider.value).toFixed(2);
+  sourceVal.textContent = parseFloat(sourceSlider.value).toFixed(2);
+  incVal.textContent = parseFloat(incSlider.value).toFixed(2);
+  updateOutcomeText();
+  packets = [];
+  events = [];
+  spawnPacket();
+});
+
+fireBtn.addEventListener('click', () => spawnPacket());
+autoBtn.addEventListener('click', () => {
+  autoFire = !autoFire;
+  autoBtn.classList.toggle('on', autoFire);
+  autoBtn.textContent = autoFire ? T('Flusso: ON', 'Auto stream: ON') : T('Flusso: OFF', 'Auto stream: OFF');
+});
+resetBtn.addEventListener('click', () => {
+  packets = [];
+  events = [];
+  spawnPacket();
+});
+
+function spawnPacket() {
+  const h = simCanvas.height || 390;
+  const yLane = h * (0.34 + (Math.random() - 0.5) * 0.24);
+  packets.push({
+    u: -0.06,
+    y: yLane,
+    speed: 0.34,
+    emitTimer: 0,
+    absTimer: 0
+  });
+}
+
+function addEvent(x, y, type, color) {
+  events.push({ x, y, type, color, r: 4, alpha: 1.0 });
+}
+
+function update(dt) {
+  if (autoFire) {
+    autoTimer += dt;
+    if (autoTimer > 1.7) {
+      autoTimer = 0;
+      spawnPacket();
+    }
+  }
+
+  const w = simCanvas.width || 700;
+  const h = simCanvas.height || 390;
+  const slabX = Math.round(w * 0.14);
+  const slabW = Math.round(w * 0.72);
+  const prof = getProfiles();
+
+  for (let i = packets.length - 1; i >= 0; i--) {
+    const p = packets[i];
+    p.u += p.speed * dt;
+
+    if (p.u >= 0 && p.u <= 1) {
+      const idx = Math.min(prof.N - 1, Math.max(0, Math.floor(p.u * (prof.N - 1))));
+      const curI = prof.iArr[idx];
+      const curS = prof.sArr[idx];
+      const px = slabX + p.u * slabW;
+
+      // Visualizza fotoni emessi (j_nu) e assorbiti (alpha_nu * I_nu) proporzionalmente ai rispettivi tassi
+      p.emitTimer += dt * (0.8 + curS * 2.2) * Math.min(2.5, 0.5 + prof.tauMax * 0.45);
+      if (p.emitTimer > 1.0) {
+        p.emitTimer = 0;
+        const dy = (Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 26);
+        addEvent(px, p.y + dy, 'emit', '#34d399');
+      }
+
+      p.absTimer += dt * (0.6 + curI * 2.2) * Math.min(2.5, 0.5 + prof.tauMax * 0.45);
+      if (p.absTimer > 1.05) {
+        p.absTimer = 0;
+        addEvent(px, p.y, 'abs', '#ff6b35');
+      }
+    }
+
+    if (p.u > 1.12) packets.splice(i, 1);
+  }
+
+  for (let i = events.length - 1; i >= 0; i--) {
+    events[i].r += 28 * dt;
+    events[i].alpha -= 1.6 * dt;
+    if (events[i].alpha <= 0) events.splice(i, 1);
+  }
+}
+
+function drawSim() {
+  const w = simCanvas.width || 700;
+  const h = simCanvas.height || 390;
+  ctx.clearRect(0, 0, w, h);
+
+  const prof = getProfiles();
+  const slabX = Math.round(w * 0.14);
+  const slabW = Math.round(w * 0.72);
+  const slabY = Math.round(h * 0.14);
+  const slabH = Math.round(h * 0.68);
+
+  // Griglia di sfondo
+  ctx.strokeStyle = 'rgba(139, 147, 171, 0.06)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 0; y < h; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+  // Riempimento strato colorato in base al profilo di S_nu(u) e opacità
+  const cols = 48;
+  const colW = slabW / cols;
+  for (let c = 0; c < cols; c++) {
+    const u = (c + 0.5) / cols;
+    const idx = Math.min(prof.N - 1, Math.floor(u * (prof.N - 1)));
+    const sVal = prof.sArr[idx];
+    const dens = Math.min(0.45, 0.06 + (prof.tauMax / 6.0) * 0.28);
+    const warm = Math.min(1, sVal / 1.4);
+    const r = Math.round(56 + warm * 199);
+    const g = Math.round(130 + warm * 45);
+    const b = Math.round(220 - warm * 165);
+    ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + dens.toFixed(3) + ')';
+    ctx.fillRect(slabX + c * colW, slabY, colW + 0.6, slabH);
+  }
+
+  // Fascia di profondità ottica tau_nu <= 1 vicino all'uscita (osservatore a destra)
+  const tau1Frac = Math.min(1.0, 1.0 / Math.max(0.05, prof.tauMax));
+  const tau1X = slabX + slabW * (1 - tau1Frac);
+  ctx.fillStyle = 'rgba(52, 211, 153, 0.08)';
+  ctx.fillRect(tau1X, slabY, slabX + slabW - tau1X, slabH);
+  if (prof.tauMax > 1.05) {
+    ctx.beginPath();
+    ctx.setLineDash([5, 4]);
+    ctx.moveTo(tau1X, slabY);
+    ctx.lineTo(tau1X, slabY + slabH);
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#34d399';
+    ctx.font = 'bold 10.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('τ_ν = 1', tau1X, slabY - 6);
+  }
+
+  // Bordo dello strato
+  ctx.strokeStyle = '#2e3a5c';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(slabX, slabY, slabW, slabH);
+
+  // Particelle del mezzo (emettitori / assorbitori)
+  const t = performance.now() * 0.002;
+  emitters.forEach(em => {
+    const px = slabX + em.u * slabW + Math.sin(t + em.phase) * 2.5;
+    const py = slabY + em.v * slabH + Math.cos(t * 1.1 + em.phase) * 2.5;
+    ctx.beginPath();
+    ctx.arc(px, py, em.size, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 179, 71, 0.28)';
+    ctx.fill();
+  });
+
+  // Etichette estremi
+  ctx.fillStyle = '#8b93ab';
+  ctx.font = '10.5px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(T('Ingresso: I_ν,0 = ', 'Entry: I_ν,0 = ') + prof.i0.toFixed(2), 10, 18);
+  ctx.textAlign = 'right';
+  ctx.fillText(T('Osservatore (τ_ν = 0) →', 'Observer (τ_ν = 0) →'), w - 10, 18);
+
+  // Scala profondità ottica in basso
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('τ_ν = ' + prof.tauMax.toFixed(2), slabX, slabY + slabH + 15);
+  ctx.fillText('τ_ν = 0', slabX + slabW, slabY + slabH + 15);
+  ctx.fillStyle = '#64748b';
+  ctx.fillText(T('Cammino geometrico s →', 'Geometric path s →'), slabX + slabW * 0.5, slabY + slabH + 15);
+
+  // Eventi locali (emissione / assorbimento)
+  events.forEach(ev => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ev.alpha);
+    ctx.beginPath();
+    ctx.arc(ev.x, ev.y, ev.r, 0, Math.PI * 2);
+    ctx.strokeStyle = ev.color;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Pacchetti radiativi la cui ampiezza/luminosità riflette I_nu locale
+  packets.forEach(p => {
+    const uClamped = Math.max(0, Math.min(1, p.u));
+    const idx = Math.min(prof.N - 1, Math.floor(uClamped * (prof.N - 1)));
+    const localI = p.u < 0 ? prof.i0 : prof.iArr[idx];
+    const px = slabX + p.u * slabW;
+    const amp = 3 + Math.min(12, localI * 8.5);
+    const alpha = Math.max(0.28, Math.min(1.0, 0.25 + localI * 0.75));
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    for (let dx = -24; dx <= 16; dx += 2) {
+      const env = Math.exp(-(dx + 4) * (dx + 4) / 260);
+      const dy = Math.sin(dx * 0.42 - t * 6) * amp * env;
+      if (dx === -24) ctx.moveTo(px + dx, p.y + dy);
+      else ctx.lineTo(px + dx, p.y + dy);
+    }
+    ctx.strokeStyle = '#ffb347';
+    ctx.lineWidth = 1.6 + Math.min(2.4, localI * 1.6);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(px + 22, p.y);
+    ctx.lineTo(px + 13, p.y - 4.5);
+    ctx.lineTo(px + 13, p.y + 4.5);
+    ctx.closePath();
+    ctx.fillStyle = '#ffb347';
+    ctx.fill();
+
+    ctx.fillStyle = '#e8ecf5';
+    ctx.font = '600 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('I_ν = ' + localI.toFixed(2), px, p.y - amp - 6);
+    ctx.restore();
+  });
+
+  // Legenda sintetica in alto dentro lo strato
+  ctx.textAlign = 'left';
+  ctx.font = '10px sans-serif';
+  ctx.fillStyle = '#34d399';
+  ctx.fillText(T('● Emissione locale j_ν', '● Local emission j_ν'), slabX + 10, slabY + 15);
+  ctx.fillStyle = '#ff6b35';
+  ctx.fillText(T('● Assorbimento α_ν I_ν', '● Absorption α_ν I_ν'), slabX + 145, slabY + 15);
+}
+
+function drawPlot() {
+  const pw = plotCanvas.width || 480;
+  const ph = plotCanvas.height || 390;
+  pctx.clearRect(0, 0, pw, ph);
+
+  const prof = getProfiles();
+  const padL = 42, padR = 16, padT = 30, padB = 34;
+  const w = Math.max(60, pw - padL - padR);
+  const h = Math.max(40, ph - padT - padB);
+
+  // Scala verticale dinamica ma ben leggibile
+  let maxY = 1.65;
+  for (let k = 0; k < prof.N; k++) {
+    maxY = Math.max(maxY, prof.sArr[k] * 1.12, prof.bArr[k] * 1.12, prof.iArr[k] * 1.12);
+  }
+
+  // Assi
+  pctx.strokeStyle = '#64748b';
+  pctx.lineWidth = 1.4;
+  pctx.beginPath();
+  pctx.moveTo(padL, padT);
+  pctx.lineTo(padL, padT + h);
+  pctx.lineTo(padL + w, padT + h);
+  pctx.stroke();
+
+  // Griglia orizzontale
+  pctx.strokeStyle = 'rgba(139, 147, 171, 0.12)';
+  pctx.lineWidth = 1;
+  for (let g = 1; g <= 3; g++) {
+    const gy = padT + h - (g / 3.3) * h;
+    pctx.beginPath();
+    pctx.moveTo(padL, gy);
+    pctx.lineTo(padL + w, gy);
+    pctx.stroke();
+  }
+
+  // Funzione contributo w(tau) = exp(-tau_from_obs) ombreggiata
+  pctx.beginPath();
+  pctx.moveTo(padL, padT + h);
+  for (let k = 0; k < prof.N; k++) {
+    const x = padL + prof.uArr[k] * w;
+    const weight = Math.exp(-prof.tauArr[k]);
+    const y = padT + h - weight * h * 0.55;
+    pctx.lineTo(x, y);
+  }
+  pctx.lineTo(padL + w, padT + h);
+  pctx.closePath();
+  pctx.fillStyle = 'rgba(52, 211, 153, 0.10)';
+  pctx.fill();
+
+  // Linea verticale tau_nu = 1 se rientra nello strato
+  if (prof.tauMax >= 1.0) {
+    const xTau1 = padL + (1 - 1.0 / prof.tauMax) * w;
+    pctx.beginPath();
+    pctx.setLineDash([4, 4]);
+    pctx.moveTo(xTau1, padT);
+    pctx.lineTo(xTau1, padT + h);
+    pctx.strokeStyle = '#34d399';
+    pctx.lineWidth = 1.4;
+    pctx.stroke();
+    pctx.setLineDash([]);
+    pctx.fillStyle = '#34d399';
+    pctx.font = 'bold 10px sans-serif';
+    pctx.textAlign = 'center';
+    pctx.fillText('τ_ν = 1', xTau1, padT - 7);
+  }
+
+  // Curva B_nu(T) tratteggiata (visibile soprattutto in modalità non-ETL)
+  if (mode === 'nlte') {
+    pctx.beginPath();
+    for (let k = 0; k < prof.N; k++) {
+      const x = padL + prof.uArr[k] * w;
+      const y = padT + h - (prof.bArr[k] / maxY) * h;
+      if (k === 0) pctx.moveTo(x, y);
+      else pctx.lineTo(x, y);
+    }
+    pctx.setLineDash([5, 4]);
+    pctx.strokeStyle = '#a78bfa';
+    pctx.lineWidth = 2.0;
+    pctx.stroke();
+    pctx.setLineDash([]);
+  }
+
+  // Curva S_nu (funzione sorgente)
+  pctx.beginPath();
+  for (let k = 0; k < prof.N; k++) {
+    const x = padL + prof.uArr[k] * w;
+    const y = padT + h - (prof.sArr[k] / maxY) * h;
+    if (k === 0) pctx.moveTo(x, y);
+    else pctx.lineTo(x, y);
+  }
+  pctx.strokeStyle = '#ff6b35';
+  pctx.lineWidth = 2.2;
+  pctx.stroke();
+
+  // Curva I_nu (intensità specifica)
+  pctx.beginPath();
+  for (let k = 0; k < prof.N; k++) {
+    const x = padL + prof.uArr[k] * w;
+    const y = padT + h - (prof.iArr[k] / maxY) * h;
+    if (k === 0) pctx.moveTo(x, y);
+    else pctx.lineTo(x, y);
+  }
+  pctx.strokeStyle = '#38bdf8';
+  pctx.lineWidth = 2.6;
+  pctx.stroke();
+
+  // Punto emergente I_nu(0)
+  const yOut = padT + h - (prof.iOut / maxY) * h;
+  pctx.beginPath();
+  pctx.arc(padL + w, yOut, 4.5, 0, Math.PI * 2);
+  pctx.fillStyle = '#38bdf8';
+  pctx.fill();
+
+  // Etichette e legenda
+  pctx.textAlign = 'left';
+  pctx.font = '10.5px sans-serif';
+  pctx.fillStyle = '#38bdf8';
+  pctx.fillText('— I_ν', 10, 17);
+  pctx.fillStyle = '#ff6b35';
+  pctx.fillText('— S_ν', 52, 17);
+  if (mode === 'nlte') {
+    pctx.fillStyle = '#a78bfa';
+    pctx.fillText('-- B_ν(T)', 94, 17);
+  } else {
+    pctx.fillStyle = '#34d399';
+    pctx.fillText('▨ e^{−τ_ν}', 94, 17);
+  }
+
+  pctx.fillStyle = '#8b93ab';
+  pctx.textAlign = 'center';
+  pctx.fillText(T('Profondità ottica τ_ν (da Δτ_ν a 0) →', 'Optical depth τ_ν (from Δτ_ν to 0) →'), padL + w * 0.5, padT + h + 24);
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  resizeCanvases();
+  update(dt);
+  drawSim();
+  drawPlot();
+  requestAnimationFrame(loop);
+}
+
+applyMode('uniform');
+requestAnimationFrame(loop);
+</script>
+<style id="cc-copyright">
+.cc-badge{display:inline-block;vertical-align:middle;margin:0 0 0 .5em;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font:400 11.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;max-width:100%;box-sizing:border-box;opacity:.8;color:inherit;text-shadow:none;pointer-events:auto}
+.cc-n,.cc-badge a{white-space:nowrap}
+.cc-badge a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.cc-badge.cc-doc{text-decoration:none;opacity:1;font-weight:600;margin-left:.4em}
+.cc-badge.lang-sw{opacity:1;margin-left:.4em}.cc-badge.lang-sw a{cursor:pointer}
+.cc-badge.cc-fixed{position:fixed;top:10px;right:10px;margin:0;z-index:2147483000;background:rgba(10,10,18,.62);color:#f2efe6;border-color:rgba(242,239,230,.45);opacity:1;backdrop-filter:blur(4px)}
+@media (max-width:520px){.cc-badge{font-size:11px;padding:2px 7px}}
+</style>
+<script src="trasporto_radiativo_scheda.js"></script>
+<script src="trasporto_radiativo_scheda_en.js"></script>
+<script src="scheda.js"></script>
+</body>
+</html>
