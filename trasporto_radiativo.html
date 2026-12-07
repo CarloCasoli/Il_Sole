@@ -17,7 +17,8 @@
 *{box-sizing:border-box;}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
   font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;overflow-x:hidden;}
-#app{display:flex;align-items:stretch;justify-content:center;width:100%;max-width:1360px;
+#app{display:flex;align-items:stretch;justify-content:center;width:100%;max-width:1420px;
+  min-height:calc(100vh - 24px);
   margin:12px auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;
   box-shadow:0 12px 36px rgba(0,0,0,0.45);}
 #stage{position:relative;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;
@@ -30,22 +31,25 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
 .tab-btn:hover{color:var(--text);border-color:var(--muted);}
 .tab-btn.active{background:rgba(255,107,53,0.18);color:var(--text);border-color:var(--accent2);
   box-shadow:0 0 0 1px rgba(255,107,53,0.35);}
-#canvasWrap{position:relative;flex:1 1 auto;height:390px;min-height:360px;
+#canvasWrap{position:relative;flex:2.2 1 430px;min-height:420px;
   display:flex;gap:10px;padding:10px 14px;}
-#simCanvas{flex:1.45;min-width:0;height:100%;display:block;border-radius:8px;
+#simCanvas{flex:1.85;min-width:0;height:100%;display:block;border-radius:8px;
   border:1px solid var(--line);background:rgba(5,7,13,0.55);}
-#plotCanvas{flex:1.05;min-width:0;height:100%;display:block;border-radius:8px;
+#plotCanvas{flex:0.95;min-width:0;height:100%;display:block;border-radius:8px;
   border:1px solid var(--line);background:rgba(5,7,13,0.55);}
 #outcomeBar{padding:6px 14px;background:rgba(13,18,32,0.88);border-top:1px solid var(--line);
   border-bottom:1px solid var(--line);
   font-size:12px;color:var(--accent);display:flex;justify-content:space-between;align-items:center;
   gap:8px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#bottomDesc{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;padding:8px 14px;
-  background:rgba(13,18,32,0.65);flex:0 0 auto;align-items:stretch;}
-#bottomDesc .stats{margin:0;padding:7px 10px;gap:3px;font-size:11.5px;line-height:1.35;
-  justify-content:center;border:1px solid var(--line);}
-#bottomDesc .stats .pill{margin-top:2px;padding:2px 7px;font-size:12px;}
-#panel{width:320px;flex:0 0 320px;background:var(--panel);border-left:1px solid var(--line);
+#bottomDesc{display:grid;grid-template-columns:1.35fr 1.15fr;gap:10px;padding:10px 14px 12px;
+  background:rgba(13,18,32,0.65);flex:1 0 245px;min-height:245px;align-items:stretch;}
+#freqBox{background:rgba(5,7,13,0.65);border:1px solid var(--line);border-radius:8px;
+  padding:0;display:flex;flex-direction:column;height:100%;min-height:200px;position:relative;overflow:hidden;}
+#freqCanvas{width:100%;height:100%;display:block;}
+#bottomDesc .stats{margin:0;padding:11px 13px;gap:7px;font-size:11.5px;line-height:1.45;
+  justify-content:flex-start;border:1px solid var(--line);overflow-y:auto;}
+#bottomDesc .stats .pill{margin-top:2px;padding:2px 7px;font-size:11.5px;}
+#panel{width:315px;flex:0 0 315px;background:var(--panel);border-left:1px solid var(--line);
   padding:14px 16px;display:flex;flex-direction:column;
   gap:12px;justify-content:flex-start;}
 .ctrl-box{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
@@ -56,6 +60,10 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
 .ctrl label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;}
 .ctrl label b{color:var(--text);font-weight:500;}
 input[type=range]{width:100%;accent-color:var(--accent);}
+.s-ref-wrap{position:relative;display:flex;flex-direction:column;gap:3px;}
+.s-ref-bar{position:relative;height:5px;border-radius:3px;background:rgba(139,147,171,0.18);pointer-events:none;}
+.s-ref-marker{position:absolute;top:-2px;width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 6px rgba(52,211,153,0.9);transform:translateX(-50%);}
+.s-ref-hint{font-size:10px;color:#34d399;display:flex;justify-content:space-between;align-items:center;}
 select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
   border-radius:8px;padding:7px 10px;font-size:12px;cursor:pointer;}
 select:focus{outline:none;border-color:var(--accent);}
@@ -76,32 +84,29 @@ hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
 .tools{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
 .tools .cc-badge{margin-left:0}
 
-/* Schermi medi / tablet (701px - 1024px) */
 @media (max-width:1024px) and (min-width:701px){
   #app{flex-direction:column;margin:0;border:none;border-radius:0;}
   #stage{flex:none;}
   #canvasWrap{flex-direction:row;height:290px;padding:8px 12px;}
-  #simCanvas{flex:1.4;width:auto;height:100%;}
-  #plotCanvas{flex:1;width:auto;height:100%;}
+  #simCanvas{flex:1.75;width:auto;height:100%;}
+  #plotCanvas{flex:0.95;width:auto;height:100%;}
   #bottomDesc{grid-template-columns:1fr 1fr;padding:8px 12px;}
   #panel{width:auto;flex:none;border-left:none;border-top:1px solid var(--line);padding:14px 16px;gap:10px;}
 }
 
-/* Smartphone in verticale (portrait) */
 @media (max-width:700px) and (orientation:portrait){
   #app{flex-direction:column;margin:0;border:none;border-radius:0;}
   #stage{flex:none;}
   #tabsBar{padding:6px 8px;gap:4px;}
   .tab-btn{padding:5px 7px;font-size:11px;}
   #canvasWrap{flex-direction:row;height:230px;padding:6px 8px;gap:6px;}
-  #simCanvas{flex:1.3;width:auto;height:100%;}
-  #plotCanvas{flex:1;width:auto;height:100%;}
+  #simCanvas{flex:1.65;width:auto;height:100%;}
+  #plotCanvas{flex:0.9;width:auto;height:100%;}
   #outcomeBar{padding:4px 8px;font-size:11px;}
   #bottomDesc{grid-template-columns:1fr;padding:8px;}
   #panel{width:auto;flex:none;border-left:none;border-top:1px solid var(--line);padding:12px 14px;gap:10px;}
 }
 
-/* Smartphone in orizzontale (landscape) */
 @media (max-height:500px) and (orientation:landscape){
   #app{height:100vh;height:100dvh;}
   #tabsBar{padding:5px 8px;gap:4px;}
@@ -110,6 +115,11 @@ hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
   #outcomeBar{padding:4px 8px;font-size:11px;}
   #panel{width:245px;padding:10px 12px;gap:10px;}
 }
+
+.rev-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(56,189,248,0.12);
+  color:#7dd3fc;border:1px solid rgba(56,189,248,0.38);border-radius:999px;padding:3px 10px;
+  font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .15s ease;}
+.rev-badge:hover{background:rgba(56,189,248,0.22);border-color:#38bdf8;color:#e0f2fe;}
 </style>
 </head>
 <body>
@@ -117,9 +127,8 @@ hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
   <div id="stage">
     <div id="tabsBar" role="tablist">
       <button class="tab-btn active" data-mode="uniform" data-en="1. Uniform slab">1. Strato uniforme</button>
-      <button class="tab-btn" data-mode="optdepth" data-en="2. Thin vs thick (τ_ν)">2. Sottile vs spesso (τ_ν)</button>
-      <button class="tab-btn" data-mode="gradient" data-en="3. Source gradient S_ν(τ)">3. Gradiente S_ν(τ)</button>
-      <button class="tab-btn" data-mode="nlte" data-en="4. LTE vs non-LTE">4. ETL vs non-ETL</button>
+      <button class="tab-btn" data-mode="gradient" data-en="2. Interior → chromosphere">2. Interno → cromosfera</button>
+      <button class="tab-btn" data-mode="nlte" data-en="3. LTE vs non-LTE">3. ETL vs non-ETL</button>
     </div>
     <div id="canvasWrap">
       <canvas id="simCanvas"></canvas>
@@ -127,39 +136,54 @@ hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
     </div>
     <div id="outcomeBar">
       <span id="eventOutcome">I_ν(uscente) = 0.86 · S_ν = 1.00</span>
-      <span id="regimeBadge" style="color:var(--muted);">Trasporto lungo raggio: dI_ν/dτ_ν = S_ν − I_ν</span>
+      <span id="regimeBadge" style="color:var(--muted);">Trasporto lungo raggio: dI_ν/ds = α_ν (S_ν − I_ν)</span>
     </div>
 
     <div id="bottomDesc">
-      <div class="stats" id="physicsDesc"></div>
-      <div class="stats" id="solarRoleBox"></div>
+      <div id="freqBox">
+        <canvas id="freqCanvas"></canvas>
+      </div>
+      <div class="stats" id="unifiedDesc"></div>
     </div>
   </div>
 
   <div id="panel">
     <div>
       <h1><span data-en="☀ Radiative transfer">☀ Trasporto radiativo</span><span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span></h1>
-      <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span></div>
+      <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <button type="button" class="rev-badge" id="dlVersionBtn" title="Scarica copia e incrementa indice versione"></button> <span data-lang-switch></span></div>
       <p class="sub" id="simTitle" data-en="Radiative transfer equation and source function S_ν = j_ν / α_ν">Equazione del trasporto radiativo e funzione sorgente S_ν = j_ν / α_ν</p>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:8px;">
       <button id="fireBtn" data-en="▶ Send wave packet">▶ Lancia pacchetto radiativo</button>
       <div class="btn-row">
-        <button id="autoBtn" class="on" data-en="Auto stream: ON">Flusso: ON</button>
         <button id="resetBtn" data-en="↺ Reset packets">↺ Azzera pacchetti</button>
       </div>
     </div>
 
     <div class="ctrl-box">
       <div class="ctrl">
-        <label><span id="ctrlTauLabel" data-en="Total optical depth Δτ_ν">Profondità ottica totale Δτ_ν</span> <b id="tauVal">2.00</b></label>
+        <label><span id="ctrlTauLabel" data-en="Opacity (absorption coeff. α_ν)">Opacità (coeff. assorbimento α_ν)</span> <b id="tauVal">2.00</b></label>
         <input type="range" id="tauSlider" min="0.05" max="6.0" step="0.05" value="2.0">
       </div>
 
-      <div class="ctrl">
+      <div class="ctrl" id="thickCtrl">
+        <label><span id="ctrlThickLabel" data-en="Slab thickness Δs">Spessore geometrico tratto Δs</span> <b id="thickVal">1.00</b></label>
+        <input type="range" id="thickSlider" min="0.20" max="3.00" step="0.05" value="1.00">
+      </div>
+
+      <div class="ctrl" id="sourceCtrl">
         <label><span id="ctrlSourceLabel" data-en="Source function S_ν (or B_ν)">Funzione sorgente S_ν (o B_ν)</span> <b id="sourceVal">1.00</b></label>
-        <input type="range" id="sourceSlider" min="0.10" max="1.60" step="0.05" value="1.00">
+        <div class="s-ref-wrap">
+          <input type="range" id="sourceSlider" min="0.00" max="1.60" step="0.05" value="1.00">
+          <div class="s-ref-bar" id="sourceRefBar">
+            <span class="s-ref-marker" id="sourceRefMarker" style="left:62.5%;"></span>
+          </div>
+          <div class="s-ref-hint" id="sourceRefHint">
+            <span data-en="● Realistic reference" data-it="● Riferimento realistico">● Riferimento realistico</span>
+            <b id="sourceRefVal" style="color:#34d399;font-weight:600;">1.00</b>
+          </div>
+        </div>
       </div>
 
       <div class="ctrl">
@@ -169,9 +193,14 @@ hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
 
       <hr>
 
-      <div class="ctrl">
+      <div class="ctrl" id="subCtrl">
         <label><span id="ctrlSubLabel" data-en="Sub-regime / profile">Sottoregime / profilo</span> <b id="subVal">Intermedio</b></label>
         <select id="subSelect"></select>
+      </div>
+
+      <div class="ctrl" id="epsCtrl" style="display:none;">
+        <label><span id="ctrlEpsLabel" data-en="Collisional coupling ε">Accoppiamento collisionale ε</span> <b id="epsVal">0.08 (non-ETL)</b></label>
+        <input type="range" id="epsSlider" min="0.01" max="1.00" step="0.01" value="0.08">
       </div>
     </div>
   </div>
@@ -185,115 +214,119 @@ const simCanvas = document.getElementById('simCanvas');
 const ctx = simCanvas.getContext('2d');
 const plotCanvas = document.getElementById('plotCanvas');
 const pctx = plotCanvas.getContext('2d');
+const freqCanvas = document.getElementById('freqCanvas');
+const fctx = freqCanvas.getContext('2d');
 
 const tabs = document.querySelectorAll('.tab-btn');
 const tauSlider = document.getElementById('tauSlider');
+const thickCtrl = document.getElementById('thickCtrl');
+const thickSlider = document.getElementById('thickSlider');
 const sourceSlider = document.getElementById('sourceSlider');
 const incSlider = document.getElementById('incSlider');
+const subCtrl = document.getElementById('subCtrl');
 const subSelect = document.getElementById('subSelect');
+const epsCtrl = document.getElementById('epsCtrl');
+const epsSlider = document.getElementById('epsSlider');
+const epsVal = document.getElementById('epsVal');
 
 const tauVal = document.getElementById('tauVal');
+const thickVal = document.getElementById('thickVal');
 const sourceVal = document.getElementById('sourceVal');
 const incVal = document.getElementById('incVal');
 const subVal = document.getElementById('subVal');
 
 const ctrlTauLabel = document.getElementById('ctrlTauLabel');
+const ctrlThickLabel = document.getElementById('ctrlThickLabel');
 const ctrlSourceLabel = document.getElementById('ctrlSourceLabel');
 const ctrlIncLabel = document.getElementById('ctrlIncLabel');
 
 const fireBtn = document.getElementById('fireBtn');
-const autoBtn = document.getElementById('autoBtn');
 const resetBtn = document.getElementById('resetBtn');
 
 const simTitle = document.getElementById('simTitle');
 const regimeBadge = document.getElementById('regimeBadge');
 const eventOutcome = document.getElementById('eventOutcome');
-const physicsDesc = document.getElementById('physicsDesc');
-const solarRoleBox = document.getElementById('solarRoleBox');
+const unifiedDesc = document.getElementById('unifiedDesc');
 
 let mode = 'uniform';
-let autoFire = true;
-let autoTimer = 0;
 let lastTime = performance.now();
 
 let packets = [];
 let emitters = [];
 let events = [];
 
+// Legge fisica di Planck normalizzata B_ν(T) / B_ν(T_ref) in ETL
+// Parametro adimensionale x_ref = h·ν / (k_B·T_ref) = 2.8 (visibile solare intorno a 500 nm con T_ref = 5777 K)
+const T_REF_SOLAR = 5777;
+const X_PLANCK_REF = 2.80;
+function planckNorm(tempK) {
+  const tSafe = Math.max(2500, tempK);
+  const x = X_PLANCK_REF * (T_REF_SOLAR / tSafe);
+  const denom = Math.exp(x) - 1;
+  const denomRef = Math.exp(X_PLANCK_REF) - 1;
+  return denomRef / denom;
+}
+
 const MODE_CONFIG = {
   uniform: {
     title: T('Strato uniforme: bilancio tra emissione j_ν e assorbimento α_ν I_ν', 'Uniform slab: balance between emission j_ν and absorption α_ν I_ν'),
     badge: T('dI_ν/ds = j_ν − α_ν I_ν   |   S_ν = j_ν/α_ν', 'dI_ν/ds = j_ν − α_ν I_ν   |   S_ν = j_ν/α_ν'),
-    tauDefault: 2.0, sourceDefault: 1.0, incDefault: 0.15,
+    tauDefault: 2.0, thickDefault: 1.00, sourceDefault: 1.0, incDefault: 0.15,
     subOptions: [
       { value: 'amplifying', label: T('Sorgente intensa (I_ν,0 < S_ν → crescita)', 'Strong source (I_ν,0 < S_ν → growth)') },
       { value: 'attenuating', label: T('Fascio intenso (I_ν,0 > S_ν → attenuazione)', 'Bright beam (I_ν,0 > S_ν → attenuation)') },
-      { value: 'equilibrium', label: T('Equilibrio radiativo (I_ν,0 = S_ν)', 'Radiative equilibrium (I_ν,0 = S_ν)') }
-    ],
-    desc: T(
-      'Lungo il cammino ottico <b>d&tau;<sub>&nu;</sub> = &alpha;<sub>&nu;</sub> ds</b> l\'intensità tende sempre verso <b>S<sub>&nu;</sub> = j<sub>&nu;</sub>/&alpha;<sub>&nu;</sub></b>, attenuando il fascio iniziale come <b>I<sub>&nu;,0</sub>e<sup>&minus;&Delta;&tau;</sup></b>.<br><span class="pill">I<sub>&nu;</sub>(&Delta;&tau;<sub>&nu;</sub>) = I<sub>&nu;,0</sub> e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup> + S<sub>&nu;</sub>(1 &minus; e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup>)</span>',
-      'Along the optical path <b>d&tau;<sub>&nu;</sub> = &alpha;<sub>&nu;</sub> ds</b> intensity always relaxes toward <b>S<sub>&nu;</sub> = j<sub>&nu;</sub>/&alpha;<sub>&nu;</sub></b>, damping the incident beam as <b>I<sub>&nu;,0</sub>e<sup>&minus;&Delta;&tau;</sup></b>.<br><span class="pill">I<sub>&nu;</sub>(&Delta;&tau;<sub>&nu;</sub>) = I<sub>&nu;,0</sub> e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup> + S<sub>&nu;</sub>(1 &minus; e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup>)</span>'
-    ),
-    solar: T(
-      '<b>Nel Sole:</b> ogni strato atmosferico assorbe i fotoni provenienti dal basso e riemette secondo la propria funzione sorgente locale.',
-      '<b>In the Sun:</b> every atmospheric layer absorbs photons coming from below and re-emits according to its local source function.'
-    )
-  },
-  optdepth: {
-    title: T('Regimi limite: otticamente sottile (τ_ν ≪ 1) vs otticamente spesso (τ_ν ≫ 1)', 'Limiting regimes: optically thin (τ_ν ≪ 1) vs optically thick (τ_ν ≫ 1)'),
-    badge: T('Regime limite della profondità ottica Δτ_ν', 'Optical depth limiting regime Δτ_ν'),
-    tauDefault: 0.25, sourceDefault: 1.15, incDefault: 0.05,
-    subOptions: [
+      { value: 'equilibrium', label: T('Equilibrio radiativo (I_ν,0 = S_ν)', 'Radiative equilibrium (I_ν,0 = S_ν)') },
       { value: 'thin', label: T('Otticamente sottile (Δτ_ν = 0.20 ≪ 1)', 'Optically thin (Δτ_ν = 0.20 ≪ 1)') },
       { value: 'unit', label: T('Soglia di formazione (Δτ_ν = 1.00)', 'Formation threshold (Δτ_ν = 1.00)') },
-      { value: 'thick', label: T('Otticamente spesso (Δτ_ν = 5.00 ≫ 1)', 'Optically thick (Δτ_ν = 5.00 ≫ 1)') }
+      { value: 'thick', label: T('Otticamente spesso (Δτ_ν = 5.00 ≫ 1)', 'Optically thick (Δτ_ν = 5.00 ≫ 1)') },
+      { value: 'gamma_fir', label: T('Nube fredda: raggio γ → lontano infrarosso (FIR)', 'Cold cloud: γ-ray → far-infrared (FIR)') }
     ],
     desc: T(
-      'Per <b>&Delta;&tau;<sub>&nu;</sub> &ll; 1</b> il mezzo è trasparente e l\'emissione si somma linearmente (<b>I<sub>&nu;</sub> &approx; I<sub>&nu;,0</sub> + j<sub>&nu;</sub>&Delta;s</b>); per <b>&Delta;&tau;<sub>&nu;</sub> &gg; 1</b> la radiazione satura a <b>I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></b>.<br><span class="pill">&tau;<sub>&nu;</sub> &ll; 1 &rArr; trasparente &nbsp;|&nbsp; &tau;<sub>&nu;</sub> &gg; 1 &rArr; I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></span>',
-      'For <b>&Delta;&tau;<sub>&nu;</sub> &ll; 1</b> the medium is transparent and emission adds linearly (<b>I<sub>&nu;</sub> &approx; I<sub>&nu;,0</sub> + j<sub>&nu;</sub>&Delta;s</b>); for <b>&Delta;&tau;<sub>&nu;</sub> &gg; 1</b> intensity saturates to <b>I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></b>.<br><span class="pill">&tau;<sub>&nu;</sub> &ll; 1 &rArr; transparent &nbsp;|&nbsp; &tau;<sub>&nu;</sub> &gg; 1 &rArr; I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></span>'
+      'L\'<b>opacità locale &alpha;<sub>&nu;</sub></b> (capacità di assorbimento del mezzo) moltiplicata per lo <b>spessore &Delta;s</b> produce la <b>profondità ottica</b> del tratto <b>&Delta;&tau;<sub>&nu;</sub> = &int; &alpha;<sub>&nu;</sub> ds = &alpha;<sub>&nu;</sub>&Delta;s</b>; lungo il cammino I<sub>&nu;</sub> tende sempre a <b>S<sub>&nu;</sub> = j<sub>&nu;</sub>/&alpha;<sub>&nu;</sub></b>.<br><span class="pill">&Delta;&tau;<sub>&nu;</sub> = &alpha;<sub>&nu;</sub> &middot; &Delta;s &nbsp;|&nbsp; I<sub>&nu;</sub>(&Delta;&tau;<sub>&nu;</sub>) = I<sub>&nu;,0</sub> e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup> + S<sub>&nu;</sub>(1 &minus; e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup>)</span>',
+      'The <b>local opacity &alpha;<sub>&nu;</sub></b> (medium absorption capacity) multiplied by the <b>slab thickness &Delta;s</b> gives the <b>optical depth</b> <b>&Delta;&tau;<sub>&nu;</sub> = &int; &alpha;<sub>&nu;</sub> ds = &alpha;<sub>&nu;</sub>&Delta;s</b>; along the path I<sub>&nu;</sub> always relaxes to <b>S<sub>&nu;</sub> = j<sub>&nu;</sub>/&alpha;<sub>&nu;</sub></b>.<br><span class="pill">&Delta;&tau;<sub>&nu;</sub> = &alpha;<sub>&nu;</sub> &middot; &Delta;s &nbsp;|&nbsp; I<sub>&nu;</sub>(&Delta;&tau;<sub>&nu;</sub>) = I<sub>&nu;,0</sub> e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup> + S<sub>&nu;</sub>(1 &minus; e<sup>&minus;&Delta;&tau;<sub>&nu;</sub></sup>)</span>'
     ),
     solar: T(
-      '<b>Nel Sole:</b> la corona è otticamente sottile nel visibile/EUV (vediamo l\'intero volume), mentre la fotosfera è otticamente spessa (vediamo solo fino a &tau;<sub>&nu;</sub> &approx; 1).',
-      '<b>In the Sun:</b> the corona is optically thin in visible/EUV (we see the whole volume), whereas the photosphere is optically thick (we see down to &tau;<sub>&nu;</sub> &approx; 1).'
+      '<b>Regimi &Delta;&tau;<sub>&nu;</sub> e Sole:</b> per <b>&Delta;&tau;<sub>&nu;</sub> &ll; 1</b> (otticamente sottile, es. corona in visibile/EUV) il mezzo è trasparente e l\'emissione si somma (<b>I<sub>&nu;</sub> &approx; I<sub>&nu;,0</sub> + j<sub>&nu;</sub>&Delta;s</b>); per <b>&Delta;&tau;<sub>&nu;</sub> &gg; 1</b> (otticamente spesso, es. fotosfera) la radiazione satura a <b>I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></b>.',
+      '<b>&Delta;&tau;<sub>&nu;</sub> regimes &amp; Sun:</b> for <b>&Delta;&tau;<sub>&nu;</sub> &ll; 1</b> (optically thin, e.g. corona in visible/EUV) emission adds linearly (<b>I<sub>&nu;</sub> &approx; I<sub>&nu;,0</sub> + j<sub>&nu;</sub>&Delta;s</b>); for <b>&Delta;&tau;<sub>&nu;</sub> &gg; 1</b> (optically thick, e.g. photosphere) intensity saturates to <b>I<sub>&nu;</sub> &rarr; S<sub>&nu;</sub></b>.'
     )
   },
   gradient: {
-    title: T('Funzione sorgente variabile S_ν(τ_ν) e funzione contributo e^{−τ_ν}', 'Varying source function S_ν(τ_ν) and contribution function e^{−τ_ν}'),
-    badge: T('I_ν(0) = ∫ S_ν(τ_ν) e^{−τ_ν} dτ_ν   (Eddington–Barbier)', 'I_ν(0) = ∫ S_ν(τ_ν) e^{−τ_ν} dτ_ν   (Eddington–Barbier)'),
-    tauDefault: 4.5, sourceDefault: 1.0, incDefault: 0.0,
+    title: T('Dall\'interno profondo alla cromosfera in ETL: T(s) e S_ν(s) = B_ν(T(s))', 'From deep interior to chromosphere in LTE: T(s) and S_ν(s) = B_ν(T(s))'),
+    badge: T('Interno → Fotosfera → Cromosfera   |   S_ν(s) = B_ν(T(s))', 'Interior → Photosphere → Chromosphere   |   S_ν(s) = B_ν(T(s))'),
+    tauDefault: 2.25, thickDefault: 2.60, sourceDefault: 1.00, incDefault: 2.50,
     subOptions: [
-      { value: 'photosphere', label: T('Gradiente fotosferico (T cala verso l\'esterno)', 'Photospheric gradient (T decreases outward)') },
-      { value: 'chromosphere', label: T('Inversione cromosferica (S_ν risale in superficie)', 'Chromospheric rise (S_ν increases near surface)') },
-      { value: 'linear', label: T('Profilo lineare S_ν(τ) = a + bτ', 'Linear profile S_ν(τ) = a + bτ') }
+      { value: 'photosphere', label: T('Interno → Fotosfera (T cala da ~8200 K a ~4500 K)', 'Interior → Photosphere (T drops ~8200 K → ~4500 K)') },
+      { value: 'chromosphere', label: T('Interno → Fotosfera → Cromosfera (minimo ~4300 K → risalita ~6400 K)', 'Interior → Photosphere → Chromosphere (min ~4300 K → rise ~6400 K)') },
+      { value: 'linear', label: T('Gradiente termico continuo interno → esterno', 'Continuous thermal gradient interior → outer') }
     ],
     desc: T(
-      'L\'intensità emergente all\'osservatore (<b>&tau;<sub>&nu;</sub> = 0</b>) è la media di <b>S<sub>&nu;</sub>(&tau;<sub>&nu;</sub>)</b> pesata da <b>e<sup>&minus;&tau;<sub>&nu;</sub></sup></b>: per la relazione di <b>Eddington–Barbier</b> vale <b>I<sub>&nu;</sub>(0) &approx; S<sub>&nu;</sub>(&tau;<sub>&nu;</sub> = 1)</b>.<br><span class="pill">I<sub>&nu;</sub>(0) = &int;<sub>0</sub><sup>&infin;</sup> S<sub>&nu;</sub>(&tau;<sub>&nu;</sub>) e<sup>&minus;&tau;<sub>&nu;</sub></sup> d&tau;<sub>&nu;</sub> &approx; S<sub>&nu;</sub>(&tau;<sub>&nu;</sub> = 1)</span>',
-      'Emergent intensity at the observer (<b>&tau;<sub>&nu;</sub> = 0</b>) is the average of <b>S<sub>&nu;</sub>(&tau;<sub>&nu;</sub>)</b> weighted by <b>e<sup>&minus;&tau;<sub>&nu;</sub></sup></b>: by <b>Eddington–Barbier</b>, <b>I<sub>&nu;</sub>(0) &approx; S<sub>&nu;</sub>(&tau;<sub>&nu;</sub> = 1)</b>.<br><span class="pill">I<sub>&nu;</sub>(0) = &int;<sub>0</sub><sup>&infin;</sup> S<sub>&nu;</sub>(&tau;<sub>&nu;</sub>) e<sup>&minus;&tau;<sub>&nu;</sub></sup> d&tau;<sub>&nu;</sub> &approx; S<sub>&nu;</sub>(&tau;<sub>&nu;</sub> = 1)</span>'
+      'Lungo il tratto esteso <b>Interno &rarr; Fotosfera &rarr; Cromosfera</b>, la temperatura <b>T(s)</b> cala dall\'interno verso la fotosfera/minimo termico e, nel ramo cromosferico, risale verso l\'esterno; in <b>ETL</b> vale <b>S<sub>&nu;</sub>(s) = B<sub>&nu;</sub>(T(s))</b>.<br><span class="pill">S<sub>&nu;</sub>(s) = B<sub>&nu;</sub>(T(s)) &prop; [exp(h&nu;/k<sub>B</sub>T(s)) &minus; 1]<sup>&minus;1</sup> &nbsp;|&nbsp; I<sub>&nu;</sub>(s) segue S<sub>&nu;</sub>(s) con &alpha;<sub>&nu;</sub></span>',
+      'Along the extended path <b>Interior &rarr; Photosphere &rarr; Chromosphere</b>, temperature <b>T(s)</b> drops from the interior toward the photosphere/minimum and, in the chromospheric branch, rises outward; in <b>LTE</b> <b>S<sub>&nu;</sub>(s) = B<sub>&nu;</sub>(T(s))</b>.<br><span class="pill">S<sub>&nu;</sub>(s) = B<sub>&nu;</sub>(T(s)) &prop; [exp(h&nu;/k<sub>B</sub>T(s)) &minus; 1]<sup>&minus;1</sup> &nbsp;|&nbsp; I<sub>&nu;</sub>(s) tracks S<sub>&nu;</sub>(s) with &alpha;<sub>&nu;</sub></span>'
     ),
     solar: T(
-      '<b>Nel Sole:</b> spiega sia l\'oscuramento al bordo fotosferico (T decrescente) sia le righe in emissione cromosferiche (T crescente).',
-      '<b>In the Sun:</b> explains both photospheric limb darkening (outward-decreasing T) and chromospheric emission lines (outward-increasing T).'
+      '<b>Dall\'interno alla cromosfera solare:</b> a sinistra (interno/sub-fotosfera) la temperatura e l\'emissione planckiana sono elevate; nella fotosfera (centro) <b>T(s)</b> decresce verso l\'esterno; nella cromosfera (destra) <b>T(s)</b> risale oltre il minimo termico.',
+      '<b>From solar interior to chromosphere:</b> on the left (interior/sub-photosphere) temperature and Planck emission are high; in the photosphere (center) <b>T(s)</b> decreases outward; in the chromosphere (right) <b>T(s)</b> rises above the temperature minimum.'
     )
   },
   nlte: {
-    title: T('Equilibrio Termodinamico Locale (ETL: S_ν = B_ν) vs non-ETL (S_ν ≠ B_ν)', 'Local Thermodynamic Equilibrium (LTE: S_ν = B_ν) vs non-LTE (S_ν ≠ B_ν)'),
-    badge: T('Accoppiamento collisionale ε = C_ul / (C_ul + A_ul)', 'Collisional coupling ε = C_ul / (C_ul + A_ul)'),
-    tauDefault: 4.0, sourceDefault: 1.1, incDefault: 0.1,
-    subOptions: [
-      { value: 'lte', label: T('ETL puro (alta densità, ε → 1: S_ν = B_ν(T))', 'Pure LTE (high density, ε → 1: S_ν = B_ν(T))') },
-      { value: 'nlte_scat', label: T('Non-ETL con diffusione (ε = 0.08: S_ν < B_ν al bordo)', 'Non-LTE with scattering (ε = 0.08: S_ν < B_ν near edge)') },
-      { value: 'nlte_pump', label: T('Non-ETL estremo (ε = 0.01: disaccoppiamento da T)', 'Extreme non-LTE (ε = 0.01: decoupled from T)') }
-    ],
+    title: T('Stesso profilo Interno → Cromosfera, con accoppiamento collisionale ε', 'Same Interior → Chromosphere profile, with collisional coupling ε'),
+    badge: T('Interno → Fotosfera → Cromosfera   |   S_ν = (1 − ε) J_ν + ε B_ν(T)', 'Interior → Photosphere → Chromosphere   |   S_ν = (1 − ε) J_ν + ε B_ν(T)'),
+    tauDefault: 2.25, thickDefault: 2.60, sourceDefault: 1.00, incDefault: 0.45,
+    subOptions: [],
     desc: T(
-      'In <b>ETL</b> le collisioni termalizzano le popolazioni imponendo <b>S<sub>&nu;</sub> = B<sub>&nu;</sub>(T)</b>; in <b>non-ETL</b> (bassa densità, piccola probabilità di distruzione collisionale <b>&epsilon;</b>) la fuga dei fotoni fa scendere <b>S<sub>&nu;</sub></b> sotto <b>B<sub>&nu;</sub>(T)</b>.<br><span class="pill">S<sub>&nu;</sub> = (1 &minus; &epsilon;) J<sub>&nu;</sub> + &epsilon; B<sub>&nu;</sub>(T)</span>',
-      'In <b>LTE</b> collisions thermalize level populations forcing <b>S<sub>&nu;</sub> = B<sub>&nu;</sub>(T)</b>; in <b>non-LTE</b> (low density, small collisional destruction probability <b>&epsilon;</b>) photon escape drops <b>S<sub>&nu;</sub></b> below <b>B<sub>&nu;</sub>(T)</b>.<br><span class="pill">S<sub>&nu;</sub> = (1 &minus; &epsilon;) J<sub>&nu;</sub> + &epsilon; B<sub>&nu;</sub>(T)</span>'
+      'Stesso strato e stessa curva di Planck <b>B<sub>&nu;</sub>(T(s))</b> del pulsante 2: nell\'<b>interno</b> denso le collisioni tengono <b>S<sub>&nu;</sub> &approx; B<sub>&nu;</sub>(T)</b>, ma verso <b>fotosfera esterna e cromosfera</b> (dove la densità cala e i fotoni fuggono) il piccolo accoppiamento collisionale <b>&epsilon;</b> stacca <b>S<sub>&nu;</sub>(s)</b> al di sotto di <b>B<sub>&nu;</sub>(T(s))</b>.<br><span class="pill">S<sub>&nu;</sub>(s) = (1 &minus; &epsilon;) J<sub>&nu;</sub>(s) + &epsilon; B<sub>&nu;</sub>(T(s)) &nbsp;|&nbsp; &epsilon; = C<sub>ul</sub> / (C<sub>ul</sub> + A<sub>ul</sub>)</span>',
+      'Same slab and same Planck curve <b>B<sub>&nu;</sub>(T(s))</b> as button 2: in the dense <b>interior</b> collisions keep <b>S<sub>&nu;</sub> &approx; B<sub>&nu;</sub>(T)</b>, but toward the <b>outer photosphere and chromosphere</b> (where density drops and photons escape) small collisional coupling <b>&epsilon;</b> detaches <b>S<sub>&nu;</sub>(s)</b> below <b>B<sub>&nu;</sub>(T(s))</b>.<br><span class="pill">S<sub>&nu;</sub>(s) = (1 &minus; &epsilon;) J<sub>&nu;</sub>(s) + &epsilon; B<sub>&nu;</sub>(T(s)) &nbsp;|&nbsp; &epsilon; = C<sub>ul</sub> / (C<sub>ul</sub> + A<sub>ul</sub>)</span>'
     ),
     solar: T(
-      '<b>Nel Sole:</b> la fotosfera profonda è prossima all\'ETL, mentre i nuclei delle righe forti (H&alpha;, Ca II H&amp;K) e la cromosfera richiedono il calcolo in non-ETL.',
-      '<b>In the Sun:</b> the deep photosphere is close to LTE, whereas strong line cores (H&alpha;, Ca II H&amp;K) and the chromosphere require non-LTE modeling.'
+      '<b>Perché in cromosfera S<sub>&nu;</sub> non risale come T:</b> nel pulsante 2 (ETL) l\'aumento di <b>T</b> in cromosfera faceva risalire <b>S<sub>&nu;</sub> = B<sub>&nu;</sub>(T)</b>; qui (non-ETL) il gas cromosferico è troppo rarefatto perché le collisioni popolino i livelli atomici e <b>S<sub>&nu;</sub></b> continua a calare verso l\'uscita (nuclei di <b>H&alpha;</b> e <b>Ca II H&amp;K</b>).',
+      '<b>Why S<sub>&nu;</sub> does not rise with T in the chromosphere:</b> in button 2 (LTE) the chromospheric rise in <b>T</b> pulled <b>S<sub>&nu;</sub> = B<sub>&nu;</sub>(T)</b> upward; here (non-LTE) chromospheric gas is too tenuous for collisions to populate atomic levels, so <b>S<sub>&nu;</sub></b> keeps dropping outward (cores of <b>H&alpha;</b> and <b>Ca II H&amp;K</b>).'
     )
   }
 };
+
+function hasGeomSlabControls() {
+  return true;
+}
 
 function resizeCanvases() {
   const sw = simCanvas.clientWidth;
@@ -309,15 +342,19 @@ function resizeCanvases() {
     plotCanvas.width = pw;
     plotCanvas.height = ph;
   }
+  const fw = freqCanvas.clientWidth;
+  const fh = freqCanvas.clientHeight;
+  if (fw > 0 && fh > 0 && (freqCanvas.width !== fw || freqCanvas.height !== fh)) {
+    freqCanvas.width = fw;
+    freqCanvas.height = fh;
+  }
 }
 window.addEventListener('resize', resizeCanvases);
 window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 300));
 
 function initEmitters() {
-  const w = simCanvas.width || 700;
-  const h = simCanvas.height || 390;
   emitters = [];
-  const count = 42;
+  const count = 56;
   for (let i = 0; i < count; i++) {
     emitters.push({
       u: Math.random(),
@@ -328,74 +365,161 @@ function initEmitters() {
   }
 }
 
-// Restituisce il profilo S_nu(u) lungo u in [0, 1] dove u=0 è lato interno/entrata (tau = tauMax)
-// e u=1 è lato osservatore/uscita (tau = 0).
+// Profilo di temperatura T(u) lungo u in [0, 1] dall'interno (u=0) alla cromosfera (u=1)
+function getTempAtU(u, effSub, tempScaleFactor) {
+  let tBaseK;
+  if (effSub === 'photosphere') {
+    // u in [0, 0.35]: interno/sub-fotosfera (~8200 K -> ~6500 K); u in [0.35, 1]: fotosfera (~6500 K -> ~4500 K)
+    if (u < 0.35) {
+      const f = u / 0.35;
+      tBaseK = 8200 - 1700 * Math.pow(f, 0.85);
+    } else {
+      const f = (u - 0.35) / 0.65;
+      tBaseK = 4500 + 2000 * Math.pow(1 - f, 1.35);
+    }
+  } else if (effSub === 'chromosphere') {
+    // u in [0, 0.32]: interno (~8200 K -> ~6400 K)
+    // u in [0.32, 0.72]: fotosfera fino al minimo termico (~6400 K -> ~4300 K)
+    // u in [0.72, 1.00]: risalita cromosferica (~4300 K -> ~6400 K)
+    if (u < 0.32) {
+      const f = u / 0.32;
+      tBaseK = 8200 - 1800 * Math.pow(f, 0.85);
+    } else {
+      const f = (u - 0.32) / 0.68;
+      const tPhot = 4250 + 2150 * Math.pow(1 - f, 1.45);
+      const tChromo = 2150 * Math.exp(-Math.pow((1 - f) / 0.17, 2));
+      tBaseK = tPhot + tChromo;
+    }
+  } else {
+    // Gradiente termico continuo dall'interno (~8200 K) verso l'esterno (~4500 K)
+    tBaseK = 8200 - 3700 * u;
+  }
+  return tBaseK * tempScaleFactor;
+}
+
+// Peso relativo di opacità α_rel(u) lungo Interno -> Fotosfera -> Cromosfera (continuo visibile)
+function getAlphaRelAtU(u, effSub) {
+  if (effSub === 'photosphere') {
+    if (u < 0.35) {
+      const f = u / 0.35;
+      return 2.60 - 1.40 * Math.pow(f, 0.85);
+    } else {
+      const f = (u - 0.35) / 0.65;
+      return 1.20 * Math.exp(-3.4 * Math.pow(f, 1.15));
+    }
+  } else if (effSub === 'chromosphere') {
+    if (u < 0.32) {
+      const f = u / 0.32;
+      return 2.60 - 1.40 * Math.pow(f, 0.85);
+    } else if (u < 0.72) {
+      const f = (u - 0.32) / 0.40;
+      return 1.20 * Math.exp(-2.7 * Math.pow(f, 1.15));
+    } else {
+      const f = (u - 0.72) / 0.28;
+      return 0.08 * Math.exp(-2.8 * f);
+    }
+  } else {
+    // Gradiente continuo: decrescita esponenziale verso l'esterno
+    return 2.40 * Math.exp(-2.8 * u);
+  }
+}
+
 function getProfiles() {
-  const tauMax = parseFloat(tauSlider.value);
+  const rawTau = parseFloat(tauSlider.value);
+  const ds = hasGeomSlabControls() ? parseFloat(thickSlider.value) : 1.0;
+  const alphaNu = rawTau;
   const sBase = parseFloat(sourceSlider.value);
   const i0 = parseFloat(incSlider.value);
   const sub = subSelect.value;
 
-  const N = 160;
+  const N = 200;
   const uArr = new Array(N);
-  const tauArr = new Array(N);   // profondità ottica misurata dall'osservatore (0 a u=1, tauMax a u=0)
-  const sArr = new Array(N);     // funzione sorgente S_nu
-  const bArr = new Array(N);     // funzione di Planck B_nu (per confronto ETL / non-ETL)
-  const iArr = new Array(N);     // intensità specifica I_nu propagata da u=0 a u=1
+  const alphaLocArr = new Array(N);
+  const dTauArr = new Array(N);
+  const tauFromObsArr = new Array(N);
+  const sArr = new Array(N);
+  const bArr = new Array(N);
+  const tArr = new Array(N);
+  const iArr = new Array(N);
 
+  const isStratified = (mode === 'gradient' || mode === 'nlte');
+  const effGradSub = (mode === 'nlte') ? 'chromosphere' : ((sub === 'custom') ? 'chromosphere' : sub);
+  const sScale = sBase;
+
+  let tauMax = alphaNu * ds;
+  if (isStratified) {
+    const du = ds / (N - 1);
+    let cumTau = 0;
+    const epsNlte = (mode === 'nlte' && epsSlider) ? parseFloat(epsSlider.value) : 0.08;
+    function nlteAlphaFactor(uVal) {
+      const baseA = getAlphaRelAtU(uVal, effGradSub);
+      if (mode !== 'nlte') return baseA;
+      // In riga/cromosfera non-ETL, l'opacità resta apprezzabile anche nel tratto esterno
+      const outerBoost = 0.55 * Math.pow(Math.max(0, (uVal - 0.30) / 0.70), 1.1) * (1.25 - 0.35 * epsNlte);
+      return baseA + outerBoost;
+    }
+    alphaLocArr[0] = alphaNu * nlteAlphaFactor(0);
+    dTauArr[0] = 0;
+    for (let k = 1; k < N; k++) {
+      const u = k / (N - 1);
+      const aLoc = alphaNu * nlteAlphaFactor(u);
+      alphaLocArr[k] = aLoc;
+      const dt = 0.5 * (alphaLocArr[k - 1] + aLoc) * du;
+      dTauArr[k] = dt;
+      cumTau += dt;
+    }
+    tauMax = cumTau;
+  }
+
+  let tauSoFar = 0;
   for (let k = 0; k < N; k++) {
     const u = k / (N - 1);
-    const tauFromObs = (1 - u) * tauMax;
+    if (isStratified) {
+      tauSoFar += dTauArr[k];
+    } else {
+      tauSoFar = u * tauMax;
+    }
+    const tauFromObs = Math.max(0, tauMax - tauSoFar);
     uArr[k] = u;
-    tauArr[k] = tauFromObs;
+    tauFromObsArr[k] = tauFromObs;
 
     let B = sBase;
     let S = sBase;
+    let TK = T_REF_SOLAR;
 
-    if (mode === 'uniform' || mode === 'optdepth') {
+    if (mode === 'uniform') {
       B = sBase;
       S = sBase;
     } else if (mode === 'gradient') {
-      if (sub === 'photosphere') {
-        // B_nu aumenta verso l'interno (tau crescente)
-        B = sBase * (0.42 + 0.24 * tauFromObs);
-        S = B;
-      } else if (sub === 'chromosphere') {
-        // Decresce verso l'esterno fino a tau ~ 0.6 e poi risale in superficie
-        const core = sBase * (0.45 + 0.20 * tauFromObs);
-        const rise = sBase * 0.78 * Math.exp(-tauFromObs / 0.35);
-        B = core + rise;
-        S = B;
-      } else {
-        B = sBase * (0.50 + 0.18 * tauFromObs);
-        S = B;
-      }
+      TK = getTempAtU(u, effGradSub, 1.0);
+      B = planckNorm(TK) * sScale;
+      S = B;
     } else if (mode === 'nlte') {
-      // Profilo termico B_nu(tau) leggermente crescente verso l'interno
-      B = sBase * (0.85 + 0.08 * tauFromObs);
-      let eps = 1.0;
-      if (sub === 'nlte_scat') eps = 0.08;
-      if (sub === 'nlte_pump') eps = 0.012;
-      // Soluzione analitica a due flussi in strato semi-infinito: S(tau) = B * [1 - (1 - sqrt(eps)) * exp(-sqrt(3*eps)*tau)]
-      const sq = Math.sqrt(eps);
-      const decay = Math.exp(-Math.sqrt(3 * eps) * tauFromObs);
-      S = B * (1 - (1 - sq) * decay);
+      TK = getTempAtU(u, 'chromosphere', 1.0);
+      B = planckNorm(TK) * sScale;
+      const eps = epsSlider ? parseFloat(epsSlider.value) : 0.08;
+      // Nell'interno denso (u < 0.32) le collisioni mantengono S_nu ~ B_nu(T);
+      // verso fotosfera esterna e cromosfera (u -> 1) il calo di densità e la fuga dei fotoni staccano S_nu sotto B_nu(T)
+      const outerWeight = Math.pow(Math.max(0, (u - 0.22) / 0.78), 1.45);
+      const escapeFactor = Math.exp(-tauFromObs / Math.max(0.45, 1.8 * Math.sqrt(eps) + 0.35));
+      const decouple = (1.0 - eps) * Math.min(1.0, 0.72 * outerWeight + 0.28 * escapeFactor * outerWeight);
+      S = B * Math.max(0.08, 1.0 - 0.84 * decouple);
     }
 
     bArr[k] = B;
     sArr[k] = S;
+    tArr[k] = TK;
   }
 
-  // Integrazione passo-passo di dI/dtau_path = S - I da u=0 (tau_path=0) a u=1 (tau_path=tauMax)
   iArr[0] = i0;
-  const dTau = tauMax / (N - 1);
+  const dTauUniform = tauMax / (N - 1);
   for (let k = 1; k < N; k++) {
     const sMid = 0.5 * (sArr[k - 1] + sArr[k]);
-    const ex = Math.exp(-dTau);
+    const stepTau = isStratified ? dTauArr[k] : dTauUniform;
+    const ex = Math.exp(-stepTau);
     iArr[k] = iArr[k - 1] * ex + sMid * (1 - ex);
   }
 
-  // Valore di S_nu a tau = 1 (se tauMax >= 1)
   let sAtTau1 = null;
   if (tauMax >= 1.0) {
     const uTau1 = 1 - 1.0 / tauMax;
@@ -403,12 +527,49 @@ function getProfiles() {
     sAtTau1 = sArr[idx];
   }
 
-  return { N, uArr, tauArr, sArr, bArr, iArr, tauMax, sBase, i0, iOut: iArr[N - 1], sAtTau1 };
+  return {
+    N, uArr, alphaLocArr, tauFromObsArr, sArr, bArr, tArr, iArr,
+    tauMax, alphaNu, ds, sBase, i0, iOut: iArr[N - 1],
+    sAtTau1, tIn: tArr[0], tOut: tArr[N - 1]
+  };
 }
 
 function updateOutcomeText() {
   const prof = getProfiles();
   const sOut = prof.sArr[prof.N - 1];
+  if (mode === 'gradient') {
+    const regimeTxt = prof.tauMax < 0.5
+      ? T('sottile (Δτ < 1)', 'thin (Δτ < 1)')
+      : (prof.tauMax > 2.0 ? T('spesso (Δτ ≫ 1)', 'thick (Δτ ≫ 1)') : T('intermedio', 'intermediate'));
+    eventOutcome.textContent =
+      T('I_ν(uscente) = ', 'I_ν(emergent) = ') + prof.iOut.toFixed(2) +
+      '  |  S_ν = B_ν(T): ' + prof.sArr[0].toFixed(2) + ' → ' + sOut.toFixed(2) +
+      '  |  T: ' + Math.round(prof.tIn) + ' K → ' + Math.round(prof.tOut) + ' K' +
+      '  |  Δτ_ν = ' + prof.tauMax.toFixed(2) + ' (' + regimeTxt + ')';
+    return;
+  }
+  if (mode === 'nlte') {
+    const bOut = prof.bArr[prof.N - 1];
+    const relOp = Math.abs(sOut - bOut) < 0.01 ? ' = ' : ' < ';
+    eventOutcome.textContent =
+      T('I_ν(uscente) = ', 'I_ν(emergent) = ') + prof.iOut.toFixed(2) +
+      '  |  S_ν(uscita) = ' + sOut.toFixed(2) + relOp + 'B_ν(uscita) = ' + bOut.toFixed(2) +
+      '  |  T: ' + Math.round(prof.tIn) + ' K → ' + Math.round(prof.tOut) + ' K' +
+      '  |  Δτ_ν = ' + prof.tauMax.toFixed(2);
+    return;
+  }
+  if (mode === 'uniform') {
+    const attPct = (1 - Math.exp(-prof.tauMax)) * 100;
+    const regimeTxt = prof.tauMax < 0.5
+      ? T('sottile (Δτ < 1)', 'thin (Δτ < 1)')
+      : (prof.tauMax > 2.0 ? T('spesso (Δτ ≫ 1)', 'thick (Δτ ≫ 1)') : T('intermedio', 'intermediate'));
+    eventOutcome.textContent =
+      T('I_ν(uscente) = ', 'I_ν(emergent) = ') + prof.iOut.toFixed(2) +
+      '  |  S_ν = ' + sOut.toFixed(2) +
+      '  |  Δτ_ν = α_ν·Δs = ' + prof.alphaNu.toFixed(2) + '×' + prof.ds.toFixed(2) + ' = ' +
+      prof.tauMax.toFixed(2) + ' (' + regimeTxt + ', ' + attPct.toFixed(0) + '%)';
+    return;
+  }
   let extra = '';
   if (prof.sAtTau1 !== null) {
     extra = '  |  S_ν(τ=1) = ' + prof.sAtTau1.toFixed(2);
@@ -417,7 +578,38 @@ function updateOutcomeText() {
   }
   eventOutcome.textContent =
     T('I_ν(uscente) = ', 'I_ν(emergent) = ') + prof.iOut.toFixed(2) +
-    '  |  S_ν(0) = ' + sOut.toFixed(2) + extra;
+    '  |  S_ν(uscita) = ' + sOut.toFixed(2) + extra;
+}
+
+function getRealisticSRef() {
+  if (mode === 'gradient' || mode === 'nlte') return 1.00;
+  if (mode === 'uniform') {
+    const sub = subSelect.value;
+    if (sub === 'amplifying') return 1.05;
+    if (sub === 'attenuating') return 0.35;
+    if (sub === 'equilibrium') return 0.95;
+    if (sub === 'gamma_fir') return 0.25;
+    if (sub === 'thin' || sub === 'unit' || sub === 'thick') return 1.15;
+    return 1.00;
+  }
+  return 1.00;
+}
+
+function updateSourceMarker() {
+  const marker = document.getElementById('sourceRefMarker');
+  const refValEl = document.getElementById('sourceRefVal');
+  if (!marker || !refValEl) return;
+  const minV = parseFloat(sourceSlider.min);
+  const maxV = parseFloat(sourceSlider.max);
+  const refV = getRealisticSRef();
+  const pct = Math.max(0, Math.min(100, ((refV - minV) / Math.max(0.001, (maxV - minV))) * 100));
+  marker.style.left = pct.toFixed(1) + '%';
+  refValEl.textContent = refV.toFixed(2);
+}
+
+function updateSourceLabelAndValue(val) {
+  sourceVal.textContent = val.toFixed(2);
+  updateSourceMarker();
 }
 
 function applyMode(newMode) {
@@ -427,25 +619,59 @@ function applyMode(newMode) {
   simTitle.textContent = cfg.title;
   regimeBadge.textContent = cfg.badge;
 
+  if (hasGeomSlabControls()) {
+    ctrlTauLabel.textContent = T('Opacità (coeff. assorbimento α_ν)', 'Opacity (absorption coeff. α_ν)');
+    ctrlThickLabel.textContent = T('Spessore geometrico tratto Δs', 'Slab geometric thickness Δs');
+    thickCtrl.style.display = 'flex';
+  } else {
+    ctrlTauLabel.textContent = T('Profondità ottica totale Δτ_ν', 'Total optical depth Δτ_ν');
+    thickCtrl.style.display = 'none';
+  }
+
+  ctrlSourceLabel.textContent = T('Funzione sorgente S_ν (o B_ν)', 'Source function S_ν (or B_ν)');
+  sourceSlider.min = '0.00';
+  sourceSlider.max = '1.60';
+  sourceSlider.step = '0.05';
+
+  if (mode === 'gradient' || mode === 'nlte') {
+    incSlider.max = '2.60';
+  } else {
+    incSlider.max = '1.60';
+  }
+
   tauSlider.value = cfg.tauDefault;
+  thickSlider.value = cfg.thickDefault;
   sourceSlider.value = cfg.sourceDefault;
   incSlider.value = cfg.incDefault;
 
   tauVal.textContent = cfg.tauDefault.toFixed(2);
-  sourceVal.textContent = cfg.sourceDefault.toFixed(2);
+  thickVal.textContent = cfg.thickDefault.toFixed(2);
+  updateSourceLabelAndValue(cfg.sourceDefault);
   incVal.textContent = cfg.incDefault.toFixed(2);
 
-  subSelect.innerHTML = '';
-  cfg.subOptions.forEach(opt => {
-    const o = document.createElement('option');
-    o.value = opt.value;
-    o.textContent = opt.label;
-    subSelect.appendChild(o);
-  });
-  subVal.textContent = cfg.subOptions[0].label.split(' (')[0];
+  if (mode === 'nlte') {
+    subCtrl.style.display = 'none';
+    epsCtrl.style.display = 'flex';
+    epsSlider.value = '0.08';
+    updateEpsLabel(0.08);
+  } else {
+    epsCtrl.style.display = 'none';
+    subCtrl.style.display = 'flex';
+    subSelect.innerHTML = '';
+    cfg.subOptions.forEach(opt => {
+      const o = document.createElement('option');
+      o.value = opt.value;
+      o.textContent = opt.label;
+      subSelect.appendChild(o);
+    });
+    const customOpt = document.createElement('option');
+    customOpt.value = 'custom';
+    customOpt.textContent = T('Personalizzato (cursori manuali)', 'Custom (manual sliders)');
+    subSelect.appendChild(customOpt);
+    subVal.textContent = cfg.subOptions[0].label.split(' (')[0];
+  }
 
-  physicsDesc.innerHTML = cfg.desc;
-  solarRoleBox.innerHTML = cfg.solar;
+  unifiedDesc.innerHTML = '<div>' + cfg.desc + '</div><hr><div>' + cfg.solar + '</div>';
 
   packets = [];
   events = [];
@@ -457,16 +683,45 @@ function applyMode(newMode) {
 
 tabs.forEach(btn => btn.addEventListener('click', () => applyMode(btn.dataset.mode)));
 
+function updateEpsLabel(eps) {
+  if (!epsVal) return;
+  let tag = T('non-ETL moderato', 'moderate non-LTE');
+  if (eps >= 0.95) tag = T('ETL (S_ν = B_ν)', 'LTE (S_ν = B_ν)');
+  else if (eps <= 0.03) tag = T('non-ETL forte', 'strong non-LTE');
+  else if (eps >= 0.45) tag = T('quasi-ETL', 'near-LTE');
+  epsVal.textContent = eps.toFixed(2) + ' (' + tag + ')';
+}
+if (epsSlider) {
+  epsSlider.addEventListener('input', () => {
+    updateEpsLabel(parseFloat(epsSlider.value));
+    updateOutcomeText();
+  });
+}
+
+function markCustomSub() {
+  if (mode !== 'gradient' && mode !== 'nlte' && subSelect.value !== 'custom') {
+    subSelect.value = 'custom';
+    subVal.textContent = T('Personalizzato', 'Custom');
+  }
+}
 tauSlider.addEventListener('input', () => {
   tauVal.textContent = parseFloat(tauSlider.value).toFixed(2);
+  markCustomSub();
+  updateOutcomeText();
+});
+thickSlider.addEventListener('input', () => {
+  thickVal.textContent = parseFloat(thickSlider.value).toFixed(2);
+  markCustomSub();
   updateOutcomeText();
 });
 sourceSlider.addEventListener('input', () => {
-  sourceVal.textContent = parseFloat(sourceSlider.value).toFixed(2);
+  updateSourceLabelAndValue(parseFloat(sourceSlider.value));
+  markCustomSub();
   updateOutcomeText();
 });
 incSlider.addEventListener('input', () => {
   incVal.textContent = parseFloat(incSlider.value).toFixed(2);
+  markCustomSub();
   updateOutcomeText();
 });
 
@@ -474,24 +729,43 @@ subSelect.addEventListener('change', () => {
   const val = subSelect.value;
   subVal.textContent = subSelect.options[subSelect.selectedIndex].text.split(' (')[0];
   if (mode === 'uniform') {
+    thickSlider.value = 1.00;
+    thickVal.textContent = '1.00';
     if (val === 'amplifying') { incSlider.value = 0.15; sourceSlider.value = 1.05; tauSlider.value = 2.2; }
     if (val === 'attenuating') { incSlider.value = 1.45; sourceSlider.value = 0.35; tauSlider.value = 2.2; }
     if (val === 'equilibrium') { incSlider.value = 0.95; sourceSlider.value = 0.95; tauSlider.value = 2.2; }
-  } else if (mode === 'optdepth') {
-    if (val === 'thin') { tauSlider.value = 0.20; incSlider.value = 0.05; sourceSlider.value = 1.15; }
-    if (val === 'unit') { tauSlider.value = 1.00; incSlider.value = 0.05; sourceSlider.value = 1.15; }
-    if (val === 'thick') { tauSlider.value = 5.00; incSlider.value = 0.05; sourceSlider.value = 1.15; }
+    if (val === 'thin') { incSlider.value = 0.05; sourceSlider.value = 1.15; tauSlider.value = 0.20; }
+    if (val === 'unit') { incSlider.value = 0.05; sourceSlider.value = 1.15; tauSlider.value = 1.00; }
+    if (val === 'thick') { incSlider.value = 0.05; sourceSlider.value = 1.15; tauSlider.value = 5.00; }
+    if (val === 'gamma_fir') { incSlider.value = 1.40; sourceSlider.value = 0.25; tauSlider.value = 3.2; thickSlider.value = 1.40; thickVal.textContent = '1.40'; }
   } else if (mode === 'gradient') {
-    tauSlider.value = 4.5;
-    incSlider.value = 0.0;
-    sourceSlider.value = 1.0;
+    if (val === 'photosphere') {
+      tauSlider.value = 2.25;
+      thickSlider.value = 2.60;
+      sourceSlider.value = 1.00;
+      incSlider.value = 2.50;
+    } else if (val === 'chromosphere') {
+      tauSlider.value = 2.25;
+      thickSlider.value = 2.60;
+      sourceSlider.value = 1.00;
+      incSlider.value = 2.50;
+    } else if (val === 'linear') {
+      tauSlider.value = 2.25;
+      thickSlider.value = 2.20;
+      sourceSlider.value = 1.00;
+      incSlider.value = 2.50;
+    }
+    thickVal.textContent = parseFloat(thickSlider.value).toFixed(2);
   } else if (mode === 'nlte') {
-    tauSlider.value = 4.0;
-    incSlider.value = 0.10;
-    sourceSlider.value = 1.10;
+    tauSlider.value = 2.25;
+    thickSlider.value = 2.60;
+    thickVal.textContent = '2.60';
+    sourceSlider.value = 1.00;
+    incSlider.value = 0.45;
   }
   tauVal.textContent = parseFloat(tauSlider.value).toFixed(2);
-  sourceVal.textContent = parseFloat(sourceSlider.value).toFixed(2);
+  updateSourceLabelAndValue(parseFloat(sourceSlider.value));
+  updateSourceMarker();
   incVal.textContent = parseFloat(incSlider.value).toFixed(2);
   updateOutcomeText();
   packets = [];
@@ -500,24 +774,17 @@ subSelect.addEventListener('change', () => {
 });
 
 fireBtn.addEventListener('click', () => spawnPacket());
-autoBtn.addEventListener('click', () => {
-  autoFire = !autoFire;
-  autoBtn.classList.toggle('on', autoFire);
-  autoBtn.textContent = autoFire ? T('Flusso: ON', 'Auto stream: ON') : T('Flusso: OFF', 'Auto stream: OFF');
-});
 resetBtn.addEventListener('click', () => {
   packets = [];
   events = [];
-  spawnPacket();
 });
 
 function spawnPacket() {
   const h = simCanvas.height || 390;
-  const yLane = h * (0.34 + (Math.random() - 0.5) * 0.24);
+  const yLane = h * (0.36 + (Math.random() - 0.5) * 0.22);
   packets.push({
-    u: -0.06,
+    x: 10,
     y: yLane,
-    speed: 0.34,
     emitTimer: 0,
     absTimer: 0
   });
@@ -527,47 +794,52 @@ function addEvent(x, y, type, color) {
   events.push({ x, y, type, color, r: 4, alpha: 1.0 });
 }
 
-function update(dt) {
-  if (autoFire) {
-    autoTimer += dt;
-    if (autoTimer > 1.7) {
-      autoTimer = 0;
-      spawnPacket();
-    }
-  }
+// Tratto orizzontale allungato: occupa fino all'82% della larghezza del canvas di simulazione
+function getSlabGeom(w, h, prof) {
+  const slabX = Math.round(w * 0.06);
+  const maxSlabW = Math.round(w * 0.84);
+  const slabW = hasGeomSlabControls()
+    ? Math.max(Math.round(w * 0.18), Math.min(maxSlabW, Math.round(maxSlabW * (0.35 + 0.65 * (prof.ds / 3.0)))))
+    : Math.round(w * 0.82);
+  const slabY = Math.round(h * 0.17);
+  const slabH = Math.round(h * 0.60);
+  return { slabX, slabW, slabY, slabH };
+}
 
+function update(dt) {
   const w = simCanvas.width || 700;
   const h = simCanvas.height || 390;
-  const slabX = Math.round(w * 0.14);
-  const slabW = Math.round(w * 0.72);
   const prof = getProfiles();
+  const { slabX, slabW } = getSlabGeom(w, h, prof);
+  const vx = Math.max(150, w * 0.28);
+
+  const endX = Math.max(slabX + slabW + 14, w - 18);
 
   for (let i = packets.length - 1; i >= 0; i--) {
     const p = packets[i];
-    p.u += p.speed * dt;
+    if (p.x < endX) {
+      p.x = Math.min(endX, p.x + vx * dt);
 
-    if (p.u >= 0 && p.u <= 1) {
-      const idx = Math.min(prof.N - 1, Math.max(0, Math.floor(p.u * (prof.N - 1))));
-      const curI = prof.iArr[idx];
-      const curS = prof.sArr[idx];
-      const px = slabX + p.u * slabW;
+      if (p.x >= slabX && p.x <= slabX + slabW) {
+        const u = (p.x - slabX) / Math.max(1, slabW);
+        const idx = Math.min(prof.N - 1, Math.max(0, Math.floor(u * (prof.N - 1))));
+        const curI = prof.iArr[idx];
+        const curS = prof.sArr[idx];
 
-      // Visualizza fotoni emessi (j_nu) e assorbiti (alpha_nu * I_nu) proporzionalmente ai rispettivi tassi
-      p.emitTimer += dt * (0.8 + curS * 2.2) * Math.min(2.5, 0.5 + prof.tauMax * 0.45);
-      if (p.emitTimer > 1.0) {
-        p.emitTimer = 0;
-        const dy = (Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 26);
-        addEvent(px, p.y + dy, 'emit', '#34d399');
-      }
+        p.emitTimer += dt * (0.8 + curS * 2.2) * Math.min(2.5, 0.5 + prof.alphaNu * 0.45);
+        if (p.emitTimer > 1.0) {
+          p.emitTimer = 0;
+          const dy = (Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 24);
+          addEvent(p.x, p.y + dy, 'emit', '#34d399');
+        }
 
-      p.absTimer += dt * (0.6 + curI * 2.2) * Math.min(2.5, 0.5 + prof.tauMax * 0.45);
-      if (p.absTimer > 1.05) {
-        p.absTimer = 0;
-        addEvent(px, p.y, 'abs', '#ff6b35');
+        p.absTimer += dt * (0.6 + curI * 2.2) * Math.min(2.5, 0.5 + prof.alphaNu * 0.45);
+        if (p.absTimer > 1.05) {
+          p.absTimer = 0;
+          addEvent(p.x, p.y, 'abs', '#ff6b35');
+        }
       }
     }
-
-    if (p.u > 1.12) packets.splice(i, 1);
   }
 
   for (let i = events.length - 1; i >= 0; i--) {
@@ -583,26 +855,22 @@ function drawSim() {
   ctx.clearRect(0, 0, w, h);
 
   const prof = getProfiles();
-  const slabX = Math.round(w * 0.14);
-  const slabW = Math.round(w * 0.72);
-  const slabY = Math.round(h * 0.14);
-  const slabH = Math.round(h * 0.68);
+  const { slabX, slabW, slabY, slabH } = getSlabGeom(w, h, prof);
 
-  // Griglia di sfondo
   ctx.strokeStyle = 'rgba(139, 147, 171, 0.06)';
   ctx.lineWidth = 1;
   for (let x = 0; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
   for (let y = 0; y < h; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
-  // Riempimento strato colorato in base al profilo di S_nu(u) e opacità
-  const cols = 48;
+  const cols = 64;
   const colW = slabW / cols;
   for (let c = 0; c < cols; c++) {
     const u = (c + 0.5) / cols;
     const idx = Math.min(prof.N - 1, Math.floor(u * (prof.N - 1)));
     const sVal = prof.sArr[idx];
-    const dens = Math.min(0.45, 0.06 + (prof.tauMax / 6.0) * 0.28);
-    const warm = Math.min(1, sVal / 1.4);
+    const effAlpha = ((mode === 'gradient' || mode === 'nlte') && prof.alphaLocArr) ? prof.alphaLocArr[idx] : prof.alphaNu;
+    const dens = Math.min(0.48, 0.03 + (effAlpha / 6.0) * 0.35);
+    const warm = Math.min(1, sVal / 1.6);
     const r = Math.round(56 + warm * 199);
     const g = Math.round(130 + warm * 45);
     const b = Math.round(220 - warm * 165);
@@ -610,32 +878,62 @@ function drawSim() {
     ctx.fillRect(slabX + c * colW, slabY, colW + 0.6, slabH);
   }
 
-  // Fascia di profondità ottica tau_nu <= 1 vicino all'uscita (osservatore a destra)
-  const tau1Frac = Math.min(1.0, 1.0 / Math.max(0.05, prof.tauMax));
-  const tau1X = slabX + slabW * (1 - tau1Frac);
-  ctx.fillStyle = 'rgba(52, 211, 153, 0.08)';
-  ctx.fillRect(tau1X, slabY, slabX + slabW - tau1X, slabH);
-  if (prof.tauMax > 1.05) {
+  // In modalità 'gradient' e 'nlte', disegniamo i divisori e le etichette Interno / Fotosfera / Cromosfera
+  if (mode === 'gradient' || mode === 'nlte') {
+    const isChromo = (mode === 'nlte' || subSelect.value === 'chromosphere' || subSelect.value === 'custom');
+    const xSplit1 = slabX + slabW * 0.32;
+    const xSplit2 = slabX + slabW * 0.72;
+
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.setLineDash([5, 4]);
-    ctx.moveTo(tau1X, slabY);
-    ctx.lineTo(tau1X, slabY + slabH);
-    ctx.strokeStyle = '#34d399';
-    ctx.lineWidth = 1.5;
+    ctx.moveTo(xSplit1, slabY);
+    ctx.lineTo(xSplit1, slabY + slabH);
+    if (isChromo) {
+      ctx.moveTo(xSplit2, slabY);
+      ctx.lineTo(xSplit2, slabY + slabH);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#34d399';
-    ctx.font = 'bold 10.5px sans-serif';
+
+    ctx.font = '600 10.5px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('τ_ν = 1', tau1X, slabY - 6);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(T('INTERNO', 'INTERIOR'), slabX + (xSplit1 - slabX) * 0.5, slabY + 14);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(T('FOTOSFERA', 'PHOTOSPHERE'), xSplit1 + (xSplit2 - xSplit1) * 0.5, slabY + 14);
+    ctx.fillStyle = isChromo ? '#34d399' : 'rgba(52, 211, 153, 0.55)';
+    ctx.fillText(T('CROMOSFERA', 'CHROMOSPHERE'), xSplit2 + (slabX + slabW - xSplit2) * 0.5, slabY + 14);
+    ctx.restore();
   }
 
-  // Bordo dello strato
+  if (!hasGeomSlabControls()) {
+    const tau1Frac = Math.min(1.0, 1.0 / Math.max(0.05, prof.tauMax));
+    const tau1X = slabX + slabW * (1 - tau1Frac);
+    ctx.fillStyle = 'rgba(52, 211, 153, 0.08)';
+    ctx.fillRect(tau1X, slabY, slabX + slabW - tau1X, slabH);
+    if (prof.tauMax > 1.05) {
+      ctx.beginPath();
+      ctx.setLineDash([5, 4]);
+      ctx.moveTo(tau1X, slabY);
+      ctx.lineTo(tau1X, slabY + slabH);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('τ_ν = 1', tau1X, slabY - 6);
+    }
+  }
+
   ctx.strokeStyle = '#2e3a5c';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(slabX, slabY, slabW, slabH);
 
-  // Particelle del mezzo (emettitori / assorbitori)
   const t = performance.now() * 0.002;
   emitters.forEach(em => {
     const px = slabX + em.u * slabW + Math.sin(t + em.phase) * 2.5;
@@ -646,23 +944,63 @@ function drawSim() {
     ctx.fill();
   });
 
-  // Etichette estremi
   ctx.fillStyle = '#8b93ab';
   ctx.font = '10.5px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(T('Ingresso: I_ν,0 = ', 'Entry: I_ν,0 = ') + prof.i0.toFixed(2), 10, 18);
+  ctx.fillText(T('Ingresso: I_ν,0 = ', 'Entry: I_ν,0 = ') + prof.i0.toFixed(2), 8, 17);
   ctx.textAlign = 'right';
-  ctx.fillText(T('Osservatore (τ_ν = 0) →', 'Observer (τ_ν = 0) →'), w - 10, 18);
+  ctx.fillText(T('Uscita / Osservatore →', 'Exit / Observer →'), w - 8, 17);
 
-  // Scala profondità ottica in basso
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#94a3b8';
-  ctx.fillText('τ_ν = ' + prof.tauMax.toFixed(2), slabX, slabY + slabH + 15);
-  ctx.fillText('τ_ν = 0', slabX + slabW, slabY + slabH + 15);
-  ctx.fillStyle = '#64748b';
-  ctx.fillText(T('Cammino geometrico s →', 'Geometric path s →'), slabX + slabW * 0.5, slabY + slabH + 15);
+  if (mode === 'uniform') {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10.5px sans-serif';
+    ctx.fillText(T('Spessore Δs = ' + prof.ds.toFixed(2) + '  (cammino s →)', 'Thickness Δs = ' + prof.ds.toFixed(2) + '  (path s →)'), slabX + slabW * 0.5, slabY + slabH + 15);
+    ctx.fillStyle = '#ffb347';
+    ctx.font = '600 11.5px sans-serif';
+    ctx.fillText(
+      T('Opacità α_ν ed emissione S_ν costanti → Δτ_ν = α_ν · Δs = ' + prof.alphaNu.toFixed(2) + ' × ' + prof.ds.toFixed(2) + ' = ' + prof.tauMax.toFixed(2),
+        'Constant opacity α_ν & emission S_ν → Δτ_ν = α_ν · Δs = ' + prof.alphaNu.toFixed(2) + ' × ' + prof.ds.toFixed(2) + ' = ' + prof.tauMax.toFixed(2)),
+      slabX + slabW * 0.5,
+      slabY + slabH + 31
+    );
+  } else if (mode === 'gradient') {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10.5px sans-serif';
+    ctx.fillText(
+      T('Cammino s lungo Interno → Fotosfera → Cromosfera  ·  T: ' + Math.round(prof.tIn) + ' K → ' + Math.round(prof.tOut) + ' K',
+        'Path s across Interior → Photosphere → Chromosphere  ·  T: ' + Math.round(prof.tIn) + ' K → ' + Math.round(prof.tOut) + ' K'),
+      slabX + slabW * 0.5,
+      slabY + slabH + 15
+    );
+    ctx.fillStyle = '#ffb347';
+    ctx.font = '600 11.5px sans-serif';
+    ctx.fillText(
+      T('ETL: S_ν(s) = B_ν(T(s)) (Planck)  ·  Δτ_ν = ∫ α_ν(s) ds = ' + prof.tauMax.toFixed(2) + '  (α_ν,0 = ' + prof.alphaNu.toFixed(2) + ', Δs = ' + prof.ds.toFixed(2) + ')',
+        'LTE: S_ν(s) = B_ν(T(s)) (Planck)  ·  Δτ_ν = ∫ α_ν(s) ds = ' + prof.tauMax.toFixed(2) + '  (α_ν,0 = ' + prof.alphaNu.toFixed(2) + ', Δs = ' + prof.ds.toFixed(2) + ')'),
+      slabX + slabW * 0.5,
+      slabY + slabH + 31
+    );
+  } else {
+    const eps = epsSlider ? parseFloat(epsSlider.value) : 0.08;
+    const epsTxt = eps >= 0.95
+      ? T('ETL (ε = ' + eps.toFixed(2) + '): S_ν(s) = B_ν(T(s)) anche in cromosfera', 'LTE (ε = ' + eps.toFixed(2) + '): S_ν(s) = B_ν(T(s)) even in chromosphere')
+      : (eps <= 0.03
+          ? T('Non-ETL forte (ε = ' + eps.toFixed(2) + '): S_ν(s) crolla sotto B_ν(T(s)) in fotosfera/cromosfera', 'Strong non-LTE (ε = ' + eps.toFixed(2) + '): S_ν(s) drops sharply below B_ν(T(s))')
+          : T('Non-ETL (ε = ' + eps.toFixed(2) + '): S_ν(s) si stacca sotto B_ν(T(s)) verso l\'esterno', 'Non-LTE (ε = ' + eps.toFixed(2) + '): S_ν(s) detaches below B_ν(T(s)) outward'));
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10.5px sans-serif';
+    ctx.fillText(
+      T('Stesso cammino Interno → Fotosfera → Cromosfera  ·  T: ' + Math.round(prof.tIn) + ' K → ' + Math.round(prof.tOut) + ' K  ·  Δτ_ν = ' + prof.tauMax.toFixed(2),
+        'Same Interior → Photosphere → Chromosphere path  ·  T: ' + Math.round(prof.tIn) + ' K → ' + Math.round(prof.tOut) + ' K  ·  Δτ_ν = ' + prof.tauMax.toFixed(2)),
+      slabX + slabW * 0.5,
+      slabY + slabH + 15
+    );
+    ctx.fillStyle = '#a78bfa';
+    ctx.font = '600 11px sans-serif';
+    ctx.fillText(epsTxt, slabX + slabW * 0.5, slabY + slabH + 31);
+  }
 
-  // Eventi locali (emissione / assorbimento)
   events.forEach(ev => {
     ctx.save();
     ctx.globalAlpha = Math.max(0, ev.alpha);
@@ -674,25 +1012,41 @@ function drawSim() {
     ctx.restore();
   });
 
-  // Pacchetti radiativi la cui ampiezza/luminosità riflette I_nu locale
   packets.forEach(p => {
-    const uClamped = Math.max(0, Math.min(1, p.u));
+    const uRaw = (p.x - slabX) / Math.max(1, slabW);
+    const uClamped = Math.max(0, Math.min(1, uRaw));
     const idx = Math.min(prof.N - 1, Math.floor(uClamped * (prof.N - 1)));
-    const localI = p.u < 0 ? prof.i0 : prof.iArr[idx];
-    const px = slabX + p.u * slabW;
+    const localI = (p.x < slabX) ? prof.i0 : (p.x > slabX + slabW ? prof.iOut : prof.iArr[idx]);
+    const px = p.x;
     const amp = 3 + Math.min(12, localI * 8.5);
     const alpha = Math.max(0.28, Math.min(1.0, 0.25 + localI * 0.75));
 
     ctx.save();
     ctx.globalAlpha = alpha;
+    const isGammaMode = (mode === 'uniform' && subSelect.value === 'gamma_fir');
+    const isFixedNuMode = (mode === 'gradient' || mode === 'nlte');
+    const uProg = Math.max(0, Math.min(1, uRaw));
+    const tauPathPkt = uProg * prof.tauMax;
+    const iRemPkt = prof.i0 * Math.exp(-tauPathPkt);
+    const iThermPkt = Math.max(0, localI - iRemPkt);
+    const totPkt = iRemPkt + iThermPkt;
+    const fracIncPkt = totPkt > 1e-4 ? (iRemPkt / totPkt) : (prof.i0 >= prof.sBase ? 1 : 0);
+    const nuIncNorm = isGammaMode ? 0.98 : (isFixedNuMode ? 0.52 : (prof.i0 >= prof.sBase ? 0.82 : 0.28));
+    const sLocal = prof.sArr[idx];
+    const nuMedNorm = isGammaMode ? 0.12 : Math.max(0.12, Math.min(0.95, 0.14 + (sLocal / 1.55) * 0.78));
+    const nuNow = isFixedNuMode ? nuIncNorm : ((p.x < slabX) ? nuIncNorm : (fracIncPkt * nuIncNorm + (1 - fracIncPkt) * nuMedNorm));
+
+    const kFreq = 0.24 + nuNow * 0.85;
+    const pktColor = nuNow > 0.72 ? '#a78bfa' : (nuNow > 0.48 ? '#38bdf8' : (nuNow > 0.28 ? '#ffb347' : '#f97316'));
+
     ctx.beginPath();
     for (let dx = -24; dx <= 16; dx += 2) {
       const env = Math.exp(-(dx + 4) * (dx + 4) / 260);
-      const dy = Math.sin(dx * 0.42 - t * 6) * amp * env;
+      const dy = Math.sin(dx * kFreq - t * 6) * amp * env;
       if (dx === -24) ctx.moveTo(px + dx, p.y + dy);
       else ctx.lineTo(px + dx, p.y + dy);
     }
-    ctx.strokeStyle = '#ffb347';
+    ctx.strokeStyle = pktColor;
     ctx.lineWidth = 1.6 + Math.min(2.4, localI * 1.6);
     ctx.stroke();
 
@@ -701,7 +1055,7 @@ function drawSim() {
     ctx.lineTo(px + 13, p.y - 4.5);
     ctx.lineTo(px + 13, p.y + 4.5);
     ctx.closePath();
-    ctx.fillStyle = '#ffb347';
+    ctx.fillStyle = pktColor;
     ctx.fill();
 
     ctx.fillStyle = '#e8ecf5';
@@ -711,32 +1065,36 @@ function drawSim() {
     ctx.restore();
   });
 
-  // Legenda sintetica in alto dentro lo strato
   ctx.textAlign = 'left';
   ctx.font = '10px sans-serif';
   ctx.fillStyle = '#34d399';
-  ctx.fillText(T('● Emissione locale j_ν', '● Local emission j_ν'), slabX + 10, slabY + 15);
+  ctx.fillText(T('● Emissione j_ν', '● Emission j_ν'), 8, slabY - 6);
   ctx.fillStyle = '#ff6b35';
-  ctx.fillText(T('● Assorbimento α_ν I_ν', '● Absorption α_ν I_ν'), slabX + 145, slabY + 15);
+  ctx.fillText(T('● Assorbimento α_ν I_ν', '● Absorption α_ν I_ν'), 118, slabY - 6);
 }
 
 function drawPlot() {
-  const pw = plotCanvas.width || 480;
+  const pw = plotCanvas.width || 420;
   const ph = plotCanvas.height || 390;
   pctx.clearRect(0, 0, pw, ph);
 
   const prof = getProfiles();
-  const padL = 42, padR = 16, padT = 30, padB = 34;
+  const padL = 38, padR = 14, padT = 30, padB = 34;
   const w = Math.max(60, pw - padL - padR);
   const h = Math.max(40, ph - padT - padB);
 
-  // Scala verticale dinamica ma ben leggibile
-  let maxY = 1.65;
-  for (let k = 0; k < prof.N; k++) {
-    maxY = Math.max(maxY, prof.sArr[k] * 1.12, prof.bArr[k] * 1.12, prof.iArr[k] * 1.12);
-  }
+  // Scala verticale adattiva con tetto minimo 2.80: mantiene stabile la scala standard
+  // ed evita qualsiasi taglio in alto quando si spingono S_nu o I_nu,0 al massimo
+  const peakVal = Math.max(
+    prof.i0,
+    prof.sArr[0],
+    prof.bArr[0],
+    prof.sArr[prof.N - 1],
+    prof.bArr[prof.N - 1],
+    prof.iOut
+  );
+  const maxY = Math.max(2.80, peakVal * 1.08);
 
-  // Assi
   pctx.strokeStyle = '#64748b';
   pctx.lineWidth = 1.4;
   pctx.beginPath();
@@ -745,7 +1103,11 @@ function drawPlot() {
   pctx.lineTo(padL + w, padT + h);
   pctx.stroke();
 
-  // Griglia orizzontale
+  pctx.save();
+  pctx.beginPath();
+  pctx.rect(padL, padT, w, h);
+  pctx.clip();
+
   pctx.strokeStyle = 'rgba(139, 147, 171, 0.12)';
   pctx.lineWidth = 1;
   for (let g = 1; g <= 3; g++) {
@@ -756,12 +1118,11 @@ function drawPlot() {
     pctx.stroke();
   }
 
-  // Funzione contributo w(tau) = exp(-tau_from_obs) ombreggiata
   pctx.beginPath();
   pctx.moveTo(padL, padT + h);
   for (let k = 0; k < prof.N; k++) {
     const x = padL + prof.uArr[k] * w;
-    const weight = Math.exp(-prof.tauArr[k]);
+    const weight = Math.exp(-prof.tauFromObsArr[k]);
     const y = padT + h - weight * h * 0.55;
     pctx.lineTo(x, y);
   }
@@ -770,8 +1131,7 @@ function drawPlot() {
   pctx.fillStyle = 'rgba(52, 211, 153, 0.10)';
   pctx.fill();
 
-  // Linea verticale tau_nu = 1 se rientra nello strato
-  if (prof.tauMax >= 1.0) {
+  if (!hasGeomSlabControls() && prof.tauMax >= 1.0) {
     const xTau1 = padL + (1 - 1.0 / prof.tauMax) * w;
     pctx.beginPath();
     pctx.setLineDash([4, 4]);
@@ -787,7 +1147,22 @@ function drawPlot() {
     pctx.fillText('τ_ν = 1', xTau1, padT - 7);
   }
 
-  // Curva B_nu(T) tratteggiata (visibile soprattutto in modalità non-ETL)
+  if (mode === 'gradient' || mode === 'nlte') {
+    pctx.beginPath();
+    for (let k = 0; k < prof.N; k++) {
+      const x = padL + prof.uArr[k] * w;
+      const tNorm = prof.tArr[k] / T_REF_SOLAR;
+      const y = padT + h - (tNorm / maxY) * h;
+      if (k === 0) pctx.moveTo(x, y);
+      else pctx.lineTo(x, y);
+    }
+    pctx.setLineDash([4, 3]);
+    pctx.strokeStyle = '#fbbf24';
+    pctx.lineWidth = 1.6;
+    pctx.stroke();
+    pctx.setLineDash([]);
+  }
+
   if (mode === 'nlte') {
     pctx.beginPath();
     for (let k = 0; k < prof.N; k++) {
@@ -798,12 +1173,11 @@ function drawPlot() {
     }
     pctx.setLineDash([5, 4]);
     pctx.strokeStyle = '#a78bfa';
-    pctx.lineWidth = 2.0;
+    pctx.lineWidth = 2.1;
     pctx.stroke();
     pctx.setLineDash([]);
   }
 
-  // Curva S_nu (funzione sorgente)
   pctx.beginPath();
   for (let k = 0; k < prof.N; k++) {
     const x = padL + prof.uArr[k] * w;
@@ -815,7 +1189,6 @@ function drawPlot() {
   pctx.lineWidth = 2.2;
   pctx.stroke();
 
-  // Curva I_nu (intensità specifica)
   pctx.beginPath();
   for (let k = 0; k < prof.N; k++) {
     const x = padL + prof.uArr[k] * w;
@@ -827,31 +1200,275 @@ function drawPlot() {
   pctx.lineWidth = 2.6;
   pctx.stroke();
 
-  // Punto emergente I_nu(0)
   const yOut = padT + h - (prof.iOut / maxY) * h;
   pctx.beginPath();
   pctx.arc(padL + w, yOut, 4.5, 0, Math.PI * 2);
   pctx.fillStyle = '#38bdf8';
   pctx.fill();
+  pctx.restore();
 
-  // Etichette e legenda
   pctx.textAlign = 'left';
-  pctx.font = '10.5px sans-serif';
+  pctx.font = '10px sans-serif';
   pctx.fillStyle = '#38bdf8';
-  pctx.fillText('— I_ν', 10, 17);
+  pctx.fillText('— I_ν', 8, 17);
   pctx.fillStyle = '#ff6b35';
-  pctx.fillText('— S_ν', 52, 17);
+  pctx.fillText('— S_ν', 46, 17);
   if (mode === 'nlte') {
     pctx.fillStyle = '#a78bfa';
-    pctx.fillText('-- B_ν(T)', 94, 17);
+    pctx.fillText('-- B_ν(T)', 86, 17);
+    pctx.fillStyle = '#fbbf24';
+    pctx.fillText('-- T/T_ref', 146, 17);
+  } else if (mode === 'gradient') {
+    pctx.fillStyle = '#fbbf24';
+    pctx.fillText('-- T/T_ref', 90, 17);
+    pctx.fillStyle = '#34d399';
+    pctx.fillText(T('▨ peso', '▨ weight'), 152, 17);
   } else {
     pctx.fillStyle = '#34d399';
-    pctx.fillText('▨ e^{−τ_ν}', 94, 17);
+    pctx.fillText(T('▨ peso uscita', '▨ escape weight'), 90, 17);
   }
 
   pctx.fillStyle = '#8b93ab';
   pctx.textAlign = 'center';
-  pctx.fillText(T('Profondità ottica τ_ν (da Δτ_ν a 0) →', 'Optical depth τ_ν (from Δτ_ν to 0) →'), padL + w * 0.5, padT + h + 24);
+  pctx.fillText(
+    (mode === 'gradient' || mode === 'nlte')
+      ? T('Interno → Fotosfera → Cromosfera →', 'Interior → Photosphere → Chromosphere →')
+      : T('Cammino s lungo lo strato (da 0 a Δs) →', 'Path s across the slab (from 0 to Δs) →'),
+    padL + w * 0.5,
+    padT + h + 24
+  );
+}
+
+function getNuProfile(prof) {
+  const isGammaMode = (mode === 'uniform' && subSelect.value === 'gamma_fir');
+  const isFixedNuMode = (mode === 'gradient' || mode === 'nlte');
+  const nuInc = isGammaMode ? 0.98 : (isFixedNuMode ? 0.52 : (prof.i0 >= prof.sBase ? 0.82 : 0.28));
+  const nuArr = new Array(prof.N);
+  const nuMedArr = new Array(prof.N);
+
+  for (let k = 0; k < prof.N; k++) {
+    if (isFixedNuMode) {
+      nuMedArr[k] = nuInc;
+      nuArr[k] = nuInc;
+      continue;
+    }
+    const tauPath = prof.tauMax - prof.tauFromObsArr[k];
+    const iRem = prof.i0 * Math.exp(-tauPath);
+    const iTherm = Math.max(0, prof.iArr[k] - iRem);
+    const tot = iRem + iTherm;
+    const fracInc = tot > 1e-4 ? (iRem / tot) : (prof.i0 >= prof.sBase ? 1 : 0);
+    const nuMed = isGammaMode ? 0.12 : Math.max(0.12, Math.min(0.95, 0.14 + (prof.sArr[k] / 1.55) * 0.78));
+    nuMedArr[k] = nuMed;
+    nuArr[k] = fracInc * nuInc + (1 - fracInc) * nuMed;
+  }
+  return { nuInc, nuArr, nuMedArr, isGammaMode, isFixedNuMode };
+}
+
+function drawFreqDiagram() {
+  const fw = freqCanvas.width || 620;
+  const fh = freqCanvas.height || 185;
+  fctx.clearRect(0, 0, fw, fh);
+
+  const prof = getProfiles();
+  const { nuInc, nuArr, nuMedArr, isGammaMode, isFixedNuMode } = getNuProfile(prof);
+  const t = performance.now() * 0.004;
+
+  const wSim = simCanvas.width || 700;
+  const hSim = simCanvas.height || 320;
+  const { slabX, slabW } = getSlabGeom(wSim, hSim, prof);
+  let activeU = 0.0;
+  if (packets.length > 0) {
+    const latestPkt = packets[packets.length - 1];
+    activeU = Math.max(0, Math.min(1, (latestPkt.x - slabX) / Math.max(1, slabW)));
+  }
+
+  const activeIdx = Math.min(prof.N - 1, Math.max(0, Math.floor(activeU * (prof.N - 1))));
+  const activeNu = nuArr[activeIdx];
+  const activeI = prof.iArr[activeIdx];
+
+  const splitX = Math.round(fw * 0.63);
+
+  fctx.strokeStyle = 'rgba(139, 147, 171, 0.16)';
+  fctx.lineWidth = 1;
+  fctx.beginPath();
+  fctx.moveTo(splitX, 10);
+  fctx.lineTo(splitX, fh - 10);
+  fctx.stroke();
+
+  const padL = 56, padR = 14, padT = 26, padB = 26;
+  const wL = Math.max(80, splitX - padL - padR);
+  const hL = Math.max(50, fh - padT - padB);
+
+  fctx.fillStyle = '#e8ecf5';
+  fctx.font = '600 11px sans-serif';
+  fctx.textAlign = 'left';
+  fctx.fillText(
+    isFixedNuMode
+      ? T('Trasporto a frequenza fissata ν (banda visibile costante)', 'Fixed-frequency transfer ν (constant visible band)')
+      : T('Evoluzione dinamica della frequenza ν lungo lo strato', 'Dynamic frequency evolution ν across the slab'),
+    10, 16
+  );
+
+  fctx.strokeStyle = '#64748b';
+  fctx.lineWidth = 1.2;
+  fctx.beginPath();
+  fctx.moveTo(padL, padT);
+  fctx.lineTo(padL, padT + hL);
+  fctx.lineTo(padL + wL, padT + hL);
+  fctx.stroke();
+
+  fctx.fillStyle = '#8b93ab';
+  fctx.font = '10px sans-serif';
+  fctx.textAlign = 'right';
+  fctx.fillText(isGammaMode ? 'γ / X' : T('Alta ν', 'High ν'), padL - 6, padT + 8);
+  fctx.fillText(T('Visibile', 'Visible'), padL - 6, padT + hL * 0.52);
+  fctx.fillText(T('FIR / IR', 'Far-IR'), padL - 6, padT + hL);
+
+  const yInc = padT + (1 - nuInc) * hL;
+  const yMedEnd = padT + (1 - nuMedArr[prof.N - 1]) * hL;
+
+  fctx.setLineDash([4, 3]);
+  fctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
+  fctx.beginPath();
+  fctx.moveTo(padL, yInc);
+  fctx.lineTo(padL + wL, yInc);
+  fctx.stroke();
+
+  fctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
+  fctx.beginPath();
+  fctx.moveTo(padL, yMedEnd);
+  fctx.lineTo(padL + wL, yMedEnd);
+  fctx.stroke();
+  fctx.setLineDash([]);
+
+  const waveBaseY = padT + hL * 0.50;
+  const waveAmp = Math.min(18, hL * 0.22);
+  let phaseAcc = -t * 4.5;
+  const nSeg = 140;
+  for (let s = 0; s < nSeg; s++) {
+    const u0 = s / nSeg;
+    const u1 = (s + 1) / nSeg;
+    const idx = Math.min(prof.N - 1, Math.floor(u0 * (prof.N - 1)));
+    const nuLoc = nuArr[idx];
+    const dPhase = (0.14 + nuLoc * 0.68);
+    const y0 = waveBaseY + Math.sin(phaseAcc) * waveAmp;
+    phaseAcc += dPhase;
+    const y1 = waveBaseY + Math.sin(phaseAcc) * waveAmp;
+
+    const x0 = padL + u0 * wL;
+    const x1 = padL + u1 * wL;
+
+    fctx.beginPath();
+    fctx.moveTo(x0, y0);
+    fctx.lineTo(x1, y1);
+    fctx.strokeStyle = nuLoc > 0.72
+      ? 'rgba(167, 139, 250, 0.34)'
+      : (nuLoc > 0.48 ? 'rgba(56, 189, 248, 0.32)' : 'rgba(249, 115, 22, 0.36)');
+    fctx.lineWidth = 2.0;
+    fctx.stroke();
+  }
+
+  fctx.beginPath();
+  for (let k = 0; k < prof.N; k++) {
+    const x = padL + prof.uArr[k] * wL;
+    const y = padT + (1 - nuArr[k]) * hL;
+    if (k === 0) fctx.moveTo(x, y);
+    else fctx.lineTo(x, y);
+  }
+  fctx.strokeStyle = '#38bdf8';
+  fctx.lineWidth = 2.6;
+  fctx.stroke();
+
+  const curX = padL + activeU * wL;
+  const curY = padT + (1 - activeNu) * hL;
+  fctx.beginPath();
+  fctx.setLineDash([3, 3]);
+  fctx.moveTo(curX, padT);
+  fctx.lineTo(curX, padT + hL);
+  fctx.strokeStyle = 'rgba(255, 179, 71, 0.65)';
+  fctx.lineWidth = 1.3;
+  fctx.stroke();
+  fctx.setLineDash([]);
+
+  fctx.beginPath();
+  fctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+  fctx.fillStyle = '#ffb347';
+  fctx.fill();
+  fctx.strokeStyle = '#05070d';
+  fctx.lineWidth = 1.5;
+  fctx.stroke();
+
+  fctx.fillStyle = '#8b93ab';
+  fctx.font = '10px sans-serif';
+  fctx.textAlign = 'center';
+  fctx.fillText(T('Cammino s nello strato (sincronizzato col pacchetto) →', 'Path s across slab (synced with packet) →'), padL + wL * 0.5, padT + hL + 16);
+
+  const rPadL = splitX + 16;
+  const rPadR = 14;
+  const rPadT = 26;
+  const rPadB = 26;
+  const wR = Math.max(70, fw - rPadL - rPadR);
+  const hR = Math.max(50, fh - rPadT - rPadB);
+
+  fctx.fillStyle = '#e8ecf5';
+  fctx.font = '600 11px sans-serif';
+  fctx.textAlign = 'left';
+  fctx.fillText(T('Spettro locale I(ν)', 'Local spectrum I(ν)'), rPadL - 4, 16);
+
+  fctx.strokeStyle = '#64748b';
+  fctx.lineWidth = 1.2;
+  fctx.beginPath();
+  fctx.moveTo(rPadL, rPadT);
+  fctx.lineTo(rPadL, rPadT + hR);
+  fctx.lineTo(rPadL + wR, rPadT + hR);
+  fctx.stroke();
+
+  const nBins = 70;
+  const maxSpec = Math.max(0.4, prof.i0 * 1.15, prof.sArr[0] * 1.15, activeI * 1.15);
+  const specSingle = new Array(nBins);
+  const bandWidth = 0.13;
+
+  for (let b = 0; b < nBins; b++) {
+    const nu = b / (nBins - 1);
+    specSingle[b] = activeI * Math.exp(-Math.pow((nu - activeNu) / bandWidth, 2));
+  }
+
+  const bandColor = activeNu > 0.72 ? '#a78bfa' : (activeNu > 0.48 ? '#38bdf8' : (activeNu > 0.28 ? '#ffb347' : '#f97316'));
+  const bandFill = activeNu > 0.72
+    ? 'rgba(167, 139, 250, 0.24)'
+    : (activeNu > 0.48 ? 'rgba(56, 189, 248, 0.24)' : (activeNu > 0.28 ? 'rgba(255, 179, 71, 0.24)' : 'rgba(249, 115, 22, 0.24)'));
+
+  fctx.beginPath();
+  fctx.moveTo(rPadL, rPadT + hR);
+  for (let b = 0; b < nBins; b++) {
+    const x = rPadL + (b / (nBins - 1)) * wR;
+    const y = rPadT + hR - (specSingle[b] / maxSpec) * (hR * 0.88);
+    fctx.lineTo(x, y);
+  }
+  fctx.lineTo(rPadL + wR, rPadT + hR);
+  fctx.closePath();
+  fctx.fillStyle = bandFill;
+  fctx.fill();
+
+  fctx.beginPath();
+  for (let b = 0; b < nBins; b++) {
+    const x = rPadL + (b / (nBins - 1)) * wR;
+    const y = rPadT + hR - (specSingle[b] / maxSpec) * (hR * 0.88);
+    if (b === 0) fctx.moveTo(x, y);
+    else fctx.lineTo(x, y);
+  }
+  fctx.strokeStyle = bandColor;
+  fctx.lineWidth = 2.4;
+  fctx.stroke();
+
+  fctx.fillStyle = '#8b93ab';
+  fctx.font = '9.5px sans-serif';
+  fctx.textAlign = 'left';
+  fctx.fillText('FIR', rPadL, rPadT + hR + 15);
+  fctx.textAlign = 'center';
+  fctx.fillText(T('Frequenza ν →', 'Frequency ν →'), rPadL + wR * 0.5, rPadT + hR + 15);
+  fctx.textAlign = 'right';
+  fctx.fillText(isGammaMode ? 'γ' : 'UV/X', rPadL + wR, rPadT + hR + 15);
 }
 
 function loop(now) {
@@ -861,10 +1478,49 @@ function loop(now) {
   update(dt);
   drawSim();
   drawPlot();
+  drawFreqDiagram();
   requestAnimationFrame(loop);
 }
 
 applyMode('uniform');
+
+(function() {
+  const REV_BASE = 'v3';
+  const STORAGE_KEY = 'cc_trasporto_radiativo_' + REV_BASE + '_dl_count';
+  const btn = document.getElementById('dlVersionBtn');
+  if (!btn) return;
+
+  function getCount() {
+    const raw = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+    return Number.isFinite(raw) && raw >= 0 ? raw : 0;
+  }
+
+  function renderBadge(count) {
+    const idx = count + 1;
+    btn.textContent = T('⬇ ' + REV_BASE + '.' + idx + ' (scarica)', '⬇ ' + REV_BASE + '.' + idx + ' (download)');
+  }
+
+  let count = getCount();
+  renderBadge(count);
+
+  btn.addEventListener('click', function() {
+    count += 1;
+    localStorage.setItem(STORAGE_KEY, String(count));
+    const versionTag = REV_BASE + '.' + count;
+    const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'trasporto_radiativo-' + versionTag + '.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    renderBadge(count);
+  });
+})();
+
 requestAnimationFrame(loop);
 </script>
 <style id="cc-copyright">

@@ -8,25 +8,25 @@ SCHEDA = String.raw`
 
 ## Che cosa mostra l'animazione
 
-La simulazione illustra il bilancio locale tra emissione e assorbimento lungo un raggio luminoso governato dall'equazione del trasporto radiativo $\mathrm{d}I_\nu / \mathrm{d}s = j_\nu - \alpha_\nu I_\nu$, riscritta rispetto alla profondità ottica $\mathrm{d}\tau_\nu = \alpha_\nu\,\mathrm{d}s$ e alla funzione sorgente $S_\nu = j_\nu / \alpha_\nu$.
+La simulazione illustra il bilancio locale tra emissione e assorbimento lungo un raggio luminoso governato dall'equazione del trasporto radiativo $\mathrm{d}I_\nu / \mathrm{d}s = j_\nu - \alpha_\nu I_\nu$, riscritta in termini di profondità ottica $\mathrm{d}\tau_\nu = \alpha_\nu\,\mathrm{d}s$ e di funzione sorgente $S_\nu = j_\nu / \alpha_\nu$.
 
-A sinistra un pacchetto radiativo attraversa uno strato di spessore ottico $\Delta\tau_\nu$ mostrando emissioni locali ($j_\nu$), assorbimenti ($\alpha_\nu I_\nu$) e la fascia $\tau_\nu \le 1$ adiacente all'osservatore; a destra vengono tracciati i profili di $I_\nu$, $S_\nu$, della funzione di Planck $B_\nu(T)$ e della funzione contributo $e^{-\tau_\nu}$.
+- **Simulazione e grafici sincronizzati:** nel riquadro superiore sinistro un pacchetto radiativo attraversa il mezzo mostrando gli eventi di emissione ($j_\nu$) e assorbimento ($\alpha_\nu I_\nu$) e modulando ampiezza e frequenza visiva dell'onda; a destra vengono tracciati i profili lungo il cammino di $I_\nu$, $S_\nu$, del peso di fuga $e^{-\tau_\nu}$ e, nei regimi stratificati, della temperatura normalizzata $T/T_{\mathrm{ref}}$ e della funzione di Planck $B_\nu(T)$.
+- **Frequenza e spettro locale:** nel riquadro inferiore sinistro vengono mostrate l'evoluzione della frequenza caratteristica $\nu$ sincronizzata con il pacchetto e la curva dello spettro locale $I(\nu)$, affiancate dalla sintesi fisica e dai regimi solari nel riquadro inferiore destro.
 
-## I quattro regimi selezionabili
+## I tre regimi selezionabili
 
-- **1. Strato uniforme:** con $S_\nu$ costante, l'intensità $I_\nu(\Delta\tau_\nu) = I_{\nu,0}e^{-\Delta\tau_\nu} + S_\nu(1 - e^{-\Delta\tau_\nu})$ cresce se $I_{\nu,0} < S_\nu$, decresce se $I_{\nu,0} > S_\nu$ e resta invariata in equilibrio ($I_{\nu,0} = S_\nu$).
-- **2. Sottile vs spesso ($\tau_\nu$):** confronta il regime otticamente sottile ($\Delta\tau_\nu \ll 1$, mezzo trasparente con crescita lineare) con quello otticamente spesso ($\Delta\tau_\nu \gg 1$, saturazione asintotica $I_\nu \to S_\nu$).
-- **3. Gradiente $S_\nu(\tau_\nu)$:** mostra come l'intensità emergente $I_\nu(0) = \int_0^\infty S_\nu(\tau_\nu)e^{-\tau_\nu}\,\mathrm{d}\tau_\nu$ campioni soprattutto gli strati intorno a $\tau_\nu \approx 1$ (approssimazione di Eddington–Barbier), sia con gradiente fotosferico decrescente sia con risalita cromosferica.
-- **4. ETL vs non-ETL:** confronta il caso di Equilibrio Termodinamico Locale ($S_\nu = B_\nu(T)$) con il regime non-ETL ($S_\nu = (1 - \varepsilon)J_\nu + \varepsilon B_\nu(T)$), in cui la fuga dei fotoni vicino al bordo fa scendere $S_\nu$ al di sotto di $B_\nu(T)$.
+- **1. Strato uniforme:** con opacità $\alpha_\nu$ e funzione sorgente $S_\nu$ costanti su uno spessore geometrico $\Delta s$, la profondità ottica vale $\Delta\tau_\nu = \alpha_\nu\,\Delta s$ e l'intensità segue la legge $I_\nu(\Delta\tau_\nu) = I_{\nu,0}e^{-\Delta\tau_\nu} + S_\nu(1 - e^{-\Delta\tau_\nu})$. Il menu permette di confrontare amplificazione ($I_{\nu,0} < S_\nu$), attenuazione ($I_{\nu,0} > S_\nu$), equilibrio radiativo ($I_{\nu,0} = S_\nu$), i regimi otticamente sottile ($\Delta\tau_\nu = 0{,}20 \ll 1$), di soglia ($\Delta\tau_\nu = 1{,}00$) e otticamente spesso ($\Delta\tau_\nu = 5{,}00 \gg 1$), oltre alla degradazione dai raggi $\gamma$ al lontano infrarosso (FIR) in una nube fredda.
+- **2. Interno -> cromosfera:** estende il cammino attraverso la stratificazione solare dall'interno sub-fotosferico ($\sim 8200\text{ K}$) alla fotosfera fino al minimo termico ($\sim 4300\text{ K}$) e alla risalita cromosferica ($\sim 6400\text{ K}$). In Equilibrio Termodinamico Locale (ETL) vale $S_\nu(s) = B_\nu(T(s))$, così l'aumento di temperatura nella cromosfera fa risalire anche la funzione sorgente.
+- **3. ETL vs non-ETL:** mantiene lo stesso percorso *Interno -> Fotosfera -> Cromosfera* e la stessa curva di Planck $B_\nu(T(s))$ del secondo pulsante, ma introduce il cursore dell'accoppiamento collisionale $\varepsilon = C_{ul}/(C_{ul}+A_{ul})$ in $S_\nu(s) = (1 - \varepsilon)J_\nu(s) + \varepsilon B_\nu(T(s))$. Nell'interno denso le collisioni mantengono $S_\nu \approx B_\nu(T)$, mentre verso la fotosfera esterna e la cromosfera, dove la densità cala e i fotoni fuggono, un piccolo $\varepsilon$ stacca $S_\nu(s)$ sotto $B_\nu(T(s))$ (come nei nuclei delle righe $\mathrm{H}\alpha$ e Ca II H&K).
 
 ## Comandi e parametri personalizzabili
 
-- **Schede in alto (1–4):** selezionano il regime fisico da analizzare.
-- **Lancia pacchetto radiativo / Flusso ON–OFF / Azzera pacchetti:** controllano l'invio singolo o continuo dei pacchetti lungo il raggio.
-- **Cursori $\Delta\tau_\nu$, $S_\nu$ (o $B_\nu$) e $I_{\nu,0}$:** regolano spessore ottico dello strato, intensità della sorgente e radiazione incidente.
-- **Menu Sottoregime / profilo:** imposta rapidamente profili predefiniti per ciascuna scheda.
+- **Schede in alto (1-3):** selezionano il regime fisico da analizzare.
+- **Lancia pacchetto radiativo / Azzera pacchetti:** inviano un nuovo pacchetto lungo il raggio o ripuliscono la scena.
+- **Cursori $\alpha_\nu$, $\Delta s$, $S_\nu$ (o $B_\nu$) e $I_{\nu,0}$:** regolano opacità locale, spessore geometrico, funzione sorgente (con indicatore verde di riferimento realistico) e intensità incidente.
+- **Menu Sottoregime / profilo e cursore $\varepsilon$:** impostano i profili predefiniti nei primi due regimi oppure controllano l'accoppiamento collisionale nel regime non-ETL.
 
 ## Semplificazioni didattiche
 
-Le intensità $I_\nu$, $S_\nu$ e $B_\nu$ sono espresse in unità adimensionali normalizzate, la velocità di propagazione dei pacchetti è scalata per rendere visibile l'evoluzione spaziale e il caso non-ETL adotta un modello a due flussi in strato semi-infinito.
+Le intensità $I_\nu$, $S_\nu$ e $B_\nu$ sono espresse in unità adimensionali normalizzate, la velocità di propagazione dei pacchetti è scalata per rendere visibile l'evoluzione spaziale e il distacco non-ETL è modellato tramite una parametrizzazione fenomenologica dell'accoppiamento collisionale e della fuga dei fotoni lungo il profilo stratificato.
 `;
