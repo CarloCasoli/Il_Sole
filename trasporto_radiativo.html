@@ -84,7 +84,7 @@ hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
 .tools{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
 .tools .cc-badge{margin-left:0}
 
-@media (max-width:1024px) and (min-width:701px){
+@media (max-width:1180px) and (min-width:701px){
   #app{flex-direction:column;margin:0;border:none;border-radius:0;}
   #stage{flex:none;}
   #canvasWrap{flex-direction:row;height:290px;padding:8px 12px;}
@@ -115,11 +115,6 @@ hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
   #outcomeBar{padding:4px 8px;font-size:11px;}
   #panel{width:245px;padding:10px 12px;gap:10px;}
 }
-
-.rev-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(56,189,248,0.12);
-  color:#7dd3fc;border:1px solid rgba(56,189,248,0.38);border-radius:999px;padding:3px 10px;
-  font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .15s ease;}
-.rev-badge:hover{background:rgba(56,189,248,0.22);border-color:#38bdf8;color:#e0f2fe;}
 </style>
 </head>
 <body>
@@ -150,7 +145,7 @@ hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
   <div id="panel">
     <div>
       <h1><span data-en="☀ Radiative transfer">☀ Trasporto radiativo</span><span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span></h1>
-      <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <button type="button" class="rev-badge" id="dlVersionBtn" title="Scarica copia e incrementa indice versione"></button> <span data-lang-switch></span></div>
+      <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span></div>
       <p class="sub" id="simTitle" data-en="Radiative transfer equation and source function S_ν = j_ν / α_ν">Equazione del trasporto radiativo e funzione sorgente S_ν = j_ν / α_ν</p>
     </div>
 
@@ -1483,44 +1478,6 @@ function loop(now) {
 }
 
 applyMode('uniform');
-
-(function() {
-  const REV_BASE = 'v3';
-  const STORAGE_KEY = 'cc_trasporto_radiativo_' + REV_BASE + '_dl_count';
-  const btn = document.getElementById('dlVersionBtn');
-  if (!btn) return;
-
-  function getCount() {
-    const raw = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
-    return Number.isFinite(raw) && raw >= 0 ? raw : 0;
-  }
-
-  function renderBadge(count) {
-    const idx = count + 1;
-    btn.textContent = T('⬇ ' + REV_BASE + '.' + idx + ' (scarica)', '⬇ ' + REV_BASE + '.' + idx + ' (download)');
-  }
-
-  let count = getCount();
-  renderBadge(count);
-
-  btn.addEventListener('click', function() {
-    count += 1;
-    localStorage.setItem(STORAGE_KEY, String(count));
-    const versionTag = REV_BASE + '.' + count;
-    const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'trasporto_radiativo-' + versionTag + '.html';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    renderBadge(count);
-  });
-})();
-
 requestAnimationFrame(loop);
 </script>
 <style id="cc-copyright">
