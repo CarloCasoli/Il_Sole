@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Carlo Casoli — "Il Sole: Osservazione e Fisica"
+  Licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it
+  Vietati l'uso commerciale e la distribuzione di versioni modificate senza autorizzazione scritta dell'autore.
+-->
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="The journey of photons in the Sun (3D)">Il viaggio dei fotoni nel Sole (3D)</title>
+<style>
+:root{
+  --bg:#05070d; --panel:#0d1220; --panel2:#141b30; --text:#e8ecf5; --muted:#8b93ab;
+  --accent:#ffb347; --accent2:#ff6b35; --line:#232c47;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;overflow:hidden;}
+#app{display:flex;height:100vh;width:100vw;}
+#stage{position:relative;flex:1;min-width:0;background:radial-gradient(ellipse at center,#0a0e1c 0%,#05070d 75%);}
+#stage canvas{display:block;width:100%;height:100%;outline:none;}
+#hint3d{position:absolute;bottom:12px;left:14px;font-size:11.5px;color:var(--muted);
+  background:rgba(13,18,32,0.72);border:1px solid var(--line);border-radius:999px;
+  padding:4px 11px;pointer-events:none;backdrop-filter:blur(4px);}
+#panel{width:285px;flex:none;background:var(--panel);border-left:1px solid var(--line);
+  padding:20px 18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;}
+#panel h1{font-size:15px;font-weight:600;margin:0 0 2px;letter-spacing:.2px;}
+#panel p.sub{margin:0;color:var(--muted);font-size:12px;line-height:1.5;}
+.ctrl{display:flex;flex-direction:column;gap:5px;}
+.ctrl label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;}
+.ctrl label b{color:var(--text);font-weight:500;}
+input[type=range]{width:100%;accent-color:var(--accent);}
+.two{display:flex;gap:8px;}
+.two>div,.two>button{flex:1;}
+#toggleBtn{background:var(--accent2);color:#1a0d05;border:none;border-radius:8px;
+  padding:11px;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:.2px;}
+#toggleBtn:active{transform:translateY(1px);}
+.secBtn{background:transparent;color:var(--muted);border:1px solid var(--line);
+  border-radius:8px;padding:8px 6px;font-size:11.5px;cursor:pointer;transition:.15s;}
+.secBtn:hover{color:var(--text);border-color:var(--muted);}
+.secBtn.active{background:var(--panel2);color:var(--accent);border-color:var(--accent);}
+.stats{background:var(--panel2);border-radius:8px;padding:11px 13px;display:flex;
+  flex-direction:column;gap:5px;font-size:12px;}
+.stats div{display:flex;justify-content:space-between;color:var(--muted);}
+.stats div b{color:var(--accent);font-weight:600;}
+hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
+.tools{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+.tools .cc-badge{margin-left:0}
+@media (max-width:700px) and (orientation:portrait){
+  #app{flex-direction:column;height:100vh;height:100dvh;}
+  #stage{flex:none;height:min(100vw,52vh);}
+  #panel{width:auto;flex:1;min-height:0;border-left:none;border-top:1px solid var(--line);padding:14px 16px;gap:12px;}
+}
+@media (max-height:500px) and (orientation:landscape){
+  #app{height:100vh;height:100dvh;}
+  #panel{width:255px;padding:12px 14px;gap:10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="hint3d" data-en="Drag to rotate · Scroll to zoom · Right-drag to pan">Trascina per ruotare · Rotella per zoom · Tasto destro per spostare</div>
+  </div>
+  <div id="panel">
+    <div>
+      <h1><span data-en="☀ 3D Random walk of the photon">☀ Cammino casuale 3D del fotone</span><span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span></h1>
+      <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span></div>
+      <p class="sub" data-en="Isotropic 3D scattering over 4π steradians from the core (0.25 R☉) to the photosphere.">Diffusione isotropa 3D su 4π steradianti dal nucleo (0,25 R☉) alla fotosfera.</p>
+    </div>
+
+    <button id="toggleBtn" data-en="▶ Start">▶ Avvia</button>
+    <div class="two">
+      <button id="resetBtn" class="secBtn" data-en="↺ Clear">↺ Azzera</button>
+      <button id="rotBtn" class="secBtn active" data-en="⟳ Auto-rotate">⟳ Ruota</button>
+      <button id="cutBtn" class="secBtn" data-en="◐ Cutaway">◐ Sezione</button>
+    </div>
+
+    <hr>
+    <div class="ctrl">
+      <label><span data-en="Generation rate">Frequenza generazione</span> <b id="freqVal"></b></label>
+      <input id="freq" type="range" min="0.2" max="15" step="0.2" value="2.5">
+    </div>
+    <div class="ctrl">
+      <label><span data-en="Simulation speed">Velocità simulazione</span> <b id="speedVal"></b></label>
+      <input id="speed" type="range" min="1" max="60" step="1" value="8">
+    </div>
+    <div class="ctrl">
+      <label><span data-en="Trail persistence">Durata visibilità tratto</span> <b id="lifeVal"></b></label>
+      <input id="trailLife" type="range" min="2" max="120" step="1" value="35">
+      <label style="justify-content:flex-start;gap:6px;color:var(--muted);font-size:11px;" data-en="independent of step length (120 = ∞)">indipendente dalla lunghezza del passo (120 = ∞)</label>
+    </div>
+    <div class="ctrl">
+      <label data-en="Step duration (simulated years)">Durata tratto (anni simulati)</label>
+      <div class="two">
+        <div><input id="durMin" type="range" min="1" max="5000" step="1" value="200"><span id="durMinVal" style="font-size:11px;color:var(--muted)"></span></div>
+        <div><input id="durMax" type="range" min="1" max="5000" step="1" value="1500"><span id="durMaxVal" style="font-size:11px;color:var(--muted)"></span></div>
+      </div>
+      <label style="justify-content:flex-start;gap:6px;color:var(--muted);font-size:11px;" data-en="min ↔ max per single collision (statistics only)">min ↔ max per singolo urto (solo statistica)</label>
+    </div>
+    <div class="ctrl">
+      <label data-en="Mean free path (3D units)">Lunghezza tratto 3D</label>
+      <div class="two">
+        <div><input id="pxMin" type="range" min="0.2" max="12" step="0.2" value="1.0"><span id="pxMinVal" style="font-size:11px;color:var(--muted)"></span></div>
+        <div><input id="pxMax" type="range" min="0.2" max="12" step="0.2" value="2.8"><span id="pxMaxVal" style="font-size:11px;color:var(--muted)"></span></div>
+      </div>
+      <label style="justify-content:flex-start;gap:6px;color:var(--muted);font-size:11px;" data-en="smaller = more 3D scatterings to escape">più piccolo = più urti 3D per emergere</label>
+    </div>
+    <div class="ctrl">
+      <label><span data-en="Convection zone speed">Velocità zona convettiva</span> <b id="convVal"></b></label>
+      <input id="convMult" type="range" min="2" max="50" step="1" value="10">
+      <label style="justify-content:flex-start;gap:6px;color:var(--muted);font-size:11px;" data-en="radial step multiplier beyond 0.713 R☉">moltiplicatore del passo oltre 0,713 R☉</label>
+    </div>
+    <div class="ctrl">
+      <label><span data-en="Maximum simultaneous photons">Fotoni massimi contemporanei</span> <b id="maxVal"></b></label>
+      <input id="maxActive" type="range" min="50" max="2000" step="50" value="500">
+    </div>
+
+    <hr>
+    <div class="stats">
+      <div><span data-en="Active photons">Fotoni attivi</span><b id="sActive">0</b></div>
+      <div><span data-en="Escaped photons">Fotoni usciti</span><b id="sExited">0</b></div>
+      <div><span data-en="Mean sim. time">Tempo sim. medio</span><b id="sTime">–</b></div>
+      <div><span data-en="Visible segments">Segmenti visibili</span><b id="sSegs">0</b></div>
+    </div>
+  </div>
+</div>
+
+<script src="lingua.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const T = window.T || (it => it), LOC = window.LANG === 'en' ? 'en-US' : 'it-IT';
+const stage = document.getElementById('stage');
+
+const R_SUN = 100.0, R_RAD = 71.3, R_CORE = 25.0;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, (stage.clientWidth || 800) / (stage.clientHeight || 600), 1, 2000);
+camera.position.set(0, 65, 290);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(stage.clientWidth || 800, stage.clientHeight || 600);
+renderer.localClippingEnabled = false;
+stage.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 40;
+controls.maxDistance = 650;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.7;
+
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+const sunGroup = new THREE.Group();
+scene.add(sunGroup);
+
+const coreMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(R_CORE, 36, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, clippingPlanes: [clipPlane] })
+);
+coreMesh.renderOrder = 2;
+sunGroup.add(coreMesh);
+
+const radMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(R_RAD, 48, 36),
+  new THREE.MeshBasicMaterial({ color: 0xd96b27, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false, clippingPlanes: [clipPlane] })
+);
+radMesh.renderOrder = 2;
+sunGroup.add(radMesh);
+
+const radWire = new THREE.LineSegments(
+  new THREE.WireframeGeometry(new THREE.SphereGeometry(R_RAD, 24, 16)),
+  new THREE.LineBasicMaterial({ color: 0xff944d, transparent: true, opacity: 0.09, depthWrite: false, clippingPlanes: [clipPlane] })
+);
+radWire.renderOrder = 2;
+sunGroup.add(radWire);
+
+const photoMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(R_SUN, 56, 40),
+  new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, clippingPlanes: [clipPlane] })
+);
+photoMesh.renderOrder = 2;
+sunGroup.add(photoMesh);
+
+function makeCircle(radius, axis, color, opacity) {
+  const pts = [];
+  for (let i = 0; i <= 96; i++) {
+    const a = (i / 96) * Math.PI * 2;
+    pts.push(axis === 'xz'
+      ? new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius)
+      : new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0));
+  }
+  const line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false, clippingPlanes: [clipPlane] })
+  );
+  line.renderOrder = 2;
+  return line;
+}
+sunGroup.add(makeCircle(R_CORE, 'xz', 0xfff3c4, 0.28));
+sunGroup.add(makeCircle(R_RAD,  'xz', 0xff944d, 0.16));
+sunGroup.add(makeCircle(R_SUN,  'xz', 0xffc875, 0.22));
+sunGroup.add(makeCircle(R_SUN,  'xy', 0xffc875, 0.12));
+
+const HARD_LIMIT_SEGMENTS = 3000000;
+let maxSegments = 750000;
+let posArr   = new Float32Array(maxSegments * 6);
+let baseCol  = new Float32Array(maxSegments * 3);
+let colArr   = new Float32Array(maxSegments * 6);
+let birthArr = new Float32Array(maxSegments);
+
+let trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+trailGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+trailGeo.setDrawRange(0, 0);
+
+const trailLines = new THREE.LineSegments(trailGeo, new THREE.LineBasicMaterial({
+  vertexColors: true,
+  transparent: false,
+  depthTest: true,
+  depthWrite: true,
+  blending: THREE.NormalBlending
+}));
+trailLines.frustumCulled = false;
+trailLines.renderOrder = 1;
+sunGroup.add(trailLines);
+
+const MAX_HEADS = 2000;
+const headPos = new Float32Array(MAX_HEADS * 3);
+const headCol = new Float32Array(MAX_HEADS * 3);
+const headGeo = new THREE.BufferGeometry();
+headGeo.setAttribute('position', new THREE.BufferAttribute(headPos, 3));
+headGeo.setAttribute('color', new THREE.BufferAttribute(headCol, 3));
+headGeo.setDrawRange(0, 0);
+
+const headPoints = new THREE.Points(headGeo, new THREE.PointsMaterial({
+  size: 2.8,
+  vertexColors: true,
+  transparent: false,
+  depthTest: true,
+  depthWrite: true,
+  blending: THREE.NormalBlending
+}));
+headPoints.frustumCulled = false;
+headPoints.renderOrder = 1;
+sunGroup.add(headPoints);
+
+let segHead = 0, segTail = 0, segActive = 0, simClock = 0, highWaterMark = 0;
+
+function growBuffer() {
+  if (maxSegments >= HARD_LIMIT_SEGMENTS) return false;
+  const newCap = Math.min(HARD_LIMIT_SEGMENTS, maxSegments * 2);
+  const newPos   = new Float32Array(newCap * 6);
+  const newBase  = new Float32Array(newCap * 3);
+  const newCol   = new Float32Array(newCap * 6);
+  const newBirth = new Float32Array(newCap);
+
+  for (let i = 0; i < segActive; i++) {
+    const src = (segHead + i) % maxSegments;
+    const s6 = src * 6, d6 = i * 6;
+    newPos[d6]     = posArr[s6];     newPos[d6 + 1] = posArr[s6 + 1]; newPos[d6 + 2] = posArr[s6 + 2];
+    newPos[d6 + 3] = posArr[s6 + 3]; newPos[d6 + 4] = posArr[s6 + 4]; newPos[d6 + 5] = posArr[s6 + 5];
+
+    newCol[d6]     = colArr[s6];     newCol[d6 + 1] = colArr[s6 + 1]; newCol[d6 + 2] = colArr[s6 + 2];
+    newCol[d6 + 3] = colArr[s6 + 3]; newCol[d6 + 4] = colArr[s6 + 4]; newCol[d6 + 5] = colArr[s6 + 5];
+
+    newBase[i * 3]     = baseCol[src * 3];
+    newBase[i * 3 + 1] = baseCol[src * 3 + 1];
+    newBase[i * 3 + 2] = baseCol[src * 3 + 2];
+
+    newBirth[i] = birthArr[src];
+  }
+
+  maxSegments = newCap;
+  posArr = newPos;
+  baseCol = newBase;
+  colArr = newCol;
+  birthArr = newBirth;
+  segHead = 0;
+  segTail = segActive;
+  highWaterMark = segActive;
+
+  trailGeo.dispose();
+  trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+  trailGeo.setDrawRange(0, segActive * 2);
+  trailLines.geometry = trailGeo;
+  return true;
+}
+
+function addSegment(x1, y1, z1, x2, y2, z2, r, g, b) {
+  if (segActive >= maxSegments) {
+    if (!growBuffer()) {
+      segHead = (segHead + 1) % maxSegments;
+      segActive--;
+    }
+  }
+  const s = segTail, idx = s * 6;
+  posArr[idx] = x1; posArr[idx + 1] = y1; posArr[idx + 2] = z1;
+  posArr[idx + 3] = x2; posArr[idx + 4] = y2; posArr[idx + 5] = z2;
+  baseCol[s * 3] = r; baseCol[s * 3 + 1] = g; baseCol[s * 3 + 2] = b;
+  colArr[idx] = r; colArr[idx + 1] = g; colArr[idx + 2] = b;
+  colArr[idx + 3] = r; colArr[idx + 4] = g; colArr[idx + 5] = b;
+  birthArr[s] = simClock;
+  segTail = (segTail + 1) % maxSegments;
+  segActive++;
+}
+
+function expireOldSegments(maxAge) {
+  if (!isFinite(maxAge)) return;
+  while (segActive > 0) {
+    if (simClock - birthArr[segHead] <= maxAge) break;
+    const idx = segHead * 6;
+    posArr[idx] = posArr[idx + 1] = posArr[idx + 2] = 0;
+    posArr[idx + 3] = posArr[idx + 4] = posArr[idx + 5] = 0;
+    colArr[idx] = colArr[idx + 1] = colArr[idx + 2] = 0;
+    colArr[idx + 3] = colArr[idx + 4] = colArr[idx + 5] = 0;
+    segHead = (segHead + 1) % maxSegments;
+    segActive--;
+  }
+  const fadeStart = maxAge * 0.85;
+  const invFade = 1 / Math.max(0.001, maxAge - fadeStart);
+  let ptr = segHead;
+  for (let i = 0; i < segActive; i++) {
+    const age = simClock - birthArr[ptr];
+    if (age <= fadeStart) break;
+    const fade = Math.max(0.35, 1 - 0.65 * (age - fadeStart) * invFade);
+    const r = baseCol[ptr * 3] * fade, g = baseCol[ptr * 3 + 1] * fade, b = baseCol[ptr * 3 + 2] * fade;
+    const idx = ptr * 6;
+    colArr[idx] = r; colArr[idx + 1] = g; colArr[idx + 2] = b;
+    colArr[idx + 3] = r; colArr[idx + 4] = g; colArr[idx + 5] = b;
+    ptr = (ptr + 1) % maxSegments;
+  }
+}
+
+function randomUnitVector3() {
+  const u = Math.random() * 2 - 1;
+  const phi = Math.random() * Math.PI * 2;
+  const s = Math.sqrt(1 - u * u);
+  return { x: s * Math.cos(phi), y: u, z: s * Math.sin(phi) };
+}
+
+let photons = [], running = false, exitedCount = 0, exitedTimeSum = 0, lastT = 0, spawnAcc = 0;
+
+function newPhoton() {
+  const dir = randomUnitVector3();
+  const r0 = R_CORE * Math.cbrt(Math.random()) * 0.85;
+  return {
+    x: dir.x * r0, y: dir.y * r0, z: dir.z * r0,
+    color: new THREE.Color().setHSL(Math.random(), 0.92, 0.56),
+    exited: false, done: false, convDir: null, exitDir: null,
+    simTime: 0, stopDist: R_SUN * (1.12 + Math.random() * 0.14)
+  };
+}
+
+function stepPhoton(p) {
+  if (p.done) return;
+  const durMin = +document.getElementById('durMin').value;
+  const durMax = +document.getElementById('durMax').value;
+  const yrs = durMin + Math.random() * Math.max(1, durMax - durMin);
+  const pxMin = +document.getElementById('pxMin').value;
+  const pxMax = +document.getElementById('pxMax').value;
+  const stepLen = pxMin + Math.random() * Math.max(0.05, pxMax - pxMin);
+  const convMult = +document.getElementById('convMult').value;
+
+  p.simTime += yrs;
+  const dist0 = Math.hypot(p.x, p.y, p.z);
+  let nx, ny, nz;
+
+  if (!p.exited) {
+    if (dist0 >= R_RAD) {
+      if (!p.convDir) {
+        const inv = 1 / (dist0 || 1);
+        p.convDir = { x: p.x * inv, y: p.y * inv, z: p.z * inv };
+      }
+      const jitter = randomUnitVector3();
+      p.convDir.x += jitter.x * 0.04;
+      p.convDir.y += jitter.y * 0.04;
+      p.convDir.z += jitter.z * 0.04;
+      const norm = Math.hypot(p.convDir.x, p.convDir.y, p.convDir.z) || 1;
+      p.convDir.x /= norm; p.convDir.y /= norm; p.convDir.z /= norm;
+      const step = Math.min(stepLen * convMult * (0.4 + Math.random() * 0.6), R_SUN * 0.015);
+      nx = p.x + p.convDir.x * step;
+      ny = p.y + p.convDir.y * step;
+      nz = p.z + p.convDir.z * step;
+    } else {
+      const d = randomUnitVector3();
+      nx = p.x + d.x * stepLen;
+      ny = p.y + d.y * stepLen;
+      nz = p.z + d.z * stepLen;
+    }
+  } else {
+    const outStep = Math.min(stepLen * convMult, R_SUN * 0.025);
+    nx = p.x + p.exitDir.x * outStep;
+    ny = p.y + p.exitDir.y * outStep;
+    nz = p.z + p.exitDir.z * outStep;
+  }
+
+  addSegment(p.x, p.y, p.z, nx, ny, nz, p.color.r, p.color.g, p.color.b);
+
+  p.x = nx; p.y = ny; p.z = nz;
+  const dist = Math.hypot(p.x, p.y, p.z);
+  if (!p.exited && dist >= R_SUN) {
+    p.exited = true;
+    p.exitDir = { x: p.x / dist, y: p.y / dist, z: p.z / dist };
+  }
+  if (p.exited && dist >= p.stopDist) {
+    p.done = true;
+    exitedCount++;
+    exitedTimeSum += p.simTime;
+  }
+}
+
+function updateBuffers() {
+  if (segTail > highWaterMark) highWaterMark = segTail;
+  const drawLimit = segActive === 0 ? 0 : (highWaterMark >= maxSegments - 1 ? maxSegments : highWaterMark);
+  trailGeo.setDrawRange(0, drawLimit * 2);
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.attributes.color.needsUpdate = true;
+
+  const n = Math.min(photons.length, MAX_HEADS);
+  for (let i = 0; i < n; i++) {
+    const p = photons[i];
+    headPos[i * 3] = p.x; headPos[i * 3 + 1] = p.y; headPos[i * 3 + 2] = p.z;
+    headCol[i * 3] = p.color.r; headCol[i * 3 + 1] = p.color.g; headCol[i * 3 + 2] = p.color.b;
+  }
+  headGeo.setDrawRange(0, n);
+  headGeo.attributes.position.needsUpdate = true;
+  headGeo.attributes.color.needsUpdate = true;
+}
+
+function loop(t) {
+  requestAnimationFrame(loop);
+  controls.update();
+
+  if (running) {
+    if (!lastT) lastT = t;
+    const dt = Math.min((t - lastT) / 1000, 0.1);
+    lastT = t;
+    simClock += dt;
+
+    const freq = +document.getElementById('freq').value;
+    const maxActive = +document.getElementById('maxActive').value;
+    spawnAcc += freq * dt;
+    while (spawnAcc >= 1 && photons.length < maxActive) {
+      photons.push(newPhoton());
+      spawnAcc--;
+    }
+
+    const speed = +document.getElementById('speed').value;
+    for (const p of photons) {
+      for (let i = 0; i < speed; i++) {
+        if (!p.done) stepPhoton(p);
+        else break;
+      }
+    }
+    photons = photons.filter(p => !p.done);
+
+    const tl = +document.getElementById('trailLife').value;
+    expireOldSegments(tl >= 120 ? Infinity : tl);
+    updateBuffers();
+
+    document.getElementById('sActive').textContent = photons.length;
+    document.getElementById('sExited').textContent = exitedCount;
+    document.getElementById('sTime').textContent = exitedCount
+      ? Math.round(exitedTimeSum / exitedCount).toLocaleString(LOC) + T(' anni', ' years') : '–';
+    document.getElementById('sSegs').textContent = segActive.toLocaleString(LOC);
+  }
+  renderer.render(scene, camera);
+}
+
+function syncLabels() {
+  document.getElementById('freqVal').textContent = document.getElementById('freq').value + '/s';
+  document.getElementById('speedVal').textContent = '×' + document.getElementById('speed').value;
+  const tl = +document.getElementById('trailLife').value;
+  document.getElementById('lifeVal').textContent = tl >= 120 ? '∞' : tl + ' s';
+  document.getElementById('durMinVal').textContent = document.getElementById('durMin').value;
+  document.getElementById('durMaxVal').textContent = document.getElementById('durMax').value;
+  document.getElementById('pxMinVal').textContent = document.getElementById('pxMin').value;
+  document.getElementById('pxMaxVal').textContent = document.getElementById('pxMax').value;
+  document.getElementById('maxVal').textContent = document.getElementById('maxActive').value;
+  document.getElementById('convVal').textContent = '×' + document.getElementById('convMult').value;
+}
+['freq', 'speed', 'trailLife', 'durMin', 'durMax', 'pxMin', 'pxMax', 'maxActive', 'convMult'].forEach(id =>
+  document.getElementById(id).addEventListener('input', syncLabels)
+);
+syncLabels();
+
+document.getElementById('toggleBtn').addEventListener('click', () => {
+  running = !running;
+  lastT = 0;
+  document.getElementById('toggleBtn').textContent = running ? T('⏸ Pausa', '⏸ Pause') : T('▶ Avvia', '▶ Start');
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  photons = []; exitedCount = 0; exitedTimeSum = 0; spawnAcc = 0;
+  simClock = 0; segHead = 0; segTail = 0; segActive = 0; highWaterMark = 0;
+  posArr.fill(0); colArr.fill(0);
+  updateBuffers();
+  document.getElementById('sActive').textContent = '0';
+  document.getElementById('sExited').textContent = '0';
+  document.getElementById('sTime').textContent = '–';
+  document.getElementById('sSegs').textContent = '0';
+});
+
+const rotBtn = document.getElementById('rotBtn');
+rotBtn.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  rotBtn.classList.toggle('active', controls.autoRotate);
+});
+
+const cutBtn = document.getElementById('cutBtn');
+cutBtn.addEventListener('click', () => {
+  renderer.localClippingEnabled = !renderer.localClippingEnabled;
+  cutBtn.classList.toggle('active', renderer.localClippingEnabled);
+});
+
+function onResize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => setTimeout(onResize, 350));
+
+requestAnimationFrame(loop);
+</script>
+
+<style id="cc-copyright">
+.cc-badge{display:inline-block;vertical-align:middle;margin:0 0 0 .5em;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font:400 11.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;max-width:100%;box-sizing:border-box;opacity:.8;color:inherit;text-shadow:none;pointer-events:auto}
+.cc-n,.cc-badge a{white-space:nowrap}
+.cc-badge a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.cc-badge.cc-doc{text-decoration:none;opacity:1;font-weight:600;margin-left:.4em}
+.cc-badge.lang-sw{opacity:1;margin-left:.4em}.cc-badge.lang-sw a{cursor:pointer}
+.cc-badge.cc-fixed{position:fixed;top:10px;right:10px;margin:0;z-index:2147483000;background:rgba(10,10,18,.62);color:#f2efe6;border-color:rgba(242,239,230,.45);opacity:1;backdrop-filter:blur(4px)}
+@media (max-width:520px){.cc-badge{font-size:11px;padding:2px 7px}}
+</style>
+<script src="fotoni_sole_3d_scheda.js"></script>
+<script src="fotoni_sole_3d_scheda_en.js"></script>
+<script src="scheda.js"></script>
+</body>
+</html>
