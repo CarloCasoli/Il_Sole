@@ -1,61 +1,49 @@
-/*
-  © 2026 Carlo Casoli — "Il Sole: Osservazione e Fisica"
-  Licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it
-  Scheda esplicativa (IT) per l'animazione 3D: Cammino casuale dei fotoni nel Sole.
-*/
-window.SCHEDA_IT = {
-  title: "Cammino casuale 3D del fotone nel Sole",
-  subtitle: "Diffusione radiativa isotropa su 4π steradianti e risalita convettiva dal nucleo alla fotosfera",
-  lead: "Simulazione tridimensionale del cammino casuale dei fotoni generati nel nucleo solare fino alla loro emersione dalla fotosfera.",
-  punti: [
-    "Geometria radiale in scala con il Modello Solare Standard (R☉ = 1): nucleo termonucleare (0 – 0,25 R☉), zona radiativa (0,25 – 0,713 R☉) e zona convettiva esterna (0,713 – 1,00 R☉).",
-    "Diffusione isotropa nello spazio 3D: ad ogni urto il fotone viene riemesso con direzione uniforme sull'intero angolo solido di 4π steradianti.",
-    "Transizione alla tachocline (0,713 R☉): oltre questo confine il trasporto dell'energia passa dalla diffusione radiativa al moto convettivo radiale."
-  ],
-  fisica: [
-    "Nel plasma densissimo del nucleo e della zona radiativa, un fotone gamma percorre un cammino libero medio microscopico prima di essere assorbito o diffuso da elettroni liberi e nuclei atomici.",
-    "L'isotropia sferica in 3D si ottiene estraendo uniformemente cos(θ) ∈ [-1, 1] e l'azimut φ ∈ [0, 2π). Dopo N passi di lunghezza media ℓ, lo spostamento netto dal centro cresce solo come d ≈ ℓ · √N.",
-    "Per attraversare l'intera zona radiativa occorrono decine di miliardi di urti, corrispondenti a un tempo medio di diffusione dell'ordine di 10⁵ anni (circa 170.000 anni nei modelli solari moderni)."
-  ],
-  uso: [
-    "Trascina con il mouse (o con un dito) per ruotare la sfera solare in 3D, usa la rotella per lo zoom e il tasto destro per spostare l'inquadratura.",
-    "Usa «Ruota» per attivare o fermare la rotazione automatica e «Sezione» per tagliare il Sole sul piano meridiano e osservare l'interno del nucleo.",
-    "«Durata visibilità tratto» regola la persistenza delle scie indipendentemente dal passo (a fondo scala, ∞, le tracce restano permanentemente visibili).",
-    "«Lunghezza tratto 3D» varia il cammino libero medio simulato; «Velocità zona convettiva» regola la rapidità di risalita oltre 0,713 R☉."
-  ],
-  nota: "I parametri di passo e durata del singolo urto sono scalati a scopo didattico per rendere osservabile in pochi secondi un processo che nella realtà richiede oltre centomila anni.",
-  sections: [
-    {
-      heading: "1. Cosa mostra la simulazione",
-      body: [
-        "L'animazione rappresenta in tre dimensioni il percorso compiuto dai fotoni generati dalle reazioni di fusione termonucleare nel nucleo solare fino alla loro emersione dalla fotosfera.",
-        "La geometria rispetta le proporzioni radiali del Modello Solare Standard (posto R☉ = 1): il nucleo termonucleare (0 – 0,25 R☉), la zona radiativa (0,25 – 0,713 R☉) separata dalla tachocline, e la zona convettiva esterna (0,713 – 1,00 R☉)."
-      ]
-    },
-    {
-      heading: "2. La diffusione isotropa tridimensionale (4π steradianti)",
-      body: [
-        "Nel plasma densissimo del nucleo e della zona radiativa, un fotone gamma non viaggia in linea retta: dopo un cammino libero medio microscopico (dell'ordine del millimetro o del centimetro nella realtà), viene assorbito o diffuso da elettroni liberi e nuclei atomici.",
-        "Ad ogni interazione il fotone viene riemesso in una direzione completamente casuale nello spazio tridimensionale, distribuita uniformemente sull'angolo solido intero di 4π steradianti. La simulazione riproduce esattamente questa isotropia sferica estraendo uniformemente cos(θ) ∈ [-1, 1] e l'azimut φ ∈ [0, 2π)."
-      ]
-    },
-    {
-      heading: "3. Dal cammino casuale al trasporto convettivo",
-      body: [
-        "In un moto browniano tridimensionale di N passi di lunghezza media ℓ, la distanza netta percorsa dal centro cresce solo come d ≈ ℓ · √N. Per coprire il raggio della zona radiativa sono necessari decine di miliardi di urti, corrispondenti a un tempo medio di diffusione dell'ordine di 10⁵ anni (circa 170.000 anni nei modelli solari moderni).",
-        "Oltre la tachocline (0,713 R☉), l'opacità del plasma aumenta al punto da rendere inefficiente il trasporto radiativo: il gas diventa convettivamente instabile e l'energia risale verso la fotosfera tramite celle convettive macroscopiche, con un avanzamento radiale molto più rapido."
-      ]
-    },
-    {
-      heading: "4. Guida ai controlli interattivi",
-      list: [
-        "Mouse / Touch: trascina per ruotare la sfera solare in 3D, usa la rotella per lo zoom e il tasto destro per spostare l'inquadratura.",
-        "Ruota / Sezione: attiva o ferma la rotazione automatica e taglia il Sole sul piano meridiano per osservare l'interno del nucleo.",
-        "Durata visibilità tratto: regola la persistenza delle scie indipendentemente dalla lunghezza del singolo passo (a fondo scala, ∞, le tracce restano permanentemente in scena).",
-        "Lunghezza tratto 3D: simula l'effetto del cammino libero medio; riducendolo aumenta drasticamente il numero di urti necessari per emergere dalla zona radiativa.",
-        "Velocità zona convettiva: controlla il fattore di accelerazione radiale una volta superato il confine interno a 0,713 R☉."
-      ]
-    }
-  ]
-};
-if (!window.SCHEDA) window.SCHEDA = window.SCHEDA_IT;
+SCHEDA = String.raw`
+%% ↑ Prima riga: non modificare.  Sotto c'è il testo della scheda in Markdown:
+%%   ## titolo   **grassetto**   *corsivo*   - elenco   formule tra $...$
+%%   Non usare l'accento grave.
+%%   Testo della scheda dell'animazione 3D: fotoni_sole_3d.html
+
+# Modello 3D del moto dei fotoni nel Nucleo e in Zona Radiativa
+
+## Che cosa mostra l'animazione
+
+L'animazione simula in tre dimensioni il viaggio di un fotone dal nucleo alla superficie del Sole. I fotoni nascono all'interno del nucleo termonucleare ($0 - 0{,}25\,R_\odot$) e procedono per *cammino casuale* (*random walk*) tridimensionale: a ogni urto cambiano direzione in modo isotropo sull'intero angolo solido di $4\pi$ steradianti e percorrono un tratto brevissimo. Nella zona radiativa ($0{,}25 - 0{,}713\,R_\odot$, delimitata dalla *tachocline*) il moto è quindi una lenta diffusione sferica a zig-zag. Oltre il confine con la zona convettiva ($0{,}713 - 1{,}00\,R_\odot$) la direzione diventa prevalentemente radiale con una lieve deriva angolare, come una bolla di plasma in risalita; una volta superata la fotosfera il fotone prosegue in linea retta fino a una distanza finale e viene tolto dal conteggio dei fotoni attivi. Ogni fotone ha un colore casuale per distinguere i singoli percorsi.
+
+Poiché i veri tempi di diffusione sono dell'ordine di oltre centomila anni (circa $170\,000$ anni nei modelli solari moderni) e il cammino libero medio reale è dell'ordine del millimetro o del centimetro, la simulazione *non è in scala*: gli urti sono enormemente compressi e il tempo simulato è un indicatore statistico. L'obiettivo è mostrare perché l'energia impiegata per attraversare la zona radiativa richieda tempi così lunghi nonostante i fotoni viaggino alla velocità della luce tra un urto e l'altro.
+
+## Comandi e parametri personalizzabili
+
+- **Mouse / Touch**: trascina per ruotare la sfera solare in 3D, usa la rotella per lo zoom e il tasto destro per spostare l'inquadratura.
+
+- **Avvia / Pausa**: avvia o sospende la simulazione.
+
+- **Azzera**: cancella le tracce e i contatori e riporta la scena allo stato iniziale.
+
+- **Ruota**: attiva o ferma la rotazione automatica del modello 3D.
+
+- **Sezione**: taglia il Sole lungo un piano meridiano per osservare direttamente l'interno del nucleo e la diffusione tridimensionale.
+
+- **Frequenza generazione**: numero di nuovi fotoni emessi dal nucleo al secondo reale (da 0,2 a 15 al secondo; valore iniziale 2,5).
+
+- **Velocità simulazione**: numero di passi calcolati per ogni fotone a ogni fotogramma (da $\times 1$ a $\times 60$; valore iniziale $\times 8$).
+
+- **Durata visibilità tratto**: tempo di permanenza delle scie in scena (da 2 a 120 s; a fondo scala, $\infty$, le tracce restano permanentemente visibili), indipendente dalla lunghezza del singolo passo.
+
+- **Durata tratto (anni simulati)**: intervallo minimo–massimo (1–5000, iniziale 200–1500) da cui viene estratto casualmente il tempo associato a ogni singolo urto. Influenza *solo* il tempo simulato medio nelle statistiche.
+
+- **Lunghezza tratto 3D**: intervallo minimo–massimo (0,2–12, iniziale 1,0–2,8) della lunghezza di ciascun passo nello spazio 3D. Passi più corti aumentano drasticamente il numero di urti necessari per emergere dalla zona radiativa.
+
+- **Velocità zona convettiva**: moltiplicatore (da $\times 2$ a $\times 50$, iniziale $\times 10$) applicato al passo oltre la tachocline ($0{,}713\,R_\odot$).
+
+- **Fotoni massimi contemporanei**: limite massimo al numero di fotoni attivi contemporaneamente (da 50 a 2000; valore iniziale 500).
+
+## Contatori
+
+Il pannello mostra in tempo reale il numero di fotoni attivi, i fotoni usciti dalla fotosfera, il tempo simulato medio di fuga e il numero complessivo di segmenti attualmente visibili in 3D.
+
+## Suggerimenti di utilizzo
+
+Attiva il pulsante **Sezione** e riduci la *Lunghezza tratto 3D* con una bassa *Frequenza generazione* per osservare la densità degli urti all'interno del nucleo. Aumentando invece la *Velocità zona convettiva* si apprezza il netto cambio di regime tra diffusione radiativa interna e risalita convettiva esterna.
+
+`;  // ← Ultima riga: non modificare.
