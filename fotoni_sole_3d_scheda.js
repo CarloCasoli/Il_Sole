@@ -6,6 +6,24 @@
 window.SCHEDA_IT = {
   title: "Cammino casuale 3D del fotone nel Sole",
   subtitle: "Diffusione radiativa isotropa su 4π steradianti e risalita convettiva dal nucleo alla fotosfera",
+  lead: "Simulazione tridimensionale del cammino casuale dei fotoni generati nel nucleo solare fino alla loro emersione dalla fotosfera.",
+  punti: [
+    "Geometria radiale in scala con il Modello Solare Standard (R☉ = 1): nucleo termonucleare (0 – 0,25 R☉), zona radiativa (0,25 – 0,713 R☉) e zona convettiva esterna (0,713 – 1,00 R☉).",
+    "Diffusione isotropa nello spazio 3D: ad ogni urto il fotone viene riemesso con direzione uniforme sull'intero angolo solido di 4π steradianti.",
+    "Transizione alla tachocline (0,713 R☉): oltre questo confine il trasporto dell'energia passa dalla diffusione radiativa al moto convettivo radiale."
+  ],
+  fisica: [
+    "Nel plasma densissimo del nucleo e della zona radiativa, un fotone gamma percorre un cammino libero medio microscopico prima di essere assorbito o diffuso da elettroni liberi e nuclei atomici.",
+    "L'isotropia sferica in 3D si ottiene estraendo uniformemente cos(θ) ∈ [-1, 1] e l'azimut φ ∈ [0, 2π). Dopo N passi di lunghezza media ℓ, lo spostamento netto dal centro cresce solo come d ≈ ℓ · √N.",
+    "Per attraversare l'intera zona radiativa occorrono decine di miliardi di urti, corrispondenti a un tempo medio di diffusione dell'ordine di 10⁵ anni (circa 170.000 anni nei modelli solari moderni)."
+  ],
+  uso: [
+    "Trascina con il mouse (o con un dito) per ruotare la sfera solare in 3D, usa la rotella per lo zoom e il tasto destro per spostare l'inquadratura.",
+    "Usa «Ruota» per attivare o fermare la rotazione automatica e «Sezione» per tagliare il Sole sul piano meridiano e osservare l'interno del nucleo.",
+    "«Durata visibilità tratto» regola la persistenza delle scie indipendentemente dal passo (a fondo scala, ∞, le tracce restano permanentemente visibili).",
+    "«Lunghezza tratto 3D» varia il cammino libero medio simulato; «Velocità zona convettiva» regola la rapidità di risalita oltre 0,713 R☉."
+  ],
+  nota: "I parametri di passo e durata del singolo urto sono scalati a scopo didattico per rendere osservabile in pochi secondi un processo che nella realtà richiede oltre centomila anni.",
   sections: [
     {
       heading: "1. Cosa mostra la simulazione",

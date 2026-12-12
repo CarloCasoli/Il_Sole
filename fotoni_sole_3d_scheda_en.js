@@ -6,6 +6,24 @@
 window.SCHEDA_EN = {
   title: "3D Random Walk of the Photon in the Sun",
   subtitle: "Isotropic radiative diffusion over 4π steradians and convective ascent from core to photosphere",
+  lead: "Three-dimensional simulation of the random walk of photons generated in the solar core until they emerge from the photosphere.",
+  punti: [
+    "Radial geometry scaled to the Standard Solar Model (R☉ = 1): thermonuclear core (0 – 0.25 R☉), radiative zone (0.25 – 0.713 R☉), and outer convective zone (0.713 – 1.00 R☉).",
+    "Isotropic 3D scattering: at each collision the photon is re-emitted in a direction uniformly distributed over the full 4π steradian solid angle.",
+    "Transition at the tachocline (0.713 R☉): beyond this boundary energy transport switches from radiative diffusion to radial convective motion."
+  ],
+  fisica: [
+    "Inside the extremely dense plasma of the core and radiative zone, a gamma-ray photon travels only a microscopic mean free path before being absorbed or scattered by free electrons and atomic nuclei.",
+    "Exact spherical isotropy in 3D is achieved by sampling cos(θ) ∈ [-1, 1] and azimuth φ ∈ [0, 2π) uniformly. After N steps of mean length ℓ, the net radial displacement grows only as d ≈ ℓ · √N.",
+    "Crossing the entire radiative zone requires tens of billions of scatterings, corresponding to a mean diffusion timescale on the order of 10⁵ years (roughly 170,000 years in modern solar models)."
+  ],
+  uso: [
+    "Drag with the mouse (or one finger) to orbit the Sun in 3D, scroll to zoom, and right-drag to pan.",
+    "Use «Auto-rotate» to toggle continuous rotation and «Cutaway» to slice the solar sphere along a meridional plane and inspect the core interior.",
+    "«Trail persistence» sets how long trails remain visible independently of step length (at maximum, ∞, trails stay permanently on screen).",
+    "«Mean free path (3D units)» scales the step size; «Convection zone speed» controls the radial ascent rate beyond 0.713 R☉."
+  ],
+  nota: "Step length and collision duration parameters are scaled for educational clarity so that a process taking over a hundred thousand years in reality can be observed within seconds.",
   sections: [
     {
       heading: "1. What the simulation shows",
