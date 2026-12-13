@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Carlo Casoli — "Il Sole: Osservazione e Fisica"
+  Licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it
+  Vietati l'uso commerciale e la distribuzione di versioni modificate senza autorizzazione scritta dell'autore.
+-->
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="Debye shielding and ambipolar coupling in 3D">Schermatura di Debye e trascinamento elettrostatico 3D</title>
+<style>
+:root{
+  --bg:#05070d; --panel:#0d1220; --panel2:#141b30; --text:#e8ecf5; --muted:#8b93ab;
+  --accent:#ffb347; --accent2:#ff6b35; --line:#232c47;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;overflow:hidden;}
+#app{display:flex;height:100vh;width:100vw;}
+#stage{position:relative;flex:1;min-width:0;background:radial-gradient(ellipse at center,#0a0e1c 0%,#05070d 75%);}
+canvas{display:block;width:100%;height:100%;outline:none;}
+#legend{position:absolute;bottom:14px;left:14px;background:rgba(13,18,32,0.82);
+  border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:11.5px;
+  display:flex;flex-wrap:wrap;gap:12px;pointer-events:none;backdrop-filter:blur(4px);}
+.leg-item{display:flex;align-items:center;gap:6px;color:var(--text);}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+#panel{width:295px;flex:none;background:var(--panel);border-left:1px solid var(--line);
+  padding:20px 18px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;}
+#panel h1{font-size:15px;font-weight:600;margin:0 0 2px;letter-spacing:.2px;}
+#panel p.sub{margin:0;color:var(--muted);font-size:12px;line-height:1.5;}
+.ctrl{display:flex;flex-direction:column;gap:6px;}
+.ctrl label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;}
+.ctrl label b{color:var(--text);font-weight:500;}
+input[type=range]{width:100%;accent-color:var(--accent);}
+.btn-row{display:flex;gap:8px;}
+.btn-row button{flex:1;}
+#toggleBtn{background:var(--accent2);color:#1a0d05;border:none;border-radius:8px;
+  padding:11px;font-size:13.5px;font-weight:600;cursor:pointer;letter-spacing:.2px;}
+#toggleBtn:active{transform:translateY(1px);}
+#pulseBtn{background:rgba(255,179,71,0.16);color:var(--accent);border:1px solid var(--accent);
+  border-radius:8px;padding:10px;font-size:12.5px;font-weight:600;cursor:pointer;}
+#pulseBtn:hover{background:rgba(255,179,71,0.28);}
+#pulseBtn.active{background:var(--accent);color:#1a0d05;}
+#resetBtn{background:transparent;color:var(--muted);border:1px solid var(--line);
+  border-radius:8px;padding:9px;font-size:12px;cursor:pointer;}
+#resetBtn:hover{color:var(--text);border-color:var(--muted);}
+.stats{background:var(--panel2);border-radius:8px;padding:12px 14px;display:flex;
+  flex-direction:column;gap:6px;font-size:12px;}
+.stats div{display:flex;justify-content:space-between;color:var(--muted);}
+.stats div b{color:var(--accent);font-weight:600;}
+hr{border:none;border-top:1px solid var(--line);margin:2px 0;}
+.tools{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+.tools .cc-badge{margin-left:0}
+#modalScheda{display:none;position:fixed;inset:0;background:rgba(5,7,13,0.82);z-index:9999;
+  align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px);}
+#modalScheda.open{display:flex;}
+#modalBox{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:680px;
+  width:100%;max-height:85vh;overflow-y:auto;padding:24px 28px;color:var(--text);line-height:1.6;font-size:14px;}
+#modalBox h2{color:var(--accent);font-size:17px;margin-top:18px;}
+#modalBox h1{font-size:20px;margin-top:0;}
+#closeModal{float:right;background:transparent;border:1px solid var(--line);color:var(--text);
+  border-radius:6px;padding:4px 10px;cursor:pointer;}
+@media (max-width:700px) and (orientation:portrait){
+  #app{flex-direction:column;height:100vh;height:100dvh;}
+  #stage{flex:none;height:min(100vw,50vh);}
+  #panel{width:auto;flex:1;min-height:0;border-left:none;border-top:1px solid var(--line);padding:14px 16px;gap:12px;}
+}
+@media (max-height:500px) and (orientation:landscape){
+  #app{height:100vh;height:100dvh;}
+  #panel{width:260px;padding:12px 14px;gap:10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="legend">
+      <div class="leg-item"><span class="dot" style="background:#e0f7ff;box-shadow:0 0 8px #38bdf8;"></span><span data-en="Target electron">Elettrone tracciante</span></div>
+      <div class="leg-item"><span class="dot" style="background:#60a5fa;"></span><span data-en="Plasma electrons (N)">Elettroni plasma (N)</span></div>
+      <div class="leg-item"><span class="dot" style="background:#ff5533;"></span><span data-en="Protons (N)">Protoni (N)</span></div>
+      <div class="leg-item"><span class="dot" style="border:1.5px dashed #ffb347;background:transparent;"></span><span data-en="Debye sphere (λD)">Sfera di Debye (λD)</span></div>
+    </div>
+  </div>
+  <div id="panel">
+    <div>
+      <h1><span data-en="⚛ Debye Sphere &amp; Plasma Coupling">⚛ Sfera di Debye e Plasma 3D</span><span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span></h1>
+      <div class="tools">
+        <a class="cc-badge cc-doc" href="#scheda" id="openScheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a>
+        <span data-lang-switch></span>
+      </div>
+      <p class="sub" data-en="Electrostatic screening within the Debye length and collective proton drag under an external field.">Schermatura nella lunghezza di Debye e trascinamento elettrostatico dei protoni sotto forza esterna.</p>
+    </div>
+    <div class="btn-row">
+      <button id="toggleBtn" data-en="⏸ Pause">⏸ Pausa</button>
+      <button id="resetBtn" data-en="↺ Clear">↺ Azzera</button>
+    </div>
+    <button id="pulseBtn" data-en="⚡ Apply External Accelerating Force">⚡ Applica Forza Acceleratrice Esterna</button>
+    <hr>
+    <div class="ctrl">
+      <label><span data-en="External Force (E-field)">Forza esterna (Campo E)</span> <b id="forceVal"></b></label>
+      <input id="extForce" type="range" min="0" max="100" step="1" value="65">
+      <label style="justify-content:flex-start;gap:6px;color:var(--muted);font-size:11px;" data-en="accelerates electrons; protons follow via E-coupling">accelera gli elettroni; i protoni seguono per attrazione</label>
+    </div>
+    <div class="ctrl">
+      <label><span data-en="Debye Length (λD)">Lunghezza di Debye (λD)</span> <b id="debyeVal"></b></label>
+      <input id="debyeLen" type="range" min="1.4" max="3.4" step="0.1" value="2.3">
+      <label style="justify-content:flex-start;gap:6px;color:var(--muted);font-size:11px;" data-en="local electrostatic screening radius">raggio locale di schermatura elettrostatica</label>
+    </div>
+    <div class="ctrl">
+      <label><span data-en="Plasma Particles (N pairs)">Particelle plasma (coppie N)</span> <b id="countVal"></b></label>
+      <input id="partCount" type="range" min="10" max="36" step="2" value="20">
+    </div>
+    <div class="ctrl">
+      <label><span data-en="Thermal Agitation (T)">Agitazione termica (T)</span> <b id="tempVal"></b></label>
+      <input id="temp" type="range" min="0.2" max="2.2" step="0.1" value="0.8">
+    </div>
+    <div class="ctrl">
+      <label><span data-en="Proton / Electron Inertia">Inerzia Protoni / Elettroni</span> <b id="massVal"></b></label>
+      <input id="massRatio" type="range" min="10" max="60" step="2" value="28">
+      <label style="justify-content:flex-start;gap:6px;color:var(--muted);font-size:11px;" data-en="simulated mass ratio (real = 1836)">rapporto di massa simulato (reale = 1836)</label>
+    </div>
+    <hr>
+    <div class="stats">
+      <div><span data-en="Particles inside λD">Particelle dentro λD</span><b id="sInside">0 e⁻ / 0 p⁺</b></div>
+      <div><span data-en="Net charge in λD">Carica netta nella sfera</span><b id="sCharge">0 q</b></div>
+      <div><span data-en="e⁻ / p⁺ separation (ΔX)">Separazione e⁻ / p⁺ (ΔX)</span><b id="sDrift">0.00</b></div>
+      <div><span data-en="Regime">Regime</span><b id="sRegime">Equilibrio di Debye</b></div>
+    </div>
+  </div>
+</div>
+
+<div id="modalScheda">
+  <div id="modalBox">
+    <button id="closeModal">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="lingua.js"></script>
+<script>
+const T = window.T || (it => it);
+
+document.getElementById('openScheda').addEventListener('click', (e) => {
+  if (document.querySelector('.scheda-overlay')) return;
+  const raw = (window.LANG === 'en' ? window.SCHEDA_EN : window.SCHEDA) || '';
+  if (!raw) return;
+  e.preventDefault();
+  const html = raw
+    .replace(/^%%.*$/gm, '')
+    .replace(/^# (.*)$/gm, '<h1>$1</h1>')
+    .replace(/^## (.*)$/gm, '<h2>$1</h2>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^- (.*)$/gm, '<li>$1</li>')
+    .replace(/\n\n/g, '<br><br>');
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalScheda').classList.add('open');
+});
+document.getElementById('closeModal').addEventListener('click', () => {
+  document.getElementById('modalScheda').classList.remove('open');
+});
+
+/* Scena Three.js in spazio aperto con asse tratteggiato di riferimento */
+const stage = document.getElementById('stage');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(44, stage.clientWidth / stage.clientHeight, 0.1, 400);
+camera.position.set(0, 3.6, 15.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 5;
+controls.maxDistance = 40;
+
+scene.add(new THREE.AmbientLight(0x8899bb, 0.95));
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+dirLight.position.set(8, 12, 10);
+scene.add(dirLight);
+
+/* Asse orizzontale tratteggiato di riferimento + tacche metriche fisse nello spazio */
+const axisGroup = new THREE.Group();
+const axisPts = [new THREE.Vector3(-120, 0, 0), new THREE.Vector3(240, 0, 0)];
+const axisGeo = new THREE.BufferGeometry().setFromPoints(axisPts);
+const axisMat = new THREE.LineDashedMaterial({
+  color: 0x64748b, dashSize: 0.45, gapSize: 0.3, transparent: true, opacity: 0.65
+});
+const axisLine = new THREE.Line(axisGeo, axisMat);
+axisLine.computeLineDistances();
+axisGroup.add(axisLine);
+
+const tickMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.55 });
+for (let x = -100; x <= 220; x += 2) {
+  const h = (x % 10 === 0) ? 0.45 : 0.22;
+  const g1 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, -h, 0), new THREE.Vector3(x, h, 0)]);
+  const g2 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 0, -h), new THREE.Vector3(x, 0, h)]);
+  axisGroup.add(new THREE.Line(g1, tickMat));
+  axisGroup.add(new THREE.Line(g2, tickMat));
+}
+scene.add(axisGroup);
+
+/* Sfera di Debye locale centrata sull'elettrone tracciante */
+const debyeGeo = new THREE.SphereGeometry(1, 32, 24);
+const debyeMat = new THREE.MeshPhongMaterial({
+  color: 0xffb347, transparent: true, opacity: 0.09,
+  depthWrite: false, side: THREE.DoubleSide
+});
+const debyeMesh = new THREE.Mesh(debyeGeo, debyeMat);
+const debyeWire = new THREE.LineSegments(
+  new THREE.WireframeGeometry(new THREE.SphereGeometry(1, 18, 12)),
+  new THREE.LineBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.26 })
+);
+debyeMesh.add(debyeWire);
+scene.add(debyeMesh);
+
+/* Freccia forza esterna sull'elettrone tracciante */
+const forceArrow = new THREE.ArrowHelper(
+  new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 2.2, 0xffb347, 0.5, 0.28
+);
+forceArrow.visible = false;
+scene.add(forceArrow);
+
+/* Vettori di richiamo elettrostatico tra elettrone tracciante e protoni dentro lambdaD */
+const maxLines = 60;
+const linePositions = new Float32Array(maxLines * 2 * 3);
+const lineGeo = new THREE.BufferGeometry();
+lineGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+const lineMat = new THREE.LineBasicMaterial({ color: 0xff8c42, transparent: true, opacity: 0.65 });
+const couplingLines = new THREE.LineSegments(lineGeo, lineMat);
+scene.add(couplingLines);
+
+/* Geometrie e materiali particelle */
+const electronGeo = new THREE.SphereGeometry(0.15, 16, 16);
+const targetGeo = new THREE.SphereGeometry(0.22, 20, 20);
+const protonGeo = new THREE.SphereGeometry(0.25, 18, 18);
+
+const targetMat = new THREE.MeshStandardMaterial({
+  color: 0xe0f7ff, emissive: 0x38bdf8, emissiveIntensity: 1.1, roughness: 0.15
+});
+const electronMat = new THREE.MeshStandardMaterial({
+  color: 0x60a5fa, emissive: 0x1d4ed8, emissiveIntensity: 0.45, roughness: 0.3
+});
+const protonBaseMat = new THREE.MeshStandardMaterial({
+  color: 0xd9483b, emissive: 0x7f1d1d, emissiveIntensity: 0.3, roughness: 0.4
+});
+const protonActiveMat = new THREE.MeshStandardMaterial({
+  color: 0xff6b35, emissive: 0xea580c, emissiveIntensity: 0.85, roughness: 0.25
+});
+
+let particles = [];
+let targetElectron = null;
+let targetHalo = null;
+let running = true;
+let externalForceActive = false;
+let camFocusX = 0;
+
+function buildTargetVisual() {
+  const group = new THREE.Group();
+  const core = new THREE.Mesh(targetGeo, targetMat);
+  group.add(core);
+
+  const ringGeo = new THREE.RingGeometry(0.32, 0.37, 32);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.85
+  });
+  const r1 = new THREE.Mesh(ringGeo, ringMat);
+  const r2 = new THREE.Mesh(ringGeo, ringMat);
+  r2.rotation.x = Math.PI / 2;
+  group.add(r1, r2);
+  targetHalo = { r1, r2 };
+  return group;
+}
+
+function initPlasma() {
+  particles.forEach(p => scene.remove(p.mesh));
+  particles = [];
+  camFocusX = 0;
+  camera.position.set(0, 3.6, 15.5);
+  controls.target.set(0, 0, 0);
+
+  const N = +document.getElementById('partCount').value;
+
+  // Elettrone tracciante ionizzato al centro
+  const tMesh = buildTargetVisual();
+  scene.add(tMesh);
+  targetElectron = {
+    q: -1, isTarget: true,
+    home: new THREE.Vector3(0, 0, 0),
+    pos: new THREE.Vector3(0, 0, 0),
+    vel: new THREE.Vector3(0, 0, 0),
+    mesh: tMesh
+  };
+  particles.push(targetElectron);
+
+  const spreadX = 5.4, spreadYZ = 3.6;
+  for (let i = 0; i < N; i++) {
+    // Protone (+1)
+    const pHome = new THREE.Vector3(
+      (Math.random() - 0.5) * 2 * spreadX,
+      (Math.random() - 0.5) * 2 * spreadYZ,
+      (Math.random() - 0.5) * 2 * spreadYZ
+    );
+    const pMesh = new THREE.Mesh(protonGeo, protonBaseMat);
+    pMesh.position.copy(pHome);
+    scene.add(pMesh);
+    particles.push({
+      q: +1, isTarget: false,
+      home: pHome.clone(),
+      pos: pHome.clone(),
+      vel: new THREE.Vector3((Math.random()-0.5)*0.3, (Math.random()-0.5)*0.3, (Math.random()-0.5)*0.3),
+      mesh: pMesh
+    });
+
+    // Elettrone (-1)
+    if (i < N - 1) {
+      const eHome = new THREE.Vector3(
+        (Math.random() - 0.5) * 2 * spreadX,
+        (Math.random() - 0.5) * 2 * spreadYZ,
+        (Math.random() - 0.5) * 2 * spreadYZ
+      );
+      const eMesh = new THREE.Mesh(electronGeo, electronMat);
+      eMesh.position.copy(eHome);
+      scene.add(eMesh);
+      particles.push({
+        q: -1, isTarget: false,
+        home: eHome.clone(),
+        pos: eHome.clone(),
+        vel: new THREE.Vector3((Math.random()-0.5)*0.9, (Math.random()-0.5)*0.9, (Math.random()-0.5)*0.9),
+        mesh: eMesh
+      });
+    }
+  }
+}
+
+const tmpVec = new THREE.Vector3();
+function stepPhysics(dt) {
+  const lambdaD = +document.getElementById('debyeLen').value;
+  const temp = +document.getElementById('temp').value;
+  const massP = +document.getElementById('massRatio').value;
+  const fExtMag = externalForceActive ? (+document.getElementById('extForce').value / 100) * 6.5 : 0;
+
+  // Calcolo baricentro degli elettroni e dei protoni
+  let sumEx = 0, sumPx = 0, countE = 0, countP = 0;
+  for (const p of particles) {
+    if (p.q < 0) { sumEx += p.pos.x; countE++; }
+    else { sumPx += p.pos.x; countP++; }
+  }
+  const meanEx = sumEx / Math.max(1, countE);
+  const meanPx = sumPx / Math.max(1, countP);
+  const sepX = meanEx - meanPx; // Polarizzazione longitudinale e- rispetto a p+
+
+  // Campo ambipolare di richiamo collettivo proporzionale alla separazione tra nubi
+  const kAmbipolar = 3.6;
+  const ambipolarPull = sepX * kAmbipolar;
+
+  let eInDebye = 0, pInDebye = 0;
+  let lineIdx = 0;
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    const mass = p.q > 0 ? massP : 1.0;
+    const fx = new THREE.Vector3();
+
+    if (p.q < 0) {
+      // ELETTRONI:
+      // 1. Spinta uniforme dalla forza esterna lungo +X (uguale per tutti, incluso il tracciante)
+      if (fExtMag > 0) fx.x += fExtMag;
+
+      // 2. Richiamo elastico dal baricentro dei protoni (impedisce fuga infinita e riporta in equilibrio)
+      const relPos = new THREE.Vector3(
+        p.pos.x - (meanPx + p.home.x),
+        p.pos.y - p.home.y,
+        p.pos.z - p.home.z
+      );
+      fx.addScaledVector(relPos, -2.4);
+
+      // 3. Agitazione termica
+      const therm = Math.sqrt(temp) * 3.8;
+      fx.x += (Math.random() - 0.5) * therm;
+      fx.y += (Math.random() - 0.5) * therm;
+      fx.z += (Math.random() - 0.5) * therm;
+
+      p.vel.addScaledVector(fx, dt);
+      p.vel.multiplyScalar(0.90);
+      p.pos.addScaledVector(p.vel, dt);
+    } else {
+      // PROTONI:
+      // 1. Trascinamento ambipolare verso gli elettroni quando sepX > 0
+      if (ambipolarPull > 0.02) {
+        fx.x += ambipolarPull * 1.35;
+      }
+
+      // 2. Interazione locale nella sfera di Debye (lambdaD) dell'elettrone tracciante:
+      //    i protoni vicini dentro lambdaD sentono l'attrazione schermata e vengono deviati/richiamati
+      tmpVec.subVectors(targetElectron.pos, p.pos);
+      const dist = tmpVec.length();
+      if (dist <= lambdaD && dist > 0.001) {
+        pInDebye++;
+        p.mesh.material = protonActiveMat;
+        // Attrazione schermata Yukawa-Debye con soft-core per evitare cattura
+        const screen = Math.exp(-dist / lambdaD);
+        const pull = (4.8 * screen) / Math.max(0.75, dist);
+        fx.addScaledVector(tmpVec, pull / dist);
+
+        if (lineIdx < maxLines) {
+          linePositions[lineIdx * 6 + 0] = targetElectron.pos.x;
+          linePositions[lineIdx * 6 + 1] = targetElectron.pos.y;
+          linePositions[lineIdx * 6 + 2] = targetElectron.pos.z;
+          linePositions[lineIdx * 6 + 3] = p.pos.x;
+          linePositions[lineIdx * 6 + 4] = p.pos.y;
+          linePositions[lineIdx * 6 + 5] = p.pos.z;
+          lineIdx++;
+        }
+      } else {
+        p.mesh.material = protonBaseMat;
+      }
+
+      // 3. Mantenimento struttura relativa attorno al baricentro protonico + agitazione termica
+      const relP = new THREE.Vector3(
+        p.pos.x - (meanPx + p.home.x),
+        p.pos.y - p.home.y,
+        p.pos.z - p.home.z
+      );
+      fx.addScaledVector(relP, -1.6);
+
+      const thermP = Math.sqrt(temp / mass) * 2.2;
+      fx.x += (Math.random() - 0.5) * thermP;
+      fx.y += (Math.random() - 0.5) * thermP;
+      fx.z += (Math.random() - 0.5) * thermP;
+
+      p.vel.addScaledVector(fx, dt / (mass * 0.14));
+      p.vel.multiplyScalar(0.92);
+      p.pos.addScaledVector(p.vel, dt);
+    }
+
+    if (!p.isTarget && p.q < 0) {
+      if (p.pos.distanceTo(targetElectron.pos) <= lambdaD) eInDebye++;
+    }
+
+    p.mesh.position.copy(p.pos);
+  }
+
+  for (let k = lineIdx * 6; k < linePositions.length; k++) linePositions[k] = 0;
+  lineGeo.attributes.position.needsUpdate = true;
+
+  // Aggiorna sfera di Debye e anelli dell'elettrone tracciante
+  debyeMesh.position.copy(targetElectron.pos);
+  debyeMesh.scale.set(lambdaD, lambdaD, lambdaD);
+  if (targetHalo) {
+    targetHalo.r1.rotation.z += 0.03;
+    targetHalo.r2.rotation.y += 0.025;
+  }
+
+  // Freccia della forza esterna sull'elettrone tracciante
+  if (externalForceActive && fExtMag > 0.05) {
+    forceArrow.visible = true;
+    forceArrow.position.copy(targetElectron.pos);
+    forceArrow.setLength(1.1 + (fExtMag / 6.5) * 1.9, 0.45, 0.25);
+  } else {
+    forceArrow.visible = false;
+  }
+
+  // Camera disaccoppiata dall'elettrone: accompagna dolcemente il baricentro globale del plasma
+  const globalCenterX = 0.5 * (meanEx + meanPx);
+  const deltaCam = (globalCenterX - camFocusX) * Math.min(1, dt * 1.8);
+  camFocusX += deltaCam;
+  camera.position.x += deltaCam;
+  controls.target.x += deltaCam;
+
+  // Statistiche pannello
+  document.getElementById('sInside').textContent = `${eInDebye} e⁻ / ${pInDebye} p⁺`;
+  const netQ = pInDebye - (eInDebye + 1);
+  document.getElementById('sCharge').textContent = (netQ >= 0 ? '+' : '') + netQ.toFixed(0) + ' q';
+  document.getElementById('sDrift').textContent = sepX.toFixed(2) + ' u';
+  document.getElementById('sRegime').textContent = externalForceActive
+    ? (sepX > 0.35 ? T('Trascinamento Ambipolare', 'Ambipolar Drag') : T('Polarizzazione iniziale', 'Initial Polarization'))
+    : T('Equilibrio di Debye', 'Debye Equilibrium');
+}
+
+function syncLabels() {
+  document.getElementById('forceVal').textContent = document.getElementById('extForce').value + '%';
+  document.getElementById('debyeVal').textContent = (+document.getElementById('debyeLen').value).toFixed(1) + ' u';
+  document.getElementById('countVal').textContent = document.getElementById('partCount').value;
+  document.getElementById('tempVal').textContent = (+document.getElementById('temp').value).toFixed(1) + ' kT';
+  document.getElementById('massVal').textContent = document.getElementById('massRatio').value + '×';
+}
+['extForce', 'debyeLen', 'temp', 'massRatio'].forEach(id =>
+  document.getElementById(id).addEventListener('input', syncLabels)
+);
+document.getElementById('partCount').addEventListener('input', () => { syncLabels(); initPlasma(); });
+
+document.getElementById('toggleBtn').addEventListener('click', () => {
+  running = !running;
+  document.getElementById('toggleBtn').textContent = running ? T('⏸ Pausa', '⏸ Pause') : T('▶ Avvia', '▶ Start');
+});
+
+document.getElementById('pulseBtn').addEventListener('click', (e) => {
+  externalForceActive = !externalForceActive;
+  e.target.classList.toggle('active', externalForceActive);
+  e.target.textContent = externalForceActive
+    ? T('⏹ Disattiva Forza Esterna', '⏹ Stop External Force')
+    : T('⚡ Applica Forza Acceleratrice Esterna', '⚡ Apply External Accelerating Force');
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  externalForceActive = false;
+  const pBtn = document.getElementById('pulseBtn');
+  pBtn.classList.remove('active');
+  pBtn.textContent = T('⚡ Applica Forza Acceleratrice Esterna', '⚡ Apply External Accelerating Force');
+  initPlasma();
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = stage.clientWidth / stage.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+});
+
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.04, (now - lastTime) / 1000);
+  lastTime = now;
+  if (running) stepPhysics(dt);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+syncLabels();
+initPlasma();
+requestAnimationFrame(animate);
+</script>
+<style id="cc-copyright">
+.cc-badge{display:inline-block;vertical-align:middle;margin:0 0 0 .5em;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font:400 11.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;max-width:100%;box-sizing:border-box;opacity:.8;color:inherit;text-shadow:none;pointer-events:auto}
+.cc-n,.cc-badge a{white-space:nowrap}
+.cc-badge a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.cc-badge.cc-doc{text-decoration:none;opacity:1;font-weight:600;margin-left:.4em}
+.cc-badge.lang-sw{opacity:1;margin-left:.4em}.cc-badge.lang-sw a{cursor:pointer}
+.cc-badge.cc-fixed{position:fixed;top:10px;right:10px;margin:0;z-index:2147483000;background:rgba(10,10,18,.62);color:#f2efe6;border-color:rgba(242,239,230,.45);opacity:1;backdrop-filter:blur(4px)}
+@media (max-width:520px){.cc-badge{font-size:11px;padding:2px 7px}}
+</style>
+<script src="debye_plasma_scheda.js"></script>
+<script src="debye_plasma_scheda_en.js"></script>
+<script src="scheda.js"></script>
+</body>
+</html>
