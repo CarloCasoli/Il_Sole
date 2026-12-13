@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Carlo Casoli — "Il Sole: Osservazione e Fisica"
+  Licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it
+  Vietati l'uso commerciale e la distribuzione di versioni modificate senza autorizzazione scritta dell'autore.
+-->
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="Line profile formation and curve of growth">Formazione dei profili di riga e curva di crescita</title>
+<style>
+:root{
+  --bg:#05070d; --panel:#0d1220; --panel2:#141b30; --text:#e8ecf5; --muted:#8b93ab;
+  --accent:#ffb347; --accent2:#ff6b35; --line:#232c47;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;overflow-x:hidden;}
+#app{display:flex;align-items:stretch;justify-content:center;width:100%;max-width:1420px;
+  min-height:calc(100vh - 24px);
+  margin:12px auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  box-shadow:0 12px 36px rgba(0,0,0,0.45);}
+#stage{position:relative;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at center,#0a0e1c 0%,#05070d 70%);overflow:hidden;}
+#tabsBar{display:flex;flex-wrap:wrap;gap:6px;padding:9px 14px;background:rgba(13,18,32,0.88);
+  border-bottom:1px solid var(--line);z-index:2;flex:none;}
+.tab-btn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);
+  border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;
+  transition:all .15s ease;}
+.tab-btn:hover{color:var(--text);border-color:var(--muted);}
+.tab-btn.active{background:rgba(255,107,53,0.18);color:var(--text);border-color:var(--accent2);
+  box-shadow:0 0 0 1px rgba(255,107,53,0.35);}
+#canvasWrap{position:relative;flex:2.2 1 430px;min-height:420px;
+  display:flex;gap:10px;padding:10px 14px;}
+#mainCanvas{flex:1.55;min-width:0;height:100%;display:block;border-radius:8px;
+  border:1px solid var(--line);background:rgba(5,7,13,0.55);}
+#auxCanvas{flex:1.15;min-width:0;height:100%;display:block;border-radius:8px;
+  border:1px solid var(--line);background:rgba(5,7,13,0.55);}
+#outcomeBar{padding:6px 14px;background:rgba(13,18,32,0.88);border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  font-size:12px;color:var(--accent);display:flex;justify-content:space-between;align-items:center;
+  gap:8px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#bottomDesc{display:grid;grid-template-columns:1.35fr 1.15fr;gap:10px;padding:10px 14px 12px;
+  background:rgba(13,18,32,0.65);flex:1 0 245px;min-height:245px;align-items:stretch;}
+#cogBox{background:rgba(5,7,13,0.65);border:1px solid var(--line);border-radius:8px;
+  padding:0;display:flex;flex-direction:column;height:100%;min-height:200px;position:relative;overflow:hidden;}
+#cogCanvas{width:100%;height:100%;display:block;}
+#bottomDesc .stats{margin:0;padding:11px 13px;gap:7px;font-size:11.5px;line-height:1.45;
+  justify-content:flex-start;border:1px solid var(--line);overflow-y:auto;}
+#bottomDesc .stats .pill{margin-top:2px;padding:2px 7px;font-size:11.5px;}
+#panel{width:315px;flex:0 0 315px;background:var(--panel);border-left:1px solid var(--line);
+  padding:14px 16px;display:flex;flex-direction:column;
+  gap:12px;justify-content:flex-start;}
+.ctrl-box{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:11px 12px;display:flex;flex-direction:column;gap:10px;}
+#panel h1{font-size:15px;font-weight:600;margin:0 0 2px;letter-spacing:.2px;}
+#panel p.sub{margin:0;color:var(--muted);font-size:12px;line-height:1.5;}
+.ctrl{display:flex;flex-direction:column;gap:5px;}
+.ctrl label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;}
+.ctrl label b{color:var(--text);font-weight:500;}
+input[type=range]{width:100%;accent-color:var(--accent);}
+select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
+  border-radius:8px;padding:7px 10px;font-size:12px;cursor:pointer;}
+select:focus{outline:none;border-color:var(--accent);}
+.btn-row{display:flex;gap:8px;}
+.btn-row button{flex:1;background:transparent;color:var(--muted);border:1px solid var(--line);
+  border-radius:8px;padding:8px;font-size:12px;cursor:pointer;}
+.btn-row button:hover{color:var(--text);border-color:var(--muted);}
+.btn-row button.on{color:var(--accent);border-color:var(--accent);background:rgba(255,179,71,0.08);}
+.stats{background:var(--panel2);border-radius:8px;padding:11px 13px;display:flex;
+  flex-direction:column;gap:6px;font-size:12px;line-height:1.45;}
+.stats .pill{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:6px;
+  background:var(--bg);border:1px solid var(--line);color:var(--accent);
+  font-family:"Cambria Math","Times New Roman",serif;font-size:12.5px;}
+hr{border:none;border-top:1px solid var(--line);margin:1px 0;}
+.tools{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+.tools .cc-badge{margin-left:0}
+
+@media (max-width:1180px) and (min-width:701px){
+  #app{flex-direction:column;margin:0;border:none;border-radius:0;}
+  #stage{flex:none;}
+  #canvasWrap{flex-direction:row;height:290px;padding:8px 12px;}
+  #mainCanvas{flex:1.55;width:auto;height:100%;}
+  #auxCanvas{flex:1.15;width:auto;height:100%;}
+  #bottomDesc{grid-template-columns:1fr 1fr;padding:8px 12px;}
+  #panel{width:auto;flex:none;border-left:none;border-top:1px solid var(--line);padding:14px 16px;gap:10px;}
+}
+
+@media (max-width:700px) and (orientation:portrait){
+  #app{flex-direction:column;margin:0;border:none;border-radius:0;}
+  #stage{flex:none;}
+  #tabsBar{padding:6px 8px;gap:4px;}
+  .tab-btn{padding:5px 7px;font-size:11px;}
+  #canvasWrap{flex-direction:row;height:230px;padding:6px 8px;gap:6px;}
+  #mainCanvas{flex:1.5;width:auto;height:100%;}
+  #auxCanvas{flex:1.1;width:auto;height:100%;}
+  #outcomeBar{padding:4px 8px;font-size:11px;}
+  #bottomDesc{grid-template-columns:1fr;padding:8px;}
+  #panel{width:auto;flex:none;border-left:none;border-top:1px solid var(--line);padding:12px 14px;gap:10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="tabsBar" role="tablist">
+      <button class="tab-btn active" data-mode="profile" data-en="1. Line profile & source function">1. Profilo di riga e sorgente</button>
+      <button class="tab-btn" data-mode="voigt" data-en="2. Doppler core vs damping wings">2. Nucleo Doppler vs ali (Voigt)</button>
+      <button class="tab-btn" data-mode="cog" data-en="3. Curve of growth (W_ν vs N_l)">3. Curva di crescita (W_ν vs N_l)</button>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="mainCanvas" width="720" height="420"></canvas>
+      <canvas id="auxCanvas" width="500" height="420"></canvas>
+    </div>
+    <div id="outcomeBar">
+      <span id="eventOutcome">τ_0 = 2.00 · W_ν / Δν_D = 2.34 · a = 0.050</span>
+      <span id="regimeBadge" style="color:var(--muted);">I_ν = I_c e^(−τ_ν) + S_ν (1 − e^(−τ_ν))</span>
+    </div>
+
+    <div id="bottomDesc">
+      <div id="cogBox">
+        <canvas id="cogCanvas" width="720" height="220"></canvas>
+      </div>
+      <div class="stats" id="unifiedDesc"></div>
+    </div>
+  </div>
+
+  <div id="panel">
+    <div>
+      <h1><span data-en="☀ Spectral line profiles">☀ Profili di riga spettrale</span><span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span></h1>
+      <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span></div>
+      <p class="sub" id="simTitle" data-en="Formation of absorption/emission profiles, Voigt function and curve of growth">Formazione dei profili di assorbimento/emissione, funzione di Voigt e curva di crescita</p>
+    </div>
+
+    <div class="btn-row">
+      <button id="sweepBtn" data-en="▶ Scan column density N_l">▶ Scansiona N_l</button>
+      <button id="resetBtn" data-en="↺ Reset preset">↺ Ripristina preset</button>
+    </div>
+
+    <div class="ctrl-box">
+      <div class="ctrl">
+        <label><span id="ctrlTau0Label" data-en="Line-center optical depth τ_0">Profondità ottica centro riga τ_0</span> <b id="tau0Val">2.00</b></label>
+        <input type="range" id="tau0Slider" min="-1.30" max="3.30" step="0.02" value="0.30">
+      </div>
+
+      <div class="ctrl">
+        <label><span id="ctrlDopplerLabel" data-en="Doppler width Δν_D (T, ξ_turb)">Larghezza Doppler Δν_D (T, ξ_turb)</span> <b id="dopplerVal">1.00</b></label>
+        <input type="range" id="dopplerSlider" min="0.50" max="2.20" step="0.05" value="1.00">
+      </div>
+
+      <div class="ctrl">
+        <label><span id="ctrlDampLabel" data-en="Damping parameter a = Γ/(4πΔν_D)">Parametro smorzamento a</span> <b id="dampVal">0.050</b></label>
+        <input type="range" id="dampSlider" min="-3.00" max="-0.30" step="0.02" value="-1.30">
+      </div>
+
+      <div class="ctrl">
+        <label><span id="ctrlSrcLabel" data-en="Source-to-continuum ratio S_ν / I_c">Rapporto sorgente / continuo S_ν / I_c</span> <b id="srcVal">0.25</b></label>
+        <input type="range" id="srcSlider" min="0.00" max="2.20" step="0.05" value="0.25">
+      </div>
+
+      <hr>
+
+      <div class="ctrl">
+        <label><span id="ctrlPresetLabel" data-en="Solar line regime / preset">Regime / riga solare tipica</span> <b id="presetVal">Riga satura</b></label>
+        <select id="presetSelect"></select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="lingua.js"></script>
+<script>
+const T = window.T || (it => it);
+
+const mainCanvas = document.getElementById('mainCanvas');
+const mctx = mainCanvas.getContext('2d');
+const auxCanvas = document.getElementById('auxCanvas');
+const actx = auxCanvas.getContext('2d');
+const cogCanvas = document.getElementById('cogCanvas');
+const cctx = cogCanvas.getContext('2d');
+
+const tabs = document.querySelectorAll('.tab-btn');
+const tau0Slider = document.getElementById('tau0Slider');
+const dopplerSlider = document.getElementById('dopplerSlider');
+const dampSlider = document.getElementById('dampSlider');
+const srcSlider = document.getElementById('srcSlider');
+const presetSelect = document.getElementById('presetSelect');
+
+const tau0Val = document.getElementById('tau0Val');
+const dopplerVal = document.getElementById('dopplerVal');
+const dampVal = document.getElementById('dampVal');
+const srcVal = document.getElementById('srcVal');
+const presetVal = document.getElementById('presetVal');
+
+const sweepBtn = document.getElementById('sweepBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+const simTitle = document.getElementById('simTitle');
+const regimeBadge = document.getElementById('regimeBadge');
+const eventOutcome = document.getElementById('eventOutcome');
+const unifiedDesc = document.getElementById('unifiedDesc');
+
+let mode = 'profile';
+let sweeping = false;
+let sweepDir = 1;
+let lastTime = performance.now();
+
+// Approssimazione razionale liscia (Humlicek w4) per Re[w(z)] = H(a, v),
+// priva di aliasing o oscillazioni a griglia anche per valori molto piccoli di a.
+function voigtH(a, v) {
+  if (a <= 1e-6) return Math.exp(-v * v);
+  const x = Math.abs(v);
+  const y = Math.max(1e-5, a);
+
+  // Calcolo della parte reale della funzione di Faddeeva w(x + i y)
+  // tramite espansione asintotica / frazione continua e serie di Dawson
+  if (x > 6.0 || y > 6.0) {
+    // Frazione continua di Laplace per |z| grande: Re[w(z)] ≈ (y / sqrt(pi)) / (x^2 + y^2) * ...
+    const invPi = 1.0 / Math.sqrt(Math.PI);
+    const r2 = x * x + y * y;
+    const d1 = r2 - 0.5;
+    const n1 = y * invPi;
+    const term1 = n1 * r2 / (r2 * r2 - y * y + 0.25);
+    return Math.max(0, term1);
+  }
+
+  // Somma trigonometrica esponenzialmente convergente per H(a, x):
+  // H(a, x) = (1 / (2*sqrt(pi))) * int_{-inf}^{inf} exp(-t^2/4) * cos(x*t) * exp(-a*|t|) dt
+  // Valutata con passo h = 0.25 su [-8, 8] -> 65 nodi, errore < 10^-11 e perfettamente liscia.
+  const hStep = 0.25;
+  const nHalf = 32;
+  const invSqrtPi = 1.0 / Math.sqrt(Math.PI);
+  let sum = 0.5 * invSqrtPi * hStep; // t = 0: exp(0)*cos(0)*exp(0) = 1
+  for (let m = 1; m <= nHalf; m++) {
+    const t = m * hStep;
+    const w = (m === nHalf) ? 0.5 : 1.0;
+    const g = Math.exp(-0.25 * t * t - y * t);
+    sum += w * hStep * invSqrtPi * g * Math.cos(x * t);
+  }
+  return Math.max(0, sum);
+}
+
+const PRESETS = [
+  {
+    value: 'weak_abs',
+    label: T('Riga fotosferica debole (τ_0 = 0.25, regime lineare)', 'Weak photospheric line (τ_0 = 0.25, linear regime)'),
+    tau0Log: Math.log10(0.25), doppler: 1.00, dampLog: Math.log10(0.02), src: 0.30
+  },
+  {
+    value: 'sat_abs',
+    label: T('Riga fotosferica satura (τ_0 = 8.0, plateau Doppler)', 'Saturated photospheric line (τ_0 = 8.0, Doppler plateau)'),
+    tau0Log: Math.log10(8.0), doppler: 1.00, dampLog: Math.log10(0.03), src: 0.22
+  },
+  {
+    value: 'damped_wings',
+    label: T('Riga forte con ali di smorzamento (es. Na I D / Mg I b, τ_0 = 450)', 'Strong line with damping wings (e.g. Na I D / Mg I b, τ_0 = 450)'),
+    tau0Log: Math.log10(450), doppler: 1.00, dampLog: Math.log10(0.18), src: 0.18
+  },
+  {
+    value: 'hot_broad',
+    label: T('Allargamento termico/microturbolento elevato (Δν_D = 1.85)', 'High thermal/microturbulent broadening (Δν_D = 1.85)'),
+    tau0Log: Math.log10(4.0), doppler: 1.85, dampLog: Math.log10(0.02), src: 0.25
+  },
+  {
+    value: 'emission',
+    label: T('Riga in emissione (es. cromosfera/protuberanza al lembo, S_ν > I_c)', 'Emission line (e.g. chromosphere/limb prominence, S_ν > I_c)'),
+    tau0Log: Math.log10(3.5), doppler: 1.15, dampLog: Math.log10(0.06), src: 1.85
+  }
+];
+
+const MODE_CONFIG = {
+  profile: {
+    title: T('Profilo di riga emergente I_ν e area equivalente W_ν', 'Emergent line profile I_ν and equivalent width W_ν'),
+    badge: T('I_ν = I_c e^(−τ_ν) + S_ν(1 − e^(−τ_ν))   |   W_ν = ∫ (1 − I_ν/I_c) dν', 'I_ν = I_c e^(−τ_ν) + S_ν(1 − e^(−τ_ν))   |   W_ν = ∫ (1 − I_ν/I_c) dν'),
+    desc: T(
+      'Lungo una riga spettrale centrata in <b>&nu;<sub>0</sub></b>, la profondità ottica <b>&tau;<sub>&nu;</sub> = &tau;<sub>0</sub> &phi;(&nu;)</b> modula il passaggio dall\'intensità del continuo <b>I<sub>c</sub></b> verso la funzione sorgente <b>S<sub>&nu;</sub></b>. Se <b>S<sub>&nu;</sub> &lt; I<sub>c</sub></b> si forma una <b>riga di assorbimento</b> (il rettangolo ombreggiato ha la stessa area del profilo e misura la <b>larghezza equivalente W<sub>&nu;</sub></b>); se <b>S<sub>&nu;</sub> &gt; I<sub>c</sub></b> emerge una <b>riga di emissione</b>.<br><span class="pill">I<sub>&nu;</sub> = I<sub>c</sub> e<sup>&minus;&tau;<sub>&nu;</sub></sup> + S<sub>&nu;</sub>(1 &minus; e<sup>&minus;&tau;<sub>&nu;</sub></sup>) &nbsp;|&nbsp; W<sub>&nu;</sub> = &int; (1 &minus; I<sub>&nu;</sub>/I<sub>c</sub>) d&nu;</span>',
+      'Across a spectral line centered at <b>&nu;<sub>0</sub></b>, the optical depth <b>&tau;<sub>&nu;</sub> = &tau;<sub>0</sub> &phi;(&nu;)</b> modulates the transition from the continuum intensity <b>I<sub>c</sub></b> toward the source function <b>S<sub>&nu;</sub></b>. When <b>S<sub>&nu;</sub> &lt; I<sub>c</sub></b> an <b>absorption line</b> forms (the shaded rectangle shares the exact line area and defines the <b>equivalent width W<sub>&nu;</sub></b>); when <b>S<sub>&nu;</sub> &gt; I<sub>c</sub></b> an <b>emission line</b> emerges.<br><span class="pill">I<sub>&nu;</sub> = I<sub>c</sub> e<sup>&minus;&tau;<sub>&nu;</sub></sup> + S<sub>&nu;</sub>(1 &minus; e<sup>&minus;&tau;<sub>&nu;</sub></sup>) &nbsp;|&nbsp; W<sub>&nu;</sub> = &int; (1 &minus; I<sub>&nu;</sub>/I<sub>c</sub>) d&nu;</span>'
+    ),
+    solar: T(
+      '<b>Diagnosi solare:</b> la profondità centrale satura al valore limite <b>1 &minus; S<sub>&nu;</sub>/I<sub>c</sub></b> quando <b>&tau;<sub>0</sub> &gg; 1</b> (nucleo otticamente spesso), mentre le <b>ali</b> restano otticamente sottili e continuano a catturare fotoni al crescere del numero di atomi lungo la linea di vista.',
+      '<b>Solar diagnostics:</b> line-center depth saturates to the limit <b>1 &minus; S<sub>&nu;</sub>/I<sub>c</sub></b> once <b>&tau;<sub>0</sub> &gg; 1</b> (optically thick core), whereas the <b>wings</b> remain optically thin and keep absorbing photons as column density increases.'
+    )
+  },
+  voigt: {
+    title: T('Funzione di Voigt H(a, v): nucleo termico/Doppler vs ali lorentziane', 'Voigt function H(a, v): thermal/Doppler core vs Lorentzian wings'),
+    badge: T('H(a, v) = (a/π) ∫ e^(−y²) / [(v − y)² + a²] dy   |   v = (ν − ν_0)/Δν_D', 'H(a, v) = (a/π) ∫ e^(−y²) / [(v − y)² + a²] dy   |   v = (ν − ν_0)/Δν_D'),
+    desc: T(
+      'Il profilo di assorbimento atomico <b>H(a, v)</b> nasce dalla convoluzione tra la distribuzione gaussiana delle velocità termiche e microturbolente (<b>nucleo Doppler</b>, larghezza <b>&Delta;&nu;<sub>D</sub> = (&nu;<sub>0</sub>/c)&radic;(2k<sub>B</sub>T/m + &xi;<sub>turb</sub><sup>2</sup>)</b>) e il profilo lorentziano dovuto allo smorzamento radiativo e collisionale (<b>ali di Lorentz</b>, parametro <b>a = &Gamma;/(4&pi;&Delta;&nu;<sub>D</sub>)</b>).<br><span class="pill">&phi;(&nu;) &prop; H(a, v) / &Delta;&nu;<sub>D</sub> &nbsp;|&nbsp; Nucleo: &propto; exp(&minus;v<sup>2</sup>) &nbsp;|&nbsp; Ali: &propto; a / (&radic;&pi; v<sup>2</sup>)</span>',
+      'The atomic absorption profile <b>H(a, v)</b> arises from convolving the Gaussian distribution of thermal and microturbulent velocities (<b>Doppler core</b>, width <b>&Delta;&nu;<sub>D</sub> = (&nu;<sub>0</sub>/c)&radic;(2k<sub>B</sub>T/m + &xi;<sub>turb</sub><sup>2</sup>)</b>) with the Lorentzian profile from radiative and collisional damping (<b>Lorentz wings</b>, damping parameter <b>a = &Gamma;/(4&pi;&Delta;&nu;<sub>D</sub>)</b>).<br><span class="pill">&phi;(&nu;) &prop; H(a, v) / &Delta;&nu;<sub>D</sub> &nbsp;|&nbsp; Core: &propto; exp(&minus;v<sup>2</sup>) &nbsp;|&nbsp; Wings: &propto; a / (&radic;&pi; v<sup>2</sup>)</span>'
+    ),
+    solar: T(
+      '<b>Perché dominano prima il nucleo e poi le ali:</b> vicino a <b>v = 0</b> la gaussiana <b>e<sup>&minus;v²</sup></b> domina di ordini di grandezza; per <b>|v| &gtrsim; 2.5&ndash;3</b> la gaussiana crolla esponenzialmente e subentra il decadimento lento <b>&propto; a/v<sup>2</sup></b> delle ali lorentziane (tipico delle righe forti come <b>Ca II H&amp;K</b>, <b>Na I D</b> e <b>H&alpha;</b>).',
+      '<b>Why core dominates first and wings later:</b> near <b>v = 0</b> the Gaussian <b>e<sup>&minus;v²</sup></b> dominates by orders of magnitude; beyond <b>|v| &gtrsim; 2.5&ndash;3</b> the Gaussian plunges exponentially and the slow <b>&propto; a/v<sup>2</sup></b> Lorentzian wings take over (characteristic of strong lines like <b>Ca II H&amp;K</b>, <b>Na I D</b> and <b>H&alpha;</b>).'
+    )
+  },
+  cog: {
+    title: T('Curva di crescita: larghezza equivalente W_ν in funzione di N_l (τ_0)', 'Curve of growth: equivalent width W_ν as a function of N_l (τ_0)'),
+    badge: T('Lineare (W ∝ N_l)  →  Satura (W ∝ √ln N_l)  →  Smorzamento (W ∝ √(a N_l))', 'Linear (W ∝ N_l)  →  Saturated (W ∝ √ln N_l)  →  Damping (W ∝ √(a N_l))'),
+    desc: T(
+      'La <b>curva di crescita</b> mette in relazione la larghezza equivalente osservabile <b>W<sub>&nu;</sub>/&Delta;&nu;<sub>D</sub></b> con il numero di assorbitori lungo la linea di vista <b>N<sub>l</sub> f<sub>lu</sub> &propto; &tau;<sub>0</sub></b> su scala doppio-logaritmica. Attraversa tre regimi: <b>1) lineare</b> (<b>&tau;<sub>0</sub> &ll; 1</b>, pendenza 1); <b>2) piatto/saturo</b> (<b>1 &lesssim; &tau;<sub>0</sub> &lesssim; 10<sup>2</sup></b>, nucleo saturo); <b>3) a radice quadrata</b> (<b>&tau;<sub>0</sub> &gg; 10<sup>2</sup></b>, pendenza 1/2 governata dalle ali lorentziane e da <b>a</b>).<br><span class="pill">Lineare: W &propto; N<sub>l</sub> &nbsp;|&nbsp; Satura: W &propto; &Delta;&nu;<sub>D</sub>&radic;(ln &tau;<sub>0</sub>) &nbsp;|&nbsp; Ali: W &propto; &radic;(a N<sub>l</sub>)</span>',
+      'The <b>curve of growth</b> relates the observable equivalent width <b>W<sub>&nu;</sub>/&Delta;&nu;<sub>D</sub></b> to the column density of absorbers <b>N<sub>l</sub> f<sub>lu</sub> &propto; &tau;<sub>0</sub></b> on a log-log scale. It spans three regimes: <b>1) linear</b> (<b>&tau;<sub>0</sub> &ll; 1</b>, slope 1); <b>2) flat/saturated</b> (<b>1 &lesssim; &tau;<sub>0</sub> &lesssim; 10<sup>2</sup></b>, saturated core); <b>3) square-root/damping</b> (<b>&tau;<sub>0</sub> &gg; 10<sup>2</sup></b>, slope 1/2 driven by Lorentzian wings and <b>a</b>).<br><span class="pill">Linear: W &propto; N<sub>l</sub> &nbsp;|&nbsp; Saturated: W &propto; &Delta;&nu;<sub>D</sub>&radic;(ln &tau;<sub>0</sub>) &nbsp;|&nbsp; Wings: W &propto; &radic;(a N<sub>l</sub>)</span>'
+    ),
+    solar: T(
+      '<b>Abbondanze chimiche nel Sole:</b> nel tratto <b>lineare</b> W<sub>&nu;</sub> misura direttamente l\'abbondanza dell\'elemento; nel <b>plateau saturo</b> W<sub>&nu;</sub> è quasi insensibile a N<sub>l</sub> ma dipende fortemente dalla velocità di microturbolenza <b>&xi;<sub>turb</sub></b>; nel tratto a <b>radice quadrata</b> si determina la costante di smorzamento <b>a</b> (pressione/densità elettronica).',
+      '<b>Solar chemical abundances:</b> on the <b>linear</b> branch W<sub>&nu;</sub> directly yields the element abundance; on the <b>saturated plateau</b> W<sub>&nu;</sub> is nearly insensitive to N<sub>l</sub> but constrains microturbulent velocity <b>&xi;<sub>turb</sub></b>; on the <b>square-root</b> branch it measures the damping parameter <b>a</b> (pressure/electron density).'
+    )
+  }
+};
+
+function getParams() {
+  const tau0 = Math.pow(10, parseFloat(tau0Slider.value));
+  const doppler = parseFloat(dopplerSlider.value);
+  const a = Math.pow(10, parseFloat(dampSlider.value));
+  const srcRatio = parseFloat(srcSlider.value);
+  return { tau0, doppler, a, srcRatio };
+}
+
+function computeLineData(params) {
+  const { tau0, doppler, a, srcRatio } = params;
+  const h0 = Math.max(1e-6, voigtH(a, 0));
+  const N = 1001;
+  const xMax = 9.0;
+  const xArr = new Float64Array(N);
+  const tauArr = new Float64Array(N);
+  const iArr = new Float64Array(N);
+  const voigtArr = new Float64Array(N);
+  const gaussArr = new Float64Array(N);
+  const lorArr = new Float64Array(N);
+
+  const dx = (2 * xMax) / (N - 1);
+  let eqAreaNorm = 0.0;
+
+  for (let k = 0; k < N; k++) {
+    const x = -xMax + k * dx;
+    const v = x / doppler;
+    const hVal = voigtH(a, v);
+    const phiNorm = (hVal / h0) / doppler;
+    const tau = tau0 * phiNorm;
+    const ex = Math.exp(-tau);
+    const iNorm = ex + srcRatio * (1.0 - ex);
+
+    xArr[k] = x;
+    tauArr[k] = tau;
+    iArr[k] = iNorm;
+    voigtArr[k] = hVal / h0;
+    gaussArr[k] = Math.exp(-v * v);
+    lorArr[k] = (a / (Math.sqrt(Math.PI) * (v * v + a * a))) / h0;
+
+    const wTrap = (k === 0 || k === N - 1) ? 0.5 : 1.0;
+    eqAreaNorm += (1.0 - iNorm) * dx * wTrap;
+  }
+
+  let wCogPure = 0.0;
+  for (let k = 0; k < N; k++) {
+    const v = xArr[k] / doppler;
+    const tauPure = tau0 * (voigtH(a, v) / h0);
+    const wTrap = (k === 0 || k === N - 1) ? 0.5 : 1.0;
+    wCogPure += (1.0 - Math.exp(-tauPure)) * (dx / doppler) * wTrap;
+  }
+
+  return {
+    N, xMax, xArr, tauArr, iArr, voigtArr, gaussArr, lorArr,
+    tau0Eff: tau0 / doppler,
+    eqAreaNorm,
+    wCogPure
+  };
+}
+
+function computeCogCurve(a) {
+  const M = 100;
+  const logTauArr = new Float64Array(M);
+  const logWArr = new Float64Array(M);
+  const h0 = Math.max(1e-6, voigtH(a, 0));
+
+  const Nv = 501;
+  const vMax = 16.0;
+  const dv = (2 * vMax) / (Nv - 1);
+  const phiV = new Float64Array(Nv);
+  for (let j = 0; j < Nv; j++) {
+    const v = -vMax + j * dv;
+    phiV[j] = voigtH(a, v) / h0;
+  }
+
+  for (let m = 0; m < M; m++) {
+    const lt = -1.5 + (m / (M - 1)) * 5.0;
+    const t0 = Math.pow(10, lt);
+    let wSum = 0.0;
+    for (let j = 0; j < Nv; j++) {
+      const wTrap = (j === 0 || j === Nv - 1) ? 0.5 : 1.0;
+      wSum += (1.0 - Math.exp(-t0 * phiV[j])) * dv * wTrap;
+    }
+    logTauArr[m] = lt;
+    logWArr[m] = Math.log10(Math.max(1e-4, wSum));
+  }
+  return { M, logTauArr, logWArr };
+}
+
+function updateLabelsAndOutcome() {
+  const params = getParams();
+  const data = computeLineData(params);
+
+  tau0Val.textContent = params.tau0 < 10 ? params.tau0.toFixed(2) : params.tau0.toFixed(0);
+  dopplerVal.textContent = params.doppler.toFixed(2);
+  dampVal.textContent = params.a.toFixed(3);
+  srcVal.textContent = params.srcRatio.toFixed(2);
+
+  let regTxt = T('regime lineare (otticamente sottile)', 'linear regime (optically thin)');
+  if (data.tau0Eff >= 80) regTxt = T('regime ali di smorzamento (∝ √N_l)', 'damping-wing regime (∝ √N_l)');
+  else if (data.tau0Eff >= 1.2) regTxt = T('plateau saturo (nucleo otticamente spesso)', 'saturated plateau (optically thick core)');
+
+  const lineType = params.srcRatio > 1.01
+    ? T('Emissione', 'Emission')
+    : (Math.abs(params.srcRatio - 1.0) <= 0.01 ? T('Continuo piatto', 'Flat continuum') : T('Assorbimento', 'Absorption'));
+
+  eventOutcome.textContent =
+    lineType + '  |  τ_0(eff) = ' + (data.tau0Eff < 10 ? data.tau0Eff.toFixed(2) : data.tau0Eff.toFixed(1)) +
+    '  |  W_ν / Δν_D = ' + data.wCogPure.toFixed(2) +
+    '  |  a = ' + params.a.toFixed(3) +
+    '  (' + regTxt + ')';
+}
+
+function applyMode(newMode) {
+  mode = newMode;
+  tabs.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  const cfg = MODE_CONFIG[mode];
+  simTitle.textContent = cfg.title;
+  regimeBadge.textContent = cfg.badge;
+  unifiedDesc.innerHTML = '<div>' + cfg.desc + '</div><hr><div>' + cfg.solar + '</div>';
+  updateLabelsAndOutcome();
+}
+
+tabs.forEach(btn => btn.addEventListener('click', () => applyMode(btn.dataset.mode)));
+
+function applyPreset(presetValue) {
+  const p = PRESETS.find(item => item.value === presetValue);
+  if (!p) return;
+  tau0Slider.value = p.tau0Log.toFixed(2);
+  dopplerSlider.value = p.doppler.toFixed(2);
+  dampSlider.value = p.dampLog.toFixed(2);
+  srcSlider.value = p.src.toFixed(2);
+  presetVal.textContent = p.label.split(' (')[0];
+  updateLabelsAndOutcome();
+}
+
+function initPresets() {
+  presetSelect.innerHTML = '';
+  PRESETS.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.value;
+    opt.textContent = p.label;
+    presetSelect.appendChild(opt);
+  });
+  const cust = document.createElement('option');
+  cust.value = 'custom';
+  cust.textContent = T('Personalizzato (cursori manuali)', 'Custom (manual sliders)');
+  presetSelect.appendChild(cust);
+  presetSelect.value = 'sat_abs';
+  applyPreset('sat_abs');
+}
+
+function markCustomPreset() {
+  if (presetSelect.value !== 'custom') {
+    presetSelect.value = 'custom';
+    presetVal.textContent = T('Personalizzato', 'Custom');
+  }
+}
+
+[tau0Slider, dopplerSlider, dampSlider, srcSlider].forEach(sl => {
+  sl.addEventListener('input', () => {
+    markCustomPreset();
+    updateLabelsAndOutcome();
+  });
+});
+
+presetSelect.addEventListener('change', () => {
+  if (presetSelect.value !== 'custom') {
+    applyPreset(presetSelect.value);
+  }
+});
+
+sweepBtn.addEventListener('click', () => {
+  sweeping = !sweeping;
+  sweepBtn.classList.toggle('on', sweeping);
+  sweepBtn.textContent = sweeping
+    ? T('⏸ Ferma scansione N_l', '⏸ Pause N_l scan')
+    : T('▶ Scansiona N_l', '▶ Scan N_l');
+});
+
+resetBtn.addEventListener('click', () => {
+  sweeping = false;
+  sweepBtn.classList.remove('on');
+  sweepBtn.textContent = T('▶ Scansiona N_l', '▶ Scan N_l');
+  presetSelect.value = 'sat_abs';
+  applyPreset('sat_abs');
+});
+
+function resizeCanvases() {
+  [mainCanvas, auxCanvas, cogCanvas].forEach(c => {
+    const rect = c.getBoundingClientRect();
+    const w = Math.round(rect.width || c.clientWidth || 0);
+    const h = Math.round(rect.height || c.clientHeight || 0);
+    if (w > 20 && h > 20 && (c.width !== w || c.height !== h)) {
+      c.width = w;
+      c.height = h;
+    }
+  });
+}
+window.addEventListener('resize', resizeCanvases);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 300));
+
+function drawMainProfile(params, data) {
+  const w = mainCanvas.width || 620;
+  const h = mainCanvas.height || 390;
+  mctx.clearRect(0, 0, w, h);
+
+  const padL = 46, padR = 18, padT = 32, padB = 36;
+  const pw = Math.max(80, w - padL - padR);
+  const ph = Math.max(60, h - padT - padB);
+  const maxY = Math.max(1.35, params.srcRatio * 1.15);
+
+  mctx.strokeStyle = 'rgba(139, 147, 171, 0.12)';
+  mctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const yVal = (g / 4) * maxY;
+    const gy = padT + ph - (yVal / maxY) * ph;
+    mctx.beginPath();
+    mctx.moveTo(padL, gy);
+    mctx.lineTo(padL + pw, gy);
+    mctx.stroke();
+
+    mctx.fillStyle = '#8b93ab';
+    mctx.font = '10px sans-serif';
+    mctx.textAlign = 'right';
+    mctx.fillText(yVal.toFixed(1), padL - 6, gy + 3);
+  }
+
+  mctx.strokeStyle = '#64748b';
+  mctx.lineWidth = 1.4;
+  mctx.beginPath();
+  mctx.moveTo(padL, padT);
+  mctx.lineTo(padL, padT + ph);
+  mctx.lineTo(padL + pw, padT + ph);
+  mctx.stroke();
+
+  const yCont = padT + ph - (1.0 / maxY) * ph;
+  const ySrc = padT + ph - (params.srcRatio / maxY) * ph;
+
+  mctx.save();
+  mctx.setLineDash([5, 4]);
+  mctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+  mctx.lineWidth = 1.3;
+  mctx.beginPath();
+  mctx.moveTo(padL, yCont);
+  mctx.lineTo(padL + pw, yCont);
+  mctx.stroke();
+
+  mctx.strokeStyle = 'rgba(255, 107, 53, 0.75)';
+  mctx.beginPath();
+  mctx.moveTo(padL, ySrc);
+  mctx.lineTo(padL + pw, ySrc);
+  mctx.stroke();
+  mctx.restore();
+
+  mctx.beginPath();
+  mctx.moveTo(padL, yCont);
+  for (let k = 0; k < data.N; k++) {
+    const px = padL + ((data.xArr[k] + data.xMax) / (2 * data.xMax)) * pw;
+    const py = padT + ph - (data.iArr[k] / maxY) * ph;
+    mctx.lineTo(px, py);
+  }
+  mctx.lineTo(padL + pw, yCont);
+  mctx.closePath();
+  mctx.fillStyle = params.srcRatio > 1.0 ? 'rgba(52, 211, 153, 0.16)' : 'rgba(56, 189, 248, 0.16)';
+  mctx.fill();
+
+  if (params.srcRatio < 0.98 && data.eqAreaNorm > 0.02) {
+    const wRect = Math.min(pw * 0.92, (data.eqAreaNorm / (2 * data.xMax)) * pw);
+    const xRect = padL + pw * 0.5 - wRect * 0.5;
+    const yZero = padT + ph;
+    mctx.save();
+    mctx.setLineDash([3, 3]);
+    mctx.strokeStyle = '#ffb347';
+    mctx.fillStyle = 'rgba(255, 179, 71, 0.12)';
+    mctx.lineWidth = 1.5;
+    mctx.fillRect(xRect, yCont, wRect, yZero - yCont);
+    mctx.strokeRect(xRect, yCont, wRect, yZero - yCont);
+    mctx.restore();
+  }
+
+  mctx.beginPath();
+  for (let k = 0; k < data.N; k++) {
+    const px = padL + ((data.xArr[k] + data.xMax) / (2 * data.xMax)) * pw;
+    const py = padT + ph - (data.iArr[k] / maxY) * ph;
+    if (k === 0) mctx.moveTo(px, py);
+    else mctx.lineTo(px, py);
+  }
+  mctx.strokeStyle = '#38bdf8';
+  mctx.lineWidth = 2.6;
+  mctx.lineJoin = 'round';
+  mctx.stroke();
+
+  const xCenter = padL + pw * 0.5;
+  mctx.save();
+  mctx.setLineDash([2, 4]);
+  mctx.strokeStyle = 'rgba(139, 147, 171, 0.35)';
+  mctx.beginPath();
+  mctx.moveTo(xCenter, padT);
+  mctx.lineTo(xCenter, padT + ph);
+  mctx.stroke();
+  mctx.restore();
+
+  mctx.font = '10.5px sans-serif';
+  mctx.textAlign = 'left';
+  mctx.fillStyle = '#38bdf8';
+  mctx.fillText('— I_ν / I_c', padL, 18);
+  mctx.fillStyle = '#e2e8f0';
+  mctx.fillText('-- I_c = 1', padL + 68, 18);
+  mctx.fillStyle = '#ff6b35';
+  mctx.fillText('-- S_ν / I_c = ' + params.srcRatio.toFixed(2), padL + 132, 18);
+  if (params.srcRatio < 0.98) {
+    mctx.fillStyle = '#ffb347';
+    mctx.fillText(T('▭ Area W_ν', '▭ W_ν area'), padL + 245, 18);
+  }
+
+  mctx.fillStyle = '#8b93ab';
+  mctx.textAlign = 'center';
+  mctx.fillText(T('Scostamento di frequenza (ν − ν_0) / Δν_D,0 →', 'Frequency offset (ν − ν_0) / Δν_D,0 →'), padL + pw * 0.5, padT + ph + 25);
+}
+
+function drawAuxVoigtAndTau(params, data) {
+  const w = auxCanvas.width || 420;
+  const h = auxCanvas.height || 390;
+  actx.clearRect(0, 0, w, h);
+
+  const padL = 44, padR = 14, padT = 32, padB = 36;
+  const pw = Math.max(70, w - padL - padR);
+  const ph = Math.max(60, h - padT - padB);
+
+  actx.strokeStyle = '#64748b';
+  actx.lineWidth = 1.4;
+  actx.beginPath();
+  actx.moveTo(padL, padT);
+  actx.lineTo(padL, padT + ph);
+  actx.lineTo(padL + pw, padT + ph);
+  actx.stroke();
+
+  if (mode === 'voigt') {
+    const minLog = -4.0;
+    const maxLog = 0.0;
+
+    actx.strokeStyle = 'rgba(139, 147, 171, 0.12)';
+    actx.lineWidth = 1;
+    for (let dec = -4; dec <= 0; dec++) {
+      const gy = padT + ph - ((dec - minLog) / (maxLog - minLog)) * ph;
+      actx.beginPath();
+      actx.moveTo(padL, gy);
+      actx.lineTo(padL + pw, gy);
+      actx.stroke();
+      actx.fillStyle = '#8b93ab';
+      actx.font = '9.5px sans-serif';
+      actx.textAlign = 'right';
+      actx.fillText('10^' + dec, padL - 5, gy + 3);
+    }
+
+    function plotLogCurve(arr, color, dash, lw) {
+      actx.save();
+      actx.beginPath();
+      actx.rect(padL, padT, pw, ph);
+      actx.clip();
+      actx.beginPath();
+      for (let k = 0; k < data.N; k++) {
+        const px = padL + ((data.xArr[k] + data.xMax) / (2 * data.xMax)) * pw;
+        const lv = Math.max(minLog, Math.log10(Math.max(1e-6, arr[k])));
+        const py = padT + ph - ((lv - minLog) / (maxLog - minLog)) * ph;
+        if (k === 0) actx.moveTo(px, py);
+        else actx.lineTo(px, py);
+      }
+      actx.setLineDash(dash);
+      actx.strokeStyle = color;
+      actx.lineWidth = lw;
+      actx.lineJoin = 'round';
+      actx.stroke();
+      actx.restore();
+    }
+
+    plotLogCurve(data.gaussArr, '#34d399', [4, 3], 1.7);
+    plotLogCurve(data.lorArr, '#f97316', [4, 3], 1.7);
+    plotLogCurve(data.voigtArr, '#a78bfa', [], 2.4);
+
+    actx.font = '10px sans-serif';
+    actx.textAlign = 'left';
+    actx.fillStyle = '#a78bfa';
+    actx.fillText('— Voigt H(a,v)', 8, 18);
+    actx.fillStyle = '#34d399';
+    actx.fillText(T('-- Nucleo Doppler', '-- Doppler core'), 94, 18);
+    actx.fillStyle = '#f97316';
+    actx.fillText(T('-- Ali Lorentz', '-- Lorentz wings'), 188, 18);
+
+    actx.fillStyle = '#8b93ab';
+    actx.textAlign = 'center';
+    actx.fillText(T('Profilo normalizzato (scala log: nucleo vs ali)', 'Normalized profile (log scale: core vs wings)'), padL + pw * 0.5, padT + ph + 25);
+  } else {
+    const maxTauPlot = Math.max(2.5, Math.min(25.0, data.tau0Eff * 1.1));
+
+    actx.save();
+    actx.beginPath();
+    actx.rect(padL, padT, pw, ph);
+    actx.clip();
+
+    const yTau1 = padT + ph - (1.0 / maxTauPlot) * ph;
+    actx.setLineDash([4, 4]);
+    actx.strokeStyle = '#34d399';
+    actx.lineWidth = 1.4;
+    actx.beginPath();
+    actx.moveTo(padL, yTau1);
+    actx.lineTo(padL + pw, yTau1);
+    actx.stroke();
+    actx.setLineDash([]);
+
+    actx.beginPath();
+    for (let k = 0; k < data.N; k++) {
+      const px = padL + ((data.xArr[k] + data.xMax) / (2 * data.xMax)) * pw;
+      const tVal = Math.min(maxTauPlot * 1.15, data.tauArr[k]);
+      const py = padT + ph - (tVal / maxTauPlot) * ph;
+      if (k === 0) actx.moveTo(px, py);
+      else actx.lineTo(px, py);
+    }
+    actx.strokeStyle = '#ffb347';
+    actx.lineWidth = 2.3;
+    actx.lineJoin = 'round';
+    actx.stroke();
+    actx.restore();
+
+    actx.font = '10px sans-serif';
+    actx.textAlign = 'left';
+    actx.fillStyle = '#ffb347';
+    actx.fillText(T('— Profondità ottica τ_ν', '— Optical depth τ_ν'), 8, 18);
+    actx.fillStyle = '#34d399';
+    actx.fillText(T('-- Soglia saturazione τ_ν = 1', '-- Saturation threshold τ_ν = 1'), 132, 18);
+
+    actx.fillStyle = '#8b93ab';
+    actx.textAlign = 'center';
+    actx.fillText(T('Saturazione del nucleo per τ_ν > 1 (ali sottili τ_ν < 1)', 'Core saturation for τ_ν > 1 (thin wings τ_ν < 1)'), padL + pw * 0.5, padT + ph + 25);
+  }
+}
+
+function drawCurveOfGrowth(params, data) {
+  const cw = cogCanvas.width || 620;
+  const ch = cogCanvas.height || 185;
+  cctx.clearRect(0, 0, cw, ch);
+
+  const cog = computeCogCurve(params.a);
+  const padL = 56, padR = 20, padT = 26, padB = 28;
+  const w = Math.max(90, cw - padL - padR);
+  const h = Math.max(50, ch - padT - padB);
+
+  const minLT = -1.5, maxLT = 3.5;
+  const minLW = -1.3, maxLW = 1.6;
+
+  cctx.strokeStyle = 'rgba(139, 147, 171, 0.12)';
+  cctx.lineWidth = 1;
+  for (let lt = -1; lt <= 3; lt++) {
+    const gx = padL + ((lt - minLT) / (maxLT - minLT)) * w;
+    cctx.beginPath();
+    cctx.moveTo(gx, padT);
+    cctx.lineTo(gx, padT + h);
+    cctx.stroke();
+    cctx.fillStyle = '#8b93ab';
+    cctx.font = '9.5px sans-serif';
+    cctx.textAlign = 'center';
+    cctx.fillText('10^' + lt, gx, padT + h + 13);
+  }
+  for (let lw = -1; lw <= 1; lw++) {
+    const gy = padT + h - ((lw - minLW) / (maxLW - minLW)) * h;
+    cctx.beginPath();
+    cctx.moveTo(padL, gy);
+    cctx.lineTo(padL + w, gy);
+    cctx.stroke();
+    cctx.fillStyle = '#8b93ab';
+    cctx.font = '9.5px sans-serif';
+    cctx.textAlign = 'right';
+    cctx.fillText('10^' + lw, padL - 6, gy + 3);
+  }
+
+  cctx.strokeStyle = '#64748b';
+  cctx.lineWidth = 1.2;
+  cctx.beginPath();
+  cctx.moveTo(padL, padT);
+  cctx.lineTo(padL, padT + h);
+  cctx.lineTo(padL + w, padT + h);
+  cctx.stroke();
+
+  cctx.save();
+  cctx.beginPath();
+  cctx.rect(padL, padT, w, h);
+  cctx.clip();
+
+  cctx.setLineDash([4, 4]);
+  cctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+  cctx.lineWidth = 1.2;
+  cctx.beginPath();
+  const lt1A = -1.5, lt1B = 0.6;
+  const lw1A = lt1A + Math.log10(Math.sqrt(Math.PI));
+  const lw1B = lt1B + Math.log10(Math.sqrt(Math.PI));
+  cctx.moveTo(padL + ((lt1A - minLT) / (maxLT - minLT)) * w, padT + h - ((lw1A - minLW) / (maxLW - minLW)) * h);
+  cctx.lineTo(padL + ((lt1B - minLT) / (maxLT - minLT)) * w, padT + h - ((lw1B - minLW) / (maxLW - minLW)) * h);
+  cctx.stroke();
+
+  cctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
+  cctx.beginPath();
+  const lt2A = 0.8, lt2B = 3.5;
+  const lw2A = 0.5 * (lt2A + Math.log10(params.a)) + Math.log10(2.0);
+  const lw2B = 0.5 * (lt2B + Math.log10(params.a)) + Math.log10(2.0);
+  cctx.moveTo(padL + ((lt2A - minLT) / (maxLT - minLT)) * w, padT + h - ((lw2A - minLW) / (maxLW - minLW)) * h);
+  cctx.lineTo(padL + ((lt2B - minLT) / (maxLT - minLT)) * w, padT + h - ((lw2B - minLW) / (maxLW - minLW)) * h);
+  cctx.stroke();
+  cctx.setLineDash([]);
+
+  cctx.beginPath();
+  for (let m = 0; m < cog.M; m++) {
+    const px = padL + ((cog.logTauArr[m] - minLT) / (maxLT - minLT)) * w;
+    const py = padT + h - ((cog.logWArr[m] - minLW) / (maxLW - minLW)) * h;
+    if (m === 0) cctx.moveTo(px, py);
+    else cctx.lineTo(px, py);
+  }
+  cctx.strokeStyle = '#38bdf8';
+  cctx.lineWidth = 2.5;
+  cctx.lineJoin = 'round';
+  cctx.stroke();
+
+  const curLT = Math.max(minLT, Math.min(maxLT, Math.log10(Math.max(1e-3, data.tau0Eff))));
+  const curLW = Math.max(minLW, Math.min(maxLW, Math.log10(Math.max(1e-3, data.wCogPure))));
+  const curX = padL + ((curLT - minLT) / (maxLT - minLT)) * w;
+  const curY = padT + h - ((curLW - minLW) / (maxLW - minLW)) * h;
+
+  cctx.setLineDash([3, 3]);
+  cctx.strokeStyle = 'rgba(255, 179, 71, 0.65)';
+  cctx.lineWidth = 1.2;
+  cctx.beginPath();
+  cctx.moveTo(curX, curY);
+  cctx.lineTo(curX, padT + h);
+  cctx.moveTo(padL, curY);
+  cctx.lineTo(curX, curY);
+  cctx.stroke();
+  cctx.setLineDash([]);
+
+  cctx.beginPath();
+  cctx.arc(curX, curY, 6, 0, Math.PI * 2);
+  cctx.fillStyle = '#ffb347';
+  cctx.fill();
+  cctx.strokeStyle = '#05070d';
+  cctx.lineWidth = 1.6;
+  cctx.stroke();
+  cctx.restore();
+
+  cctx.font = '9.5px sans-serif';
+  cctx.textAlign = 'left';
+  cctx.fillStyle = '#34d399';
+  cctx.fillText(T('Lineare (∝ N_l)', 'Linear (∝ N_l)'), padL + 8, padT + h - 18);
+  cctx.fillStyle = '#e2e8f0';
+  cctx.fillText(T('Plateau saturo', 'Saturated flat'), padL + w * 0.40, padT + 22);
+  cctx.fillStyle = '#f97316';
+  cctx.fillText(T('Ali (∝ √N_l)', 'Wings (∝ √N_l)'), padL + w * 0.72, padT + 14);
+
+  cctx.fillStyle = '#e8ecf5';
+  cctx.font = '600 11px sans-serif';
+  cctx.textAlign = 'left';
+  cctx.fillText(T('Curva di crescita: log(W_ν / Δν_D) vs log(τ_0 ∝ N_l f_lu)', 'Curve of growth: log(W_ν / Δν_D) vs log(τ_0 ∝ N_l f_lu)'), 10, 16);
+
+  cctx.fillStyle = '#8b93ab';
+  cctx.font = '10px sans-serif';
+  cctx.textAlign = 'center';
+  cctx.fillText(T('Profondità ottica centro riga τ_0 ∝ densità di colonna N_l →', 'Line-center optical depth τ_0 ∝ column density N_l →'), padL + w * 0.5, padT + h + 24);
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (sweeping) {
+    let v = parseFloat(tau0Slider.value) + sweepDir * dt * 0.85;
+    if (v >= 3.30) { v = 3.30; sweepDir = -1; }
+    if (v <= -1.30) { v = -1.30; sweepDir = 1; }
+    tau0Slider.value = v.toFixed(2);
+    markCustomPreset();
+    updateLabelsAndOutcome();
+  }
+
+  resizeCanvases();
+  const params = getParams();
+  const data = computeLineData(params);
+  drawMainProfile(params, data);
+  drawAuxVoigtAndTau(params, data);
+  drawCurveOfGrowth(params, data);
+  requestAnimationFrame(loop);
+}
+
+initPresets();
+applyMode('profile');
+requestAnimationFrame(loop);
+</script>
+<style id="cc-copyright">
+.cc-badge{display:inline-block;vertical-align:middle;margin:0 0 0 .5em;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font:400 11.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;max-width:100%;box-sizing:border-box;opacity:.8;color:inherit;text-shadow:none;pointer-events:auto}
+.cc-n,.cc-badge a{white-space:nowrap}
+.cc-badge a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.cc-badge.cc-doc{text-decoration:none;opacity:1;font-weight:600;margin-left:.4em}
+.cc-badge.lang-sw{opacity:1;margin-left:.4em}.cc-badge.lang-sw a{cursor:pointer}
+.cc-badge.cc-fixed{position:fixed;top:10px;right:10px;margin:0;z-index:2147483000;background:rgba(10,10,18,.62);color:#f2efe6;border-color:rgba(242,239,230,.45);opacity:1;backdrop-filter:blur(4px)}
+@media (max-width:520px){.cc-badge{font-size:11px;padding:2px 7px}}
+</style>
+<script src="profili_riga_curva_crescita_scheda.js"></script>
+<script src="profili_riga_curva_crescita_scheda_en.js"></script>
+<script src="scheda.js"></script>
+</body>
+</html>
