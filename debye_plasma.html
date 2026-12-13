@@ -227,14 +227,24 @@ const forceArrow = new THREE.ArrowHelper(
 forceArrow.visible = false;
 scene.add(forceArrow);
 
-/* Vettori di richiamo elettrostatico tra elettrone tracciante e protoni dentro lambdaD */
-const maxLines = 60;
-const linePositions = new Float32Array(maxLines * 2 * 3);
-const lineGeo = new THREE.BufferGeometry();
-lineGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
-const lineMat = new THREE.LineBasicMaterial({ color: 0xff8c42, transparent: true, opacity: 0.65 });
-const couplingLines = new THREE.LineSegments(lineGeo, lineMat);
-scene.add(couplingLines);
+/* Pool di frecce con punta (ArrowHelper) visibili SOLO durante il richiamo ambipolare (sepX > 0.25) */
+const maxArrows = 40;
+const protonPullArrows = [];
+for (let k = 0; k < maxArrows; k++) {
+  const arr = new THREE.ArrowHelper(
+    new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 1.0, 0xff8c42, 0.30, 0.16
+  );
+  arr.visible = false;
+  arr.frustumCulled = false;
+  arr.line.frustumCulled = false;
+  arr.cone.frustumCulled = false;
+  arr.line.material.transparent = true;
+  arr.line.material.opacity = 0.85;
+  arr.cone.material.transparent = true;
+  arr.cone.material.opacity = 0.92;
+  scene.add(arr);
+  protonPullArrows.push(arr);
+}
 
 /* Geometrie e materiali particelle */
 const electronGeo = new THREE.SphereGeometry(0.15, 16, 16);
@@ -301,12 +311,16 @@ function initPlasma() {
 
   const spreadX = 5.4, spreadYZ = 3.6;
   for (let i = 0; i < N; i++) {
-    // Protone (+1)
-    const pHome = new THREE.Vector3(
-      (Math.random() - 0.5) * 2 * spreadX,
-      (Math.random() - 0.5) * 2 * spreadYZ,
-      (Math.random() - 0.5) * 2 * spreadYZ
-    );
+    // Protone (+1) con distanza minima dal centro per non partire sovrapposto all'elettrone tracciante
+    let pHome;
+    do {
+      pHome = new THREE.Vector3(
+        (Math.random() - 0.5) * 2 * spreadX,
+        (Math.random() - 0.5) * 2 * spreadYZ,
+        (Math.random() - 0.5) * 2 * spreadYZ
+      );
+    } while (pHome.length() < 1.15);
+
     const pMesh = new THREE.Mesh(protonGeo, protonBaseMat);
     pMesh.position.copy(pHome);
     scene.add(pMesh);
@@ -340,6 +354,7 @@ function initPlasma() {
 }
 
 const tmpVec = new THREE.Vector3();
+const dirX = new THREE.Vector3(1, 0, 0);
 function stepPhysics(dt) {
   const lambdaD = +document.getElementById('debyeLen').value;
   const temp = +document.getElementById('temp').value;
@@ -361,7 +376,8 @@ function stepPhysics(dt) {
   const ambipolarPull = sepX * kAmbipolar;
 
   let eInDebye = 0, pInDebye = 0;
-  let lineIdx = 0;
+  let arrowIdx = 0;
+  const rSafe = 0.95; // Raggio di esclusione morbido: impedisce ai protoni di montare sull'elettrone
 
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i];
@@ -370,10 +386,8 @@ function stepPhysics(dt) {
 
     if (p.q < 0) {
       // ELETTRONI:
-      // 1. Spinta uniforme dalla forza esterna lungo +X (uguale per tutti, incluso il tracciante)
       if (fExtMag > 0) fx.x += fExtMag;
 
-      // 2. Richiamo elastico dal baricentro dei protoni (impedisce fuga infinita e riporta in equilibrio)
       const relPos = new THREE.Vector3(
         p.pos.x - (meanPx + p.home.x),
         p.pos.y - p.home.y,
@@ -381,7 +395,6 @@ function stepPhysics(dt) {
       );
       fx.addScaledVector(relPos, -2.4);
 
-      // 3. Agitazione termica
       const therm = Math.sqrt(temp) * 3.8;
       fx.x += (Math.random() - 0.5) * therm;
       fx.y += (Math.random() - 0.5) * therm;
@@ -397,26 +410,21 @@ function stepPhysics(dt) {
         fx.x += ambipolarPull * 1.35;
       }
 
-      // 2. Interazione locale nella sfera di Debye (lambdaD) dell'elettrone tracciante:
-      //    i protoni vicini dentro lambdaD sentono l'attrazione schermata e vengono deviati/richiamati
+      // 2. Interazione locale nella sfera di Debye (lambdaD) dell'elettrone tracciante
+      //    con barriera repulsiva sotto rSafe affinché i protoni non montino mai sull'elettrone
       tmpVec.subVectors(targetElectron.pos, p.pos);
       const dist = tmpVec.length();
       if (dist <= lambdaD && dist > 0.001) {
         pInDebye++;
         p.mesh.material = protonActiveMat;
-        // Attrazione schermata Yukawa-Debye con soft-core per evitare cattura
-        const screen = Math.exp(-dist / lambdaD);
-        const pull = (4.8 * screen) / Math.max(0.75, dist);
-        fx.addScaledVector(tmpVec, pull / dist);
-
-        if (lineIdx < maxLines) {
-          linePositions[lineIdx * 6 + 0] = targetElectron.pos.x;
-          linePositions[lineIdx * 6 + 1] = targetElectron.pos.y;
-          linePositions[lineIdx * 6 + 2] = targetElectron.pos.z;
-          linePositions[lineIdx * 6 + 3] = p.pos.x;
-          linePositions[lineIdx * 6 + 4] = p.pos.y;
-          linePositions[lineIdx * 6 + 5] = p.pos.z;
-          lineIdx++;
+        if (dist > rSafe) {
+          const screen = Math.exp(-dist / lambdaD);
+          const pull = (2.6 * screen) / dist;
+          fx.addScaledVector(tmpVec, pull / dist);
+        } else {
+          // Repulsione morbida a corto raggio: respinge verso il guscio rSafe
+          const push = 9.0 * (rSafe - dist);
+          fx.addScaledVector(tmpVec, -push / dist);
         }
       } else {
         p.mesh.material = protonBaseMat;
@@ -428,7 +436,7 @@ function stepPhysics(dt) {
         p.pos.y - p.home.y,
         p.pos.z - p.home.z
       );
-      fx.addScaledVector(relP, -1.6);
+      fx.addScaledVector(relP, -1.8);
 
       const thermP = Math.sqrt(temp / mass) * 2.2;
       fx.x += (Math.random() - 0.5) * thermP;
@@ -438,6 +446,23 @@ function stepPhysics(dt) {
       p.vel.addScaledVector(fx, dt / (mass * 0.14));
       p.vel.multiplyScalar(0.92);
       p.pos.addScaledVector(p.vel, dt);
+
+      // Vincolo geometrico duro di sicurezza: nessun protone può entrare entro 0.72 dall'elettrone tracciante
+      tmpVec.subVectors(p.pos, targetElectron.pos);
+      const dAfter = tmpVec.length();
+      if (dAfter < 0.72 && dAfter > 1e-5) {
+        p.pos.copy(targetElectron.pos).addScaledVector(tmpVec, 0.72 / dAfter);
+      }
+
+      // Frecce con punta di richiamo elettrostatico SOLO durante il trascinamento ambipolare (sepX > 0.25)
+      if (arrowIdx < maxArrows && sepX > 0.25) {
+        const len = Math.max(0.45, Math.min(sepX * 0.85, 1.8));
+        const arr = protonPullArrows[arrowIdx++];
+        arr.visible = true;
+        arr.position.copy(p.pos);
+        arr.setDirection(dirX);
+        arr.setLength(len, Math.min(0.30, len * 0.38), 0.15);
+      }
     }
 
     if (!p.isTarget && p.q < 0) {
@@ -447,8 +472,9 @@ function stepPhysics(dt) {
     p.mesh.position.copy(p.pos);
   }
 
-  for (let k = lineIdx * 6; k < linePositions.length; k++) linePositions[k] = 0;
-  lineGeo.attributes.position.needsUpdate = true;
+  for (let k = arrowIdx; k < maxArrows; k++) {
+    protonPullArrows[k].visible = false;
+  }
 
   // Aggiorna sfera di Debye e anelli dell'elettrone tracciante
   debyeMesh.position.copy(targetElectron.pos);
