@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Carlo Casoli — "Il Sole: Osservazione e Fisica"
+  Licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it
+  Vietati l'uso commerciale e la distribuzione di versioni modificate senza autorizzazione scritta dell'autore.
+-->
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-en="Magnetic Confinement and Larmor Radii (3D) - The Sun">Confinamento Magnetico e Raggi di Larmor (3D) - Il Sole</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04060d;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    #app { position: relative; width: 100%; height: 100%; }
+    #canvas-container { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+    #canvas-container:active { cursor: grabbing; }
+    #canvas-container.pan-mode { cursor: move; }
+
+    #loader {
+      position: absolute; inset: 0; z-index: 60;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, #0d1526 0%, #03050a 100%);
+      transition: opacity 0.35s ease;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.25);
+      border-top-color: #38bdf8;
+      animation: spin 0.85s linear infinite;
+      margin-bottom: 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .panel {
+      position: absolute;
+      background: rgba(8, 12, 22, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      z-index: 10;
+    }
+
+    #top-bar {
+      top: 12px; left: 12px; right: 12px;
+      padding: 9px 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .title-group h1 { font-size: 15px; font-weight: 700; color: #f8fafc; letter-spacing: 0.01em; }
+    .title-group .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .btn {
+      background: rgba(30, 41, 59, 0.92);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(51, 65, 85, 0.98); border-color: rgba(248, 250, 252, 0.55); }
+    .btn.active {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+    .btn.proton-btn.active { background: linear-gradient(135deg, #e11d48, #9f1239); border-color: #fda4af; }
+    .btn.electron-btn.active { background: linear-gradient(135deg, #0284c7, #075985); border-color: #67e8f9; }
+    .btn.pan-active { background: linear-gradient(135deg, #059669, #065f46); border-color: #6ee7b7; color: #fff; }
+    .btn.scheda-btn { background: linear-gradient(135deg, #1e3a8a, #1d4ed8); border-color: #93c5fd; color: #fff; }
+
+    #hud-left { top: 72px; left: 12px; width: 300px; padding: 12px; }
+    .badge {
+      display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; padding: 3px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45);
+      margin-bottom: 6px;
+    }
+    #hud-left h2 { font-size: 13.5px; font-weight: 700; color: #f8fafc; margin-bottom: 5px; }
+    #hud-left p { font-size: 11.5px; line-height: 1.44; color: #cbd5e1; }
+    .formula-box {
+      margin-top: 8px; padding: 7px 9px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.22);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px; line-height: 1.45; color: #e2e8f0;
+    }
+
+    #controls { top: 72px; right: 12px; width: 294px; padding: 12px; max-height: calc(100vh - 140px); overflow-y: auto; }
+    .ctrl-group { margin-bottom: 10px; }
+    .ctrl-header { display: flex; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; margin-bottom: 4px; }
+    .ctrl-val { font-family: ui-monospace, monospace; color: #7dd3fc; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+
+    .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .check-row {
+      display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #cbd5e1;
+      margin-top: 6px; cursor: pointer; user-select: none;
+    }
+    .check-row input { accent-color: #38bdf8; cursor: pointer; }
+
+    #bottom-bar {
+      bottom: 12px; left: 12px; right: 12px;
+      padding: 8px 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 11px; color: #94a3b8;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .legend-item { display: flex; align-items: center; gap: 6px; color: #e2e8f0; font-size: 11px; }
+    .swatch-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .swatch-line { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    .label-3d {
+      position: absolute; pointer-events: none; z-index: 8;
+      background: rgba(6, 10, 18, 0.88);
+      border: 1px solid rgba(16, 185, 129, 0.75);
+      color: #6ee7b7; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px;
+      transform: translate(-50%, -135%);
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+    }
+
+    @media (max-width: 780px) {
+      #hud-left { display: none; }
+      #controls { width: 256px; top: auto; bottom: 56px; max-height: 44vh; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="loader-text" style="font-size:13px; color:#cbd5e1; font-weight:600;">Avvio scena 3D (12 canali: 6p⁺ + 6e⁻)...</div>
+  </div>
+
+  <div id="canvas-container"></div>
+  <div id="label-B" class="label-3d">B⃗ (Direzione Campo: + → −)</div>
+
+  <div id="top-bar" class="panel">
+    <div class="title-group">
+      <h1>Confinamento Magnetico e Raggi di Larmor — Cap. 5</h1>
+      <div class="sub">12 canali (6p⁺ sinistrorsi / orari + 6e⁻ destrorsi / antiorari lungo B⃗) • Sezioni su fotosfera (y = 0)</div>
+    </div>
+    <div class="preset-row">
+      <button class="btn active" id="view-macro" onclick="setCameraPreset('macro')">1. Tubo Intero</button>
+      <button class="btn" id="view-mid" onclick="setCameraPreset('mid')">2. Fascio (6p⁺ + 6e⁻)</button>
+      <button class="btn proton-btn" id="view-proton" onclick="setCameraPreset('proton')">3. Protone (p⁺)</button>
+      <button class="btn electron-btn" id="view-electron" onclick="setCameraPreset('electron')">4. Elettrone (e⁻)</button>
+      <button class="btn" id="btn-pan-mode" onclick="togglePanMode()">Sposta (Pan)</button>
+      <button class="btn scheda-btn" id="btn-scheda" onclick="if(window.apriScheda) window.apriScheda()">Scheda Fisica</button>
+    </div>
+  </div>
+
+  <div id="hud-left" class="panel">
+    <span class="badge" id="stage-badge">Chiralità Ciclotronica Esatta</span>
+    <h2 id="stage-title">Senso opposto: F⃗ = q (v⃗ × B⃗)</h2>
+    <p id="stage-desc">
+      Guardando nel verso di <strong>B⃗</strong> (da sinistra a destra):<br>
+      • <strong>Protoni (p⁺, q &gt; 0)</strong>: rotazione <strong>oraria</strong> (elica sinistrorsa).<br>
+      • <strong>Elettroni (e⁻, q &lt; 0)</strong>: rotazione <strong>antioraria</strong> veloce (elica destrorsa).
+    </p>
+    <div class="formula-box" id="formula-box">
+      F⃗ = q(v⃗ × B⃗) &nbsp;|&nbsp; r_L = m·v⊥ / (|q|·B)<br>
+      p⁺: ω_p = −eB/m_p (orario)<br>
+      e⁻: ω_e = +eB/m_e (antiorario)
+    </div>
+  </div>
+
+  <div id="controls" class="panel">
+    <div class="toggle-row">
+      <button class="btn active" id="mode-didactic" onclick="setScaleMode('didactic')">Scala Didattica (6:1)</button>
+      <button class="btn" id="mode-real" onclick="setScaleMode('real')">Fisica Reale (42.8:1)</button>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-header">
+        <span>Raggio di Larmor Base (r_L,p)</span>
+        <span class="ctrl-val" id="larmor-val">0.085</span>
+      </div>
+      <input type="range" id="larmor-slider" min="0.025" max="0.160" step="0.005" value="0.085" />
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-header">
+        <span>Velocità Parallela (v∥ / Passo)</span>
+        <span class="ctrl-val" id="vpar-val">1.00×</span>
+      </div>
+      <input type="range" id="vpar-slider" min="0.30" max="2.20" step="0.05" value="1.00" />
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-header">
+        <span>Lunghezza Pacchetto / Coda</span>
+        <span class="ctrl-val" id="packlen-val">68% arco</span>
+      </div>
+      <input type="range" id="packlen-slider" min="0.40" max="0.90" step="0.02" value="0.68" />
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-header">
+        <span>Velocità Tempo (Slow-Mo)</span>
+        <span class="ctrl-val" id="speed-val">0.65×</span>
+      </div>
+      <input type="range" id="speed-slider" min="0.02" max="2.00" step="0.02" value="0.65" />
+    </div>
+
+    <div class="toggle-row" style="margin-top:6px;">
+      <button class="btn" id="btn-pause" onclick="togglePause()">Pausa</button>
+      <button class="btn" onclick="resetCamera()">Centra Vista</button>
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" id="chk-black-bg" />
+      <span>Sfondo Nero Puro (Nascondi Sole)</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="chk-guiding" checked />
+      <span>Linee guida B⃗ (6 verdi + 6 viola)</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="chk-tube" checked />
+      <span>Guaina esterna tubo di flusso</span>
+    </label>
+  </div>
+
+  <div id="bottom-bar" class="panel">
+    <div class="legend">
+      <div class="legend-item"><span class="swatch-line" style="background:#00e676;"></span>Assi B⃗ Protoni (6)</div>
+      <div class="legend-item"><span class="swatch-dot" style="background:#ff1744; box-shadow:0 0 6px #ff4081;"></span>Protone p⁺ (orario lungo B⃗)</div>
+      <div class="legend-item"><span class="swatch-line" style="background:#a855f7;"></span>Assi B⃗ Elettroni (6)</div>
+      <div class="legend-item"><span class="swatch-dot" style="background:#00b0ff; box-shadow:0 0 6px #00e5ff;"></span>Elettrone e⁻ (antiorario lungo B⃗)</div>
+    </div>
+    <div id="nav-hint">Trascina: Ruota • Tasto Dx / Shift / WASD: Sposta • Rotella: Zoom</div>
+  </div>
+</div>
+
+<script src="confinamento_larmor_scheda.js"></script>
+<script>
+(function () {
+  var loaderEl = document.getElementById('loader');
+  var loaderText = document.getElementById('loader-text');
+
+  var cdns = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js'
+  ];
+
+  function loadThree(idx) {
+    if (window.THREE) {
+      startSimulation();
+      return;
+    }
+    if (idx >= cdns.length) {
+      loaderText.innerHTML = 'Impossibile caricare la libreria 3D Three.js.';
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = cdns[idx];
+    s.onload = function () { startSimulation(); };
+    s.onerror = function () { loadThree(idx + 1); };
+    document.head.appendChild(s);
+  }
+
+  function startSimulation() {
+    var container = document.getElementById('canvas-container');
+    var labelBEl = document.getElementById('label-B');
+
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050811);
+    scene.fog = new THREE.FogExp2(0x050811, 0.0045);
+
+    var camera = new THREE.PerspectiveCamera(45, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.0005, 500);
+    var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+    container.appendChild(renderer.domElement);
+
+    var orbit = {
+      target: new THREE.Vector3(0, 3.6, 0),
+      spherical: new THREE.Spherical(20.5, 1.18, 0.14),
+      desiredTarget: new THREE.Vector3(0, 3.6, 0),
+      desiredSpherical: new THREE.Spherical(20.5, 1.18, 0.14),
+      isDragging: false,
+      dragMode: 'rotate',
+      forcePan: false,
+      prevX: 0,
+      prevY: 0,
+      pinchDist: 0
+    };
+
+    function syncCamera(immediate) {
+      orbit.desiredSpherical.phi = Math.max(0.06, Math.min(Math.PI - 0.06, orbit.desiredSpherical.phi));
+      orbit.desiredSpherical.radius = Math.max(0.012, Math.min(90, orbit.desiredSpherical.radius));
+      if (immediate) {
+        orbit.target.copy(orbit.desiredTarget);
+        orbit.spherical.copy(orbit.desiredSpherical);
+      } else {
+        orbit.target.lerp(orbit.desiredTarget, 0.18);
+        orbit.spherical.radius += (orbit.desiredSpherical.radius - orbit.spherical.radius) * 0.18;
+        orbit.spherical.phi += (orbit.desiredSpherical.phi - orbit.spherical.phi) * 0.18;
+        orbit.spherical.theta += (orbit.desiredSpherical.theta - orbit.spherical.theta) * 0.18;
+      }
+      var offset = new THREE.Vector3().setFromSpherical(orbit.spherical);
+      camera.position.copy(orbit.target).add(offset);
+      camera.lookAt(orbit.target);
+    }
+
+    function panCamera(dx, dy) {
+      var h = Math.max(1, container.clientHeight);
+      var scale = (2 * orbit.desiredSpherical.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))) / h;
+      var right = new THREE.Vector3();
+      var up = new THREE.Vector3();
+      camera.matrix.extractBasis(right, up, new THREE.Vector3());
+      orbit.desiredTarget.addScaledVector(right, -dx * scale);
+      orbit.desiredTarget.addScaledVector(up, dy * scale);
+    }
+
+    var dom = renderer.domElement;
+    dom.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    dom.addEventListener('mousedown', function (e) {
+      orbit.isDragging = true;
+      orbit.prevX = e.clientX;
+      orbit.prevY = e.clientY;
+      orbit.dragMode = (e.button === 2 || e.button === 1 || e.shiftKey || orbit.forcePan) ? 'pan' : 'rotate';
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!orbit.isDragging) return;
+      var dx = e.clientX - orbit.prevX;
+      var dy = e.clientY - orbit.prevY;
+      orbit.prevX = e.clientX;
+      orbit.prevY = e.clientY;
+      if (orbit.dragMode === 'pan') {
+        panCamera(dx, dy);
+      } else {
+        orbit.desiredSpherical.theta -= dx * 0.0065;
+        orbit.desiredSpherical.phi -= dy * 0.0065;
+      }
+    });
+    window.addEventListener('mouseup', function () { orbit.isDragging = false; });
+    dom.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var factor = e.deltaY > 0 ? 1.12 : 0.89;
+      orbit.desiredSpherical.radius *= factor;
+    }, { passive: false });
+
+    dom.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 1) {
+        orbit.isDragging = true;
+        orbit.prevX = e.touches[0].clientX;
+        orbit.prevY = e.touches[0].clientY;
+        orbit.dragMode = orbit.forcePan ? 'pan' : 'rotate';
+      } else if (e.touches.length === 2) {
+        orbit.isDragging = false;
+        var dx = e.touches[0].clientX - e.touches[1].clientX;
+        var dy = e.touches[0].clientY - e.touches[1].clientY;
+        orbit.pinchDist = Math.hypot(dx, dy);
+      }
+    }, { passive: true });
+    dom.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 1 && orbit.isDragging) {
+        var dx = e.touches[0].clientX - orbit.prevX;
+        var dy = e.touches[0].clientY - orbit.prevY;
+        orbit.prevX = e.touches[0].clientX;
+        orbit.prevY = e.touches[0].clientY;
+        if (orbit.dragMode === 'pan') panCamera(dx, dy);
+        else {
+          orbit.desiredSpherical.theta -= dx * 0.007;
+          orbit.desiredSpherical.phi -= dy * 0.007;
+        }
+      } else if (e.touches.length === 2) {
+        var dx2 = e.touches[0].clientX - e.touches[1].clientX;
+        var dy2 = e.touches[0].clientY - e.touches[1].clientY;
+        var dist = Math.hypot(dx2, dy2);
+        if (orbit.pinchDist > 0 && dist > 0) {
+          orbit.desiredSpherical.radius *= (orbit.pinchDist / dist);
+        }
+        orbit.pinchDist = dist;
+      }
+    }, { passive: true });
+
+    var keysPressed = {};
+    window.addEventListener('keydown', function (e) { keysPressed[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', function (e) { keysPressed[e.key.toLowerCase()] = false; });
+
+    function updateKeyboardPan() {
+      var step = 6;
+      if (keysPressed['w'] || keysPressed['arrowup']) panCamera(0, step);
+      if (keysPressed['s'] || keysPressed['arrowdown']) panCamera(0, -step);
+      if (keysPressed['a'] || keysPressed['arrowleft']) panCamera(step, 0);
+      if (keysPressed['d'] || keysPressed['arrowright']) panCamera(-step, 0);
+    }
+
+    window.togglePanMode = function () {
+      orbit.forcePan = !orbit.forcePan;
+      var btn = document.getElementById('btn-pan-mode');
+      btn.classList.toggle('pan-active', orbit.forcePan);
+      container.classList.toggle('pan-mode', orbit.forcePan);
+      btn.textContent = orbit.forcePan ? 'Sposta (Attivo)' : 'Sposta (Pan)';
+    };
+
+    scene.add(new THREE.AmbientLight(0x334155, 1.3));
+    var keyLight = new THREE.DirectionalLight(0xfff1d6, 1.4);
+    keyLight.position.set(10, 18, 14);
+    scene.add(keyLight);
+
+    var starGeo = new THREE.BufferGeometry();
+    var starPos = new Float32Array(700 * 3);
+    for (var i = 0; i < 700; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 180;
+      starPos[i * 3 + 1] = Math.random() * 95 + 6;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 180;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.22 })));
+
+    var solarGroup = new THREE.Group();
+    scene.add(solarGroup);
+
+    var texCanvas = document.createElement('canvas');
+    texCanvas.width = 512; texCanvas.height = 512;
+    var ctx = texCanvas.getContext('2d');
+    ctx.fillStyle = '#a82800';
+    ctx.fillRect(0, 0, 512, 512);
+    for (var g = 0; g < 1600; g++) {
+      var gx = Math.random() * 512;
+      var gy = Math.random() * 512;
+      var gr = 3 + Math.random() * 10;
+      var grad = ctx.createRadialGradient(gx, gy, 0.5, gx, gy, gr);
+      grad.addColorStop(0, 'rgba(255, 205, 80, 0.42)');
+      grad.addColorStop(0.65, 'rgba(225, 85, 12, 0.25)');
+      grad.addColorStop(1, 'rgba(110, 18, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
+    }
+    var photoTex = new THREE.CanvasTexture(texCanvas);
+    photoTex.wrapS = THREE.RepeatWrapping;
+    photoTex.wrapT = THREE.RepeatWrapping;
+    photoTex.repeat.set(5, 5);
+
+    var photosphere = new THREE.Mesh(
+      new THREE.CircleGeometry(30, 64),
+      new THREE.MeshBasicMaterial({ map: photoTex })
+    );
+    photosphere.rotation.x = -Math.PI / 2;
+    solarGroup.add(photosphere);
+
+    function createPolarityFoot(xPos, isPositive) {
+      var foot = new THREE.Group();
+      foot.position.set(xPos, 0.01, 0);
+      var umbra = new THREE.Mesh(
+        new THREE.CircleGeometry(0.95, 36),
+        new THREE.MeshBasicMaterial({ color: isPositive ? 0x1e0804 : 0x050d1e })
+      );
+      umbra.rotation.x = -Math.PI / 2;
+      foot.add(umbra);
+
+      var ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.98, 1.55, 36),
+        new THREE.MeshBasicMaterial({
+          color: isPositive ? 0xf59e0b : 0x38bdf8,
+          side: THREE.DoubleSide, transparent: true, opacity: 0.72
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      foot.add(ring);
+      solarGroup.add(foot);
+    }
+    createPolarityFoot(-7.5, true);
+    createPolarityFoot(7.5, false);
+
+    var rawCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-7.5, 0.0, 0.0),
+      new THREE.Vector3(-6.4, 3.6, 0.55),
+      new THREE.Vector3(-3.3, 6.7, 0.90),
+      new THREE.Vector3(0.0, 7.8, 0.0),
+      new THREE.Vector3(3.3, 6.7, -0.90),
+      new THREE.Vector3(6.4, 3.6, -0.55),
+      new THREE.Vector3(7.5, 0.0, 0.0)
+    ]);
+
+    var ARC_SAMPLES = 2400;
+    var arcS = new Float32Array(ARC_SAMPLES + 1);
+    var arcPoints = new Array(ARC_SAMPLES + 1);
+    var arcTangents = new Array(ARC_SAMPLES + 1);
+    var arcNormals = new Array(ARC_SAMPLES + 1);
+    var arcBinormals = new Array(ARC_SAMPLES + 1);
+
+    arcPoints[0] = rawCurve.getPoint(0);
+    arcS[0] = 0;
+    for (var k = 1; k <= ARC_SAMPLES; k++) {
+      var u = k / ARC_SAMPLES;
+      arcPoints[k] = rawCurve.getPoint(u);
+      arcS[k] = arcS[k - 1] + arcPoints[k].distanceTo(arcPoints[k - 1]);
+    }
+    var TOTAL_ARC_LENGTH = arcS[ARC_SAMPLES];
+
+    var initTan = rawCurve.getTangent(0).normalize();
+    var refUp = new THREE.Vector3(0, 0, 1);
+    var prevN = new THREE.Vector3().crossVectors(refUp, initTan).normalize();
+
+    for (var k = 0; k <= ARC_SAMPLES; k++) {
+      var u = k / ARC_SAMPLES;
+      var T = rawCurve.getTangent(u).normalize();
+      var N = prevN.clone().sub(T.clone().multiplyScalar(prevN.dot(T)));
+      if (N.lengthSq() < 1e-8) N.set(0, 1, 0);
+      N.normalize();
+      prevN.copy(N);
+      var B = new THREE.Vector3().crossVectors(T, N).normalize();
+      arcTangents[k] = T;
+      arcNormals[k] = N;
+      arcBinormals[k] = B;
+    }
+
+    function uFromArcL(l) {
+      if (l <= 0) return 0;
+      if (l >= 1) return 1;
+      var targetDist = l * TOTAL_ARC_LENGTH;
+      var lo = 0, hi = ARC_SAMPLES;
+      while (lo < hi) {
+        var mid = (lo + hi) >> 1;
+        if (arcS[mid] < targetDist) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo === 0) return 0;
+      var s0 = arcS[lo - 1], s1 = arcS[lo];
+      var frac = (s1 > s0) ? (targetDist - s0) / (s1 - s0) : 0;
+      return ((lo - 1) + frac) / ARC_SAMPLES;
+    }
+
+    var _tmpFrame = {
+      pos: new THREE.Vector3(),
+      T: new THREE.Vector3(),
+      N: new THREE.Vector3(),
+      B: new THREE.Vector3()
+    };
+
+    function getArcFrame(l) {
+      var u = uFromArcL(l);
+      var fIdx = u * ARC_SAMPLES;
+      var i0 = Math.min(ARC_SAMPLES - 1, Math.max(0, Math.floor(fIdx)));
+      var alpha = fIdx - i0;
+      _tmpFrame.pos.lerpVectors(arcPoints[i0], arcPoints[i0 + 1], alpha);
+      _tmpFrame.T.lerpVectors(arcTangents[i0], arcTangents[i0 + 1], alpha).normalize();
+      _tmpFrame.N.lerpVectors(arcNormals[i0], arcNormals[i0 + 1], alpha).normalize();
+      _tmpFrame.B.crossVectors(_tmpFrame.T, _tmpFrame.N).normalize();
+      return _tmpFrame;
+    }
+
+    function getTubeRadius(l) {
+      return 0.72 + 0.56 * Math.sin(Math.PI * Math.max(0, Math.min(1, l)));
+    }
+
+    var tubeGroup = new THREE.Group();
+    scene.add(tubeGroup);
+
+    var tubeSegs = 120, tubeRadSegs = 28;
+    var tubeGeo = new THREE.BufferGeometry();
+    var tubeVerts = [];
+    var tubeIdx = [];
+    for (var i = 0; i <= tubeSegs; i++) {
+      var l = i / tubeSegs;
+      var fr = getArcFrame(l);
+      var r = getTubeRadius(l);
+      for (var j = 0; j <= tubeRadSegs; j++) {
+        var ang = (j / tubeRadSegs) * Math.PI * 2;
+        var vx = fr.pos.x + r * (Math.cos(ang) * fr.N.x + Math.sin(ang) * fr.B.x);
+        var vy = fr.pos.y + r * (Math.cos(ang) * fr.N.y + Math.sin(ang) * fr.B.y);
+        var vz = fr.pos.z + r * (Math.cos(ang) * fr.N.z + Math.sin(ang) * fr.B.z);
+        tubeVerts.push(vx, vy, vz);
+      }
+    }
+    for (var i = 0; i < tubeSegs; i++) {
+      for (var j = 0; j < tubeRadSegs; j++) {
+        var a = i * (tubeRadSegs + 1) + j;
+        var b = a + tubeRadSegs + 1;
+        tubeIdx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    tubeGeo.setAttribute('position', new THREE.Float32BufferAttribute(tubeVerts, 3));
+    tubeGeo.setIndex(tubeIdx);
+    tubeGeo.computeVertexNormals();
+    tubeGroup.add(new THREE.Mesh(
+      tubeGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xff6b35, transparent: true, opacity: 0.04,
+        side: THREE.DoubleSide, depthWrite: false
+      })
+    ));
+
+    function buildPhotosphereSection(lPos, ringColor, gridColor) {
+      var secGroup = new THREE.Group();
+      var fr = getArcFrame(lPos);
+      var r = getTubeRadius(lPos);
+      secGroup.position.set(fr.pos.x, 0.025, fr.pos.z);
+
+      var ring = new THREE.Mesh(
+        new THREE.RingGeometry(r * 0.96, r * 1.05, 48),
+        new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      secGroup.add(ring);
+
+      var disc = new THREE.Mesh(
+        new THREE.CircleGeometry(r * 0.96, 48),
+        new THREE.MeshBasicMaterial({ color: gridColor, side: THREE.DoubleSide, transparent: true, opacity: 0.14, depthWrite: false })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      secGroup.add(disc);
+
+      var gridPts = [];
+      for (var g = -2; g <= 2; g++) {
+        var off = (g / 2.5) * r * 0.90;
+        var chord = Math.sqrt(Math.max(0, r * r * 0.90 - off * off));
+        gridPts.push(-chord, 0.005, off, chord, 0.005, off);
+        gridPts.push(off, 0.005, -chord, off, 0.005, chord);
+      }
+      var gridGeo = new THREE.BufferGeometry();
+      gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3));
+      secGroup.add(new THREE.LineSegments(
+        gridGeo,
+        new THREE.LineBasicMaterial({ color: gridColor, transparent: true, opacity: 0.48 })
+      ));
+      scene.add(secGroup);
+    }
+
+    buildPhotosphereSection(0.0, 0x00e676, 0x38bdf8);
+    buildPhotosphereSection(1.0, 0xf59e0b, 0xa855f7);
+
+    var bArrowGroup = new THREE.Group();
+    scene.add(bArrowGroup);
+    var bShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.055, 2.3, 14),
+      new THREE.MeshBasicMaterial({ color: 0x00e676 })
+    );
+    bShaft.rotation.z = -Math.PI / 2;
+    bArrowGroup.add(bShaft);
+    var bTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.17, 0.48, 16),
+      new THREE.MeshBasicMaterial({ color: 0x6ee7b7 })
+    );
+    bTip.rotation.z = -Math.PI / 2;
+    bTip.position.x = 1.35;
+    bArrowGroup.add(bTip);
+
+    var topFr = getArcFrame(0.5);
+    bArrowGroup.position.copy(topFr.pos).addScaledVector(topFr.N, 1.85);
+    var bLabelAnchor = bArrowGroup.position.clone().add(new THREE.Vector3(0, 0.35, 0));
+
+    var guidingGroup = new THREE.Group();
+    var particlesGroup = new THREE.Group();
+    scene.add(guidingGroup);
+    scene.add(particlesGroup);
+
+    var CHANNELS_PER_WAVE = 12;
+    var GUIDE_SEGMENTS = 360;
+    var MAX_TRAIL_POINTS = 2600;
+    var L_START = 0.0;
+    var L_END = 1.0;
+
+    function createMixedOffsets() {
+      var pts = [];
+      var attempts = 0;
+      while (pts.length < CHANNELS_PER_WAVE && attempts < 800) {
+        attempts++;
+        var rad = 0.14 + 0.62 * Math.sqrt(Math.random());
+        var ang = Math.random() * Math.PI * 2;
+        var u = rad * Math.cos(ang);
+        var v = rad * Math.sin(ang);
+        var ok = true;
+        for (var j = 0; j < pts.length; j++) {
+          if (Math.hypot(u - pts[j].u, v - pts[j].v) < 0.25) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) pts.push({ u: u, v: v });
+      }
+      while (pts.length < CHANNELS_PER_WAVE) {
+        var idx = pts.length;
+        var a = (idx / CHANNELS_PER_WAVE) * Math.PI * 2;
+        pts.push({ u: 0.56 * Math.cos(a), v: 0.56 * Math.sin(a) });
+      }
+
+      var types = [true, true, true, true, true, true, false, false, false, false, false, false];
+      for (var i = types.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = types[i]; types[i] = types[j]; types[j] = tmp;
+      }
+
+      var channels = [];
+      for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
+        channels.push({
+          isProton: types[c],
+          uOff: pts[c].u,
+          vOff: pts[c].v,
+          phase0: Math.random() * Math.PI * 2
+        });
+      }
+      return channels;
+    }
+
+    function createWavePacket(waveId) {
+      var wave = {
+        id: waveId,
+        spawnClock: 0,
+        active: false,
+        channels: createMixedOffsets(),
+        items: []
+      };
+
+      for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
+        var ch = wave.channels[c];
+        var isP = ch.isProton;
+
+        var guidePositions = new Float32Array((GUIDE_SEGMENTS + 1) * 3);
+        var guideGeo = new THREE.BufferGeometry();
+        guideGeo.setAttribute('position', new THREE.BufferAttribute(guidePositions, 3));
+        var guideMat = new THREE.LineBasicMaterial({
+          color: isP ? 0x00e676 : 0xa855f7,
+          transparent: true,
+          opacity: 0.85
+        });
+        var guideLine = new THREE.Line(guideGeo, guideMat);
+        guideLine.frustumCulled = false;
+        guidingGroup.add(guideLine);
+
+        var trailPositions = new Float32Array(MAX_TRAIL_POINTS * 3);
+        var trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+        var trailMat = new THREE.LineBasicMaterial({
+          color: isP ? 0xff4081 : 0x00e5ff,
+          transparent: true,
+          opacity: 0.96
+        });
+        var trailLine = new THREE.Line(trailGeo, trailMat);
+        trailLine.frustumCulled = false;
+        particlesGroup.add(trailLine);
+
+        var sphereMat = new THREE.MeshBasicMaterial({
+          color: isP ? 0xff1744 : 0x00b0ff,
+          transparent: true,
+          opacity: 1.0
+        });
+        var mesh = new THREE.Mesh(new THREE.SphereGeometry(isP ? 0.022 : 0.0085, 16, 16), sphereMat);
+        particlesGroup.add(mesh);
+
+        var ringPts = [];
+        for (var r = 0; r <= 48; r++) {
+          var a = (r / 48) * Math.PI * 2;
+          ringPts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+        }
+        var ringMat = new THREE.LineBasicMaterial({
+          color: isP ? 0xfda4af : 0x67e8f9,
+          transparent: true,
+          opacity: 0.72
+        });
+        var larmorRing = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts), ringMat);
+        particlesGroup.add(larmorRing);
+
+        var rVecPositions = new Float32Array(6);
+        var rVecGeo = new THREE.BufferGeometry();
+        rVecGeo.setAttribute('position', new THREE.BufferAttribute(rVecPositions, 3));
+        var rVecMat = new THREE.LineBasicMaterial({
+          color: 0xfacc15,
+          transparent: true,
+          opacity: 0.92
+        });
+        var radiusVec = new THREE.Line(rVecGeo, rVecMat);
+        radiusVec.frustumCulled = false;
+        particlesGroup.add(radiusVec);
+
+        var velArrowMat = new THREE.MeshBasicMaterial({
+          color: isP ? 0xfda4af : 0x67e8f9,
+          transparent: true,
+          opacity: 0.95
+        });
+        var velArrow = new THREE.Mesh(
+          new THREE.ConeGeometry(isP ? 0.011 : 0.0045, isP ? 0.028 : 0.011, 10),
+          velArrowMat
+        );
+        particlesGroup.add(velArrow);
+
+        wave.items.push({
+          guideLine: guideLine,
+          guideGeo: guideGeo,
+          guidePositions: guidePositions,
+          guideMat: guideMat,
+          trailLine: trailLine,
+          trailGeo: trailGeo,
+          trailPositions: trailPositions,
+          trailMat: trailMat,
+          mesh: mesh,
+          sphereMat: sphereMat,
+          larmorRing: larmorRing,
+          ringMat: ringMat,
+          radiusVec: radiusVec,
+          rVecGeo: rVecGeo,
+          rVecPositions: rVecPositions,
+          rVecMat: rVecMat,
+          velArrow: velArrow,
+          velArrowMat: velArrowMat,
+          headPos: new THREE.Vector3(),
+          guidePos: new THREE.Vector3(),
+          activeHead: false
+        });
+      }
+      return wave;
+    }
+
+    var waves = [createWavePacket(0), createWavePacket(1)];
+    var waveClock = 0;
+    var activeWaveIdx = 0;
+
+    var state = {
+      paused: false,
+      scaleMode: 'didactic',
+      baseLarmorP: 0.085,
+      vParallel: 1.00,
+      packetLength: 0.68,
+      timeSpeed: 0.65,
+      currentPreset: 'macro'
+    };
+
+    function spawnWave(idx) {
+      var w = waves[idx];
+      w.spawnClock = waveClock;
+      w.active = true;
+      w.channels = createMixedOffsets();
+    }
+
+    spawnWave(0);
+    waves[0].spawnClock = -0.34;
+    spawnWave(1);
+    waves[1].spawnClock = 0.0;
+    activeWaveIdx = 1;
+
+    function hideWave(w) {
+      for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
+        var it = w.items[c];
+        it.guideLine.visible = false;
+        it.trailLine.visible = false;
+        it.mesh.visible = false;
+        it.larmorRing.visible = false;
+        it.radiusVec.visible = false;
+        it.velArrow.visible = false;
+        it.activeHead = false;
+      }
+    }
+
+    var _centerVec = new THREE.Vector3();
+    var _upAxis = new THREE.Vector3(0, 1, 0);
+    var _velDir = new THREE.Vector3();
+
+    function updateWaves() {
+      var ratio = state.scaleMode === 'didactic' ? 6.0 : 42.8;
+      var rLp = state.baseLarmorP;
+      var rLe = rLp / ratio;
+
+      var pitchP = Math.max(0.008, (rLp * 1.95 * state.vParallel) / TOTAL_ARC_LENGTH);
+      var pitchE = Math.max(0.0022, (rLe * 2.55 * state.vParallel) / TOTAL_ARC_LENGTH);
+      var TWO_PI = Math.PI * 2;
+
+      var L_packet = state.packetLength;
+      var L_gap = 0.24;
+      var periodL = L_packet + L_gap;
+
+      var leadWave = waves[activeWaveIdx];
+      var leadAge = waveClock - leadWave.spawnClock;
+      if (leadAge >= periodL) {
+        activeWaveIdx = 1 - activeWaveIdx;
+        spawnWave(activeWaveIdx);
+      }
+
+      var showGuiding = document.getElementById('chk-guiding').checked;
+
+      for (var wIdx = 0; wIdx < 2; wIdx++) {
+        var w = waves[wIdx];
+        if (!w.active) {
+          hideWave(w);
+          continue;
+        }
+
+        var ageL = waveClock - w.spawnClock;
+        var lHeadRaw = L_START + ageL;
+        var lTailRaw = lHeadRaw - L_packet;
+
+        if (lTailRaw >= L_END) {
+          w.active = false;
+          hideWave(w);
+          continue;
+        }
+
+        var lVisStart = Math.max(L_START, lTailRaw);
+        var lVisEnd = Math.min(L_END, lHeadRaw);
+        var activeSpanL = lVisEnd - lVisStart;
+
+        if (activeSpanL <= 0.002) {
+          hideWave(w);
+          continue;
+        }
+
+        var headInside = (lHeadRaw >= L_START && lHeadRaw <= L_END);
+        var fadeAlpha = 1.0;
+        if (lTailRaw > 0.85) {
+          fadeAlpha = Math.max(0.0, Math.min(1.0, (L_END - lTailRaw) / 0.15));
+        }
+
+        for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
+          var ch = w.channels[c];
+          var it = w.items[c];
+          var isP = ch.isProton;
+          var rL = isP ? rLp : rLe;
+          var pitchL = isP ? pitchP : pitchE;
+          var chargeSign = isP ? -1.0 : 1.0;
+
+          it.guideLine.visible = showGuiding && (fadeAlpha > 0.02);
+          if (it.guideLine.visible) {
+            it.guideMat.opacity = 0.86 * fadeAlpha;
+            for (var g = 0; g <= GUIDE_SEGMENTS; g++) {
+              var lg = lVisStart + (g / GUIDE_SEGMENTS) * activeSpanL;
+              var frg = getArcFrame(lg);
+              var rg = getTubeRadius(lg);
+              var ox = rg * (ch.uOff * frg.N.x + ch.vOff * frg.B.x);
+              var oy = rg * (ch.uOff * frg.N.y + ch.vOff * frg.B.y);
+              var oz = rg * (ch.uOff * frg.N.z + ch.vOff * frg.B.z);
+              it.guidePositions[g * 3] = frg.pos.x + ox;
+              it.guidePositions[g * 3 + 1] = frg.pos.y + oy;
+              it.guidePositions[g * 3 + 2] = frg.pos.z + oz;
+            }
+            it.guideGeo.attributes.position.needsUpdate = true;
+          }
+
+          var totalTurns = activeSpanL / pitchL;
+          var desiredSteps = Math.ceil(totalTurns * 36);
+          var steps = Math.max(120, Math.min(MAX_TRAIL_POINTS - 1, desiredSteps));
+
+          it.trailLine.visible = (fadeAlpha > 0.02);
+          it.trailMat.opacity = 0.96 * fadeAlpha;
+
+          for (var s = 0; s <= steps; s++) {
+            var ls = lVisStart + (s / steps) * activeSpanL;
+            var frs = getArcFrame(ls);
+            var rs = getTubeRadius(ls);
+            var localR = rL * (0.78 + 0.34 * Math.sin(Math.PI * ls));
+            var phase = ch.phase0 + chargeSign * (ls - L_START) * (TWO_PI / pitchL);
+
+            var cx = frs.pos.x + rs * (ch.uOff * frs.N.x + ch.vOff * frs.B.x);
+            var cy = frs.pos.y + rs * (ch.uOff * frs.N.y + ch.vOff * frs.B.y);
+            var cz = frs.pos.z + rs * (ch.uOff * frs.N.z + ch.vOff * frs.B.z);
+
+            var cosP = Math.cos(phase);
+            var sinP = Math.sin(phase);
+
+            it.trailPositions[s * 3] = cx + localR * (cosP * frs.N.x + sinP * frs.B.x);
+            it.trailPositions[s * 3 + 1] = cy + localR * (cosP * frs.N.y + sinP * frs.B.y);
+            it.trailPositions[s * 3 + 2] = cz + localR * (cosP * frs.N.z + sinP * frs.B.z);
+          }
+          it.trailGeo.setDrawRange(0, steps + 1);
+          it.trailGeo.attributes.position.needsUpdate = true;
+
+          it.activeHead = headInside;
+          it.mesh.visible = headInside;
+          it.larmorRing.visible = headInside;
+          it.radiusVec.visible = headInside;
+          it.velArrow.visible = headInside;
+
+          if (headInside) {
+            var frh = getArcFrame(lHeadRaw);
+            var rh = getTubeRadius(lHeadRaw);
+            var localRh = rL * (0.78 + 0.34 * Math.sin(Math.PI * lHeadRaw));
+            var phaseH = ch.phase0 + chargeSign * (lHeadRaw - L_START) * (TWO_PI / pitchL);
+
+            _centerVec.set(
+              frh.pos.x + rh * (ch.uOff * frh.N.x + ch.vOff * frh.B.x),
+              frh.pos.y + rh * (ch.uOff * frh.N.y + ch.vOff * frh.B.y),
+              frh.pos.z + rh * (ch.uOff * frh.N.z + ch.vOff * frh.B.z)
+            );
+            it.guidePos.copy(_centerVec);
+
+            var cosH = Math.cos(phaseH);
+            var sinH = Math.sin(phaseH);
+
+            it.headPos.set(
+              _centerVec.x + localRh * (cosH * frh.N.x + sinH * frh.B.x),
+              _centerVec.y + localRh * (cosH * frh.N.y + sinH * frh.B.y),
+              _centerVec.z + localRh * (cosH * frh.N.z + sinH * frh.B.z)
+            );
+
+            it.mesh.position.copy(it.headPos);
+            var pScale = isP ? (rLp / 0.085) : (rLe / 0.014);
+            it.mesh.scale.setScalar(Math.max(0.28, pScale));
+
+            it.larmorRing.position.copy(_centerVec);
+            it.larmorRing.lookAt(_centerVec.clone().add(frh.T));
+            it.larmorRing.scale.setScalar(localRh);
+
+            it.rVecPositions[0] = _centerVec.x;
+            it.rVecPositions[1] = _centerVec.y;
+            it.rVecPositions[2] = _centerVec.z;
+            it.rVecPositions[3] = it.headPos.x;
+            it.rVecPositions[4] = it.headPos.y;
+            it.rVecPositions[5] = it.headPos.z;
+            it.rVecGeo.attributes.position.needsUpdate = true;
+
+            _velDir.set(
+              chargeSign * (-sinH * frh.N.x + cosH * frh.B.x),
+              chargeSign * (-sinH * frh.N.y + cosH * frh.B.y),
+              chargeSign * (-sinH * frh.N.z + cosH * frh.B.z)
+            ).normalize();
+
+            it.velArrow.position.copy(it.headPos).addScaledVector(_velDir, isP ? 0.024 : 0.008);
+            it.velArrow.quaternion.setFromUnitVectors(_upAxis, _velDir);
+            it.velArrow.scale.setScalar(Math.max(0.28, pScale));
+          }
+        }
+      }
+    }
+
+    function updateTrackedCamera() {
+      if (state.currentPreset === 'macro') return;
+
+      var w = waves[activeWaveIdx];
+      var otherW = waves[1 - activeWaveIdx];
+
+      if (state.currentPreset === 'mid') {
+        var sum = new THREE.Vector3();
+        var count = 0;
+        for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
+          if (w.items[c].activeHead) {
+            sum.add(w.items[c].guidePos);
+            count++;
+          }
+        }
+        if (count > 0) orbit.desiredTarget.lerp(sum.divideScalar(count), 0.14);
+        return;
+      }
+
+      var wantProton = (state.currentPreset === 'proton');
+      var targetItem = null;
+
+      for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
+        if (w.channels[c].isProton === wantProton && w.items[c].activeHead) {
+          targetItem = w.items[c];
+          break;
+        }
+      }
+      if (!targetItem) {
+        for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
+          if (otherW.channels[c].isProton === wantProton && otherW.items[c].activeHead) {
+            targetItem = otherW.items[c];
+            break;
+          }
+        }
+      }
+
+      if (targetItem) {
+        orbit.desiredTarget.lerp(targetItem.guidePos, 0.22);
+      }
+    }
+
+    function updateBLabel() {
+      var proj = bLabelAnchor.clone().project(camera);
+      if (proj.z > 1) {
+        labelBEl.style.display = 'none';
+        return;
+      }
+      var x = (proj.x * 0.5 + 0.5) * container.clientWidth;
+      var y = (-proj.y * 0.5 + 0.5) * container.clientHeight;
+      labelBEl.style.display = 'block';
+      labelBEl.style.left = x + 'px';
+      labelBEl.style.top = y + 'px';
+    }
+
+    window.setCameraPreset = function (preset) {
+      state.currentPreset = preset;
+      ['macro', 'mid', 'proton', 'electron'].forEach(function (p) {
+        document.getElementById('view-' + p).classList.toggle('active', p === preset);
+      });
+
+      var isReal = (state.scaleMode === 'real');
+      var rScale = state.baseLarmorP / 0.085;
+      var stageBadge = document.getElementById('stage-badge');
+      var stageTitle = document.getElementById('stage-title');
+      var stageDesc = document.getElementById('stage-desc');
+
+      if (preset === 'macro') {
+        orbit.desiredTarget.set(0, 3.6, 0);
+        orbit.desiredSpherical.set(20.5, 1.18, 0.14);
+        stageBadge.textContent = 'Scala Macroscopica • Fotosfera → Corona';
+        stageTitle.textContent = 'Tubo di flusso e sezioni sulla fotosfera';
+        stageDesc.innerHTML =
+          'Le particelle entrano dalla sezione sinistra (<strong>y = 0</strong>) e percorrono l’arco verso destra. ' +
+          'Guardando lungo <strong>B⃗</strong>, <strong>p⁺</strong> gira in senso <strong>orario</strong> e <strong>e⁻</strong> in senso <strong>antiorario</strong>.';
+      } else if (preset === 'mid') {
+        orbit.desiredSpherical.set(2.1, 1.30, 0.28);
+        stageBadge.textContent = '12 Canali Mescolati (6p⁺ + 6e⁻)';
+        stageTitle.textContent = 'Chiralità opposte affiancate';
+        stageDesc.innerHTML =
+          'Le frecce tangenziali sui cerchi di Larmor confermano il senso opposto di rotazione: ' +
+          '<strong>orario</strong> (elica sinistrorsa) per <strong>p⁺</strong>, <strong>antiorario</strong> (elica destrorsa) per <strong>e⁻</strong>.';
+      } else if (preset === 'proton') {
+        orbit.desiredSpherical.set(0.54 * rScale, 1.28, 0.34);
+        stageBadge.textContent = 'Protone p⁺ (q = +e)';
+        stageTitle.textContent = 'Rotazione Oraria lungo B⃗ (Elica Sinistrorsa)';
+        stageDesc.innerHTML =
+          'Con carica positiva <strong>q = +e</strong>, la forza <strong>F⃗ = +e(v⃗ × B⃗)</strong> curva il protone in senso <strong>orario</strong> ' +
+          'guardando nel verso del campo magnetico verde <strong>B⃗</strong>.';
+      } else if (preset === 'electron') {
+        var eDist = (isReal ? 0.030 : 0.17) * rScale;
+        orbit.desiredSpherical.set(eDist, 1.28, 0.34);
+        stageBadge.textContent = 'Elettrone e⁻ (q = −e)';
+        stageTitle.textContent = 'Rotazione Antioraria lungo B⃗ (Elica Destrorsa)';
+        stageDesc.innerHTML =
+          'Con carica negativa <strong>q = −e</strong>, la forza <strong>F⃗ = −e(v⃗ × B⃗)</strong> curva l’elettrone in senso <strong>antiorario</strong> ' +
+          'lungo <strong>B⃗</strong>, con raggio di Larmor ' + (isReal ? '<strong>42,8 volte più piccolo</strong>.' : '<strong>6 volte più piccolo</strong>.');
+      }
+    };
+
+    window.setScaleMode = function (mode) {
+      state.scaleMode = mode;
+      document.getElementById('mode-didactic').classList.toggle('active', mode === 'didactic');
+      document.getElementById('mode-real').classList.toggle('active', mode === 'real');
+      document.getElementById('formula-box').innerHTML =
+        mode === 'real'
+          ? 'F⃗ = q(v⃗ × B⃗) &nbsp;|&nbsp; r_L,p / r_L,e = √1836 ≈ 42.8<br>p⁺: orario lungo B⃗ &nbsp;|&nbsp; e⁻: antiorario lungo B⃗'
+          : 'F⃗ = q(v⃗ × B⃗) &nbsp;|&nbsp; Scala Didattica r_L,p : r_L,e = 6 : 1<br>p⁺: orario lungo B⃗ &nbsp;|&nbsp; e⁻: antiorario lungo B⃗';
+      if (state.currentPreset === 'electron') window.setCameraPreset('electron');
+    };
+
+    window.togglePause = function () {
+      state.paused = !state.paused;
+      var btn = document.getElementById('btn-pause');
+      btn.textContent = state.paused ? 'Riprendi' : 'Pausa';
+      btn.classList.toggle('active', state.paused);
+    };
+
+    window.resetCamera = function () {
+      window.setCameraPreset(state.currentPreset);
+    };
+
+    document.getElementById('larmor-slider').addEventListener('input', function (e) {
+      state.baseLarmorP = parseFloat(e.target.value);
+      document.getElementById('larmor-val').textContent = state.baseLarmorP.toFixed(3);
+      if (state.currentPreset === 'proton' || state.currentPreset === 'electron') {
+        window.setCameraPreset(state.currentPreset);
+      }
+    });
+
+    document.getElementById('vpar-slider').addEventListener('input', function (e) {
+      state.vParallel = parseFloat(e.target.value);
+      document.getElementById('vpar-val').textContent = state.vParallel.toFixed(2) + '×';
+    });
+
+    document.getElementById('packlen-slider').addEventListener('input', function (e) {
+      state.packetLength = parseFloat(e.target.value);
+      document.getElementById('packlen-val').textContent = Math.round(state.packetLength * 100) + '% arco';
+    });
+
+    document.getElementById('speed-slider').addEventListener('input', function (e) {
+      state.timeSpeed = parseFloat(e.target.value);
+      document.getElementById('speed-val').textContent = state.timeSpeed.toFixed(2) + '×';
+    });
+
+    document.getElementById('chk-black-bg').addEventListener('change', function (e) {
+      var black = e.target.checked;
+      solarGroup.visible = !black;
+      scene.background.setHex(black ? 0x000000 : 0x050811);
+      scene.fog.color.setHex(black ? 0x000000 : 0x050811);
+    });
+
+    document.getElementById('chk-tube').addEventListener('change', function (e) {
+      tubeGroup.visible = e.target.checked;
+    });
+
+    window.addEventListener('resize', function () {
+      var w = Math.max(1, container.clientWidth);
+      var h = Math.max(1, container.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    syncCamera(true);
+    updateWaves();
+    setTimeout(function () { loaderEl.classList.add('hidden'); }, 150);
+
+    var lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      var dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+
+      if (!state.paused) {
+        waveClock += dt * 0.145 * state.timeSpeed * state.vParallel;
+        photoTex.offset.x += dt * 0.008 * state.timeSpeed;
+        photoTex.offset.y += dt * 0.005 * state.timeSpeed;
+        updateWaves();
+      }
+
+      updateKeyboardPan();
+      updateTrackedCamera();
+      syncCamera(false);
+      updateBLabel();
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  }
+
+  loadThree(0);
+})();
+</script>
+<script src="lingua.js"></script>
+</body>
+</html>
