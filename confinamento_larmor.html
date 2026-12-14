@@ -6,1224 +6,1721 @@
 -->
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title data-en="Magnetic Confinement and Larmor Radii (3D) - The Sun">Confinamento Magnetico e Raggi di Larmor (3D) - Il Sole</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #04060d;
-      color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    #app { position: relative; width: 100%; height: 100%; }
-    #canvas-container { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
-    #canvas-container:active { cursor: grabbing; }
-    #canvas-container.pan-mode { cursor: move; }
-
-    #loader {
-      position: absolute; inset: 0; z-index: 60;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: radial-gradient(circle at center, #0d1526 0%, #03050a 100%);
-      transition: opacity 0.35s ease;
-    }
-    #loader.hidden { opacity: 0; pointer-events: none; }
-    .spinner {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 3px solid rgba(56, 189, 248, 0.25);
-      border-top-color: #38bdf8;
-      animation: spin 0.85s linear infinite;
-      margin-bottom: 12px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .panel {
-      position: absolute;
-      background: rgba(8, 12, 22, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-      z-index: 10;
-    }
-
-    #top-bar {
-      top: 12px; left: 12px; right: 12px;
-      padding: 9px 14px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .title-group h1 { font-size: 15px; font-weight: 700; color: #f8fafc; letter-spacing: 0.01em; }
-    .title-group .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-
-    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .btn {
-      background: rgba(30, 41, 59, 0.92);
-      color: #e2e8f0;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-    .btn:hover { background: rgba(51, 65, 85, 0.98); border-color: rgba(248, 250, 252, 0.55); }
-    .btn.active {
-      background: linear-gradient(135deg, #0284c7, #0369a1);
-      border-color: #7dd3fc;
-      color: #ffffff;
-    }
-    .btn.proton-btn.active { background: linear-gradient(135deg, #e11d48, #9f1239); border-color: #fda4af; }
-    .btn.electron-btn.active { background: linear-gradient(135deg, #0284c7, #075985); border-color: #67e8f9; }
-    .btn.pan-active { background: linear-gradient(135deg, #059669, #065f46); border-color: #6ee7b7; color: #fff; }
-    .btn.scheda-btn { background: linear-gradient(135deg, #1e3a8a, #1d4ed8); border-color: #93c5fd; color: #fff; }
-
-    #hud-left { top: 72px; left: 12px; width: 300px; padding: 12px; }
-    .badge {
-      display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; padding: 3px 8px; border-radius: 999px;
-      background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45);
-      margin-bottom: 6px;
-    }
-    #hud-left h2 { font-size: 13.5px; font-weight: 700; color: #f8fafc; margin-bottom: 5px; }
-    #hud-left p { font-size: 11.5px; line-height: 1.44; color: #cbd5e1; }
-    .formula-box {
-      margin-top: 8px; padding: 7px 9px; border-radius: 8px;
-      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.22);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 10.5px; line-height: 1.45; color: #e2e8f0;
-    }
-
-    #controls { top: 72px; right: 12px; width: 294px; padding: 12px; max-height: calc(100vh - 140px); overflow-y: auto; }
-    .ctrl-group { margin-bottom: 10px; }
-    .ctrl-header { display: flex; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; margin-bottom: 4px; }
-    .ctrl-val { font-family: ui-monospace, monospace; color: #7dd3fc; font-weight: 600; }
-    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
-
-    .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-    .check-row {
-      display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #cbd5e1;
-      margin-top: 6px; cursor: pointer; user-select: none;
-    }
-    .check-row input { accent-color: #38bdf8; cursor: pointer; }
-
-    #bottom-bar {
-      bottom: 12px; left: 12px; right: 12px;
-      padding: 8px 14px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      font-size: 11px; color: #94a3b8;
-    }
-    .legend { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    .legend-item { display: flex; align-items: center; gap: 6px; color: #e2e8f0; font-size: 11px; }
-    .swatch-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    .swatch-line { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
-
-    .label-3d {
-      position: absolute; pointer-events: none; z-index: 8;
-      background: rgba(6, 10, 18, 0.88);
-      border: 1px solid rgba(16, 185, 129, 0.75);
-      color: #6ee7b7; font-size: 11px; font-weight: 700;
-      padding: 3px 8px; border-radius: 6px;
-      transform: translate(-50%, -135%);
-      white-space: nowrap;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.6);
-    }
-
-    @media (max-width: 780px) {
-      #hud-left { display: none; }
-      #controls { width: 256px; top: auto; bottom: 56px; max-height: 44vh; }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-en="Magnetic confinement and Larmor radii">Confinamento magnetico e raggi di Larmor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Caricamento sincrono Three.js r128 con fallback immediato -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        if (typeof window.THREE === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');
+        }
+    </script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020408;
+            font-family: 'Inter', sans-serif;
+            color: #e2e8f0;
+            user-select: none;
+            touch-action: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .glass-panel {
+            background: rgba(8, 12, 22, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.18);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+        }
+    </style>
 </head>
 <body>
-<div id="app">
-  <div id="loader">
-    <div class="spinner"></div>
-    <div id="loader-text" style="font-size:13px; color:#cbd5e1; font-weight:600;">Avvio scena 3D (12 canali: 6p⁺ + 6e⁻)...</div>
-  </div>
 
-  <div id="canvas-container"></div>
-  <div id="label-B" class="label-3d">B⃗ (Direzione Campo: + → −)</div>
+    <!-- Contenitore WebGL 3D -->
+    <div id="canvas-container"></div>
 
-  <div id="top-bar" class="panel">
-    <div class="title-group">
-      <h1>Confinamento Magnetico e Raggi di Larmor — Cap. 5</h1>
-      <div class="sub">12 canali (6p⁺ sinistrorsi / orari + 6e⁻ destrorsi / antiorari lungo B⃗) • Sezioni su fotosfera (y = 0)</div>
-    </div>
-    <div class="preset-row">
-      <button class="btn active" id="view-macro" onclick="setCameraPreset('macro')">1. Tubo Intero</button>
-      <button class="btn" id="view-mid" onclick="setCameraPreset('mid')">2. Fascio (6p⁺ + 6e⁻)</button>
-      <button class="btn proton-btn" id="view-proton" onclick="setCameraPreset('proton')">3. Protone (p⁺)</button>
-      <button class="btn electron-btn" id="view-electron" onclick="setCameraPreset('electron')">4. Elettrone (e⁻)</button>
-      <button class="btn" id="btn-pan-mode" onclick="togglePanMode()">Sposta (Pan)</button>
-      <button class="btn scheda-btn" id="btn-scheda" onclick="if(window.apriScheda) window.apriScheda()">Scheda Fisica</button>
-    </div>
-  </div>
-
-  <div id="hud-left" class="panel">
-    <span class="badge" id="stage-badge">Chiralità Ciclotronica Esatta</span>
-    <h2 id="stage-title">Senso opposto: F⃗ = q (v⃗ × B⃗)</h2>
-    <p id="stage-desc">
-      Guardando nel verso di <strong>B⃗</strong> (da sinistra a destra):<br>
-      • <strong>Protoni (p⁺, q &gt; 0)</strong>: rotazione <strong>oraria</strong> (elica sinistrorsa).<br>
-      • <strong>Elettroni (e⁻, q &lt; 0)</strong>: rotazione <strong>antioraria</strong> veloce (elica destrorsa).
-    </p>
-    <div class="formula-box" id="formula-box">
-      F⃗ = q(v⃗ × B⃗) &nbsp;|&nbsp; r_L = m·v⊥ / (|q|·B)<br>
-      p⁺: ω_p = −eB/m_p (orario)<br>
-      e⁻: ω_e = +eB/m_e (antiorario)
-    </div>
-  </div>
-
-  <div id="controls" class="panel">
-    <div class="toggle-row">
-      <button class="btn active" id="mode-didactic" onclick="setScaleMode('didactic')">Scala Didattica (6:1)</button>
-      <button class="btn" id="mode-real" onclick="setScaleMode('real')">Fisica Reale (42.8:1)</button>
+    <!-- Messaggio diagnostico mostrato solo in caso di assenza di WebGL -->
+    <div id="error-banner" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-6">
+        <div class="glass-panel rounded-2xl p-6 max-w-md text-center border border-rose-500/40">
+            <h2 id="error-title" data-en="3D Rendering Notice" class="text-base font-bold text-rose-400 mb-2">Avviso Rendering 3D</h2>
+            <p id="error-msg" class="text-xs text-slate-300 leading-relaxed"></p>
+        </div>
     </div>
 
-    <div class="ctrl-group">
-      <div class="ctrl-header">
-        <span>Raggio di Larmor Base (r_L,p)</span>
-        <span class="ctrl-val" id="larmor-val">0.085</span>
-      </div>
-      <input type="range" id="larmor-slider" min="0.025" max="0.160" step="0.005" value="0.085" />
+    <!-- Pannello Informativo (In alto a sinistra) -->
+    <div class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 max-w-xs sm:max-w-sm pointer-events-none">
+        <div class="glass-panel rounded-2xl p-3.5 pointer-events-auto">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span id="regime-badge" data-en="1. Full Flux Tube (Macro)" class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                    1. Tubo Intero (Macro)
+                </span>
+                <span id="zoom-factor-badge" class="mono text-xs text-sky-300 font-semibold">
+                    Zoom: 1×
+                </span>
+            </div>
+            <h1 class="text-sm sm:text-base font-bold text-white leading-snug">
+                <span data-en="Photospheric Cross-Sections &amp; Larmor Helices (6+6)">Sezioni sulla Fotosfera &amp; Eliche di Larmor (6+6)</span>
+                <span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span>
+            </h1>
+            <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span></div>
+            <p id="physics-description" class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Dalla <strong>Sezione Iniziazione (Fotosfera Sx, l = 0)</strong> emergono a velocità d'arco uniforme <strong>6 protoni (linee verdi)</strong> e <strong>6 elettroni (linee viola)</strong> che rientrano nella <strong>Sezione Entrata (Fotosfera Dx, l = 1)</strong>.
+            </p>
+            <div class="mt-2.5 pt-2 border-t border-white/10 grid grid-cols-2 gap-1.5 text-[11px]">
+                <div class="bg-white/5 rounded-lg px-2 py-1">
+                    <div class="text-slate-400" data-en="Ratio r&lt;sub&gt;L,p&lt;/sub&gt; / r&lt;sub&gt;L,e&lt;/sub&gt;">Rapporto r<sub>L,p</sub> / r<sub>L,e</sub></div>
+                    <div id="ratio-readout" class="mono font-semibold text-emerald-300">6.0 : 1 (Didattico)</div>
+                </div>
+                <div class="bg-white/5 rounded-lg px-2 py-1">
+                    <div class="text-slate-400" data-en="Section Anchoring">Ancoraggio Sezioni</div>
+                    <div class="mono font-semibold text-amber-300" data-en="Photosphere (y = 0)">Fotosfera (y = 0)</div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="ctrl-group">
-      <div class="ctrl-header">
-        <span>Velocità Parallela (v∥ / Passo)</span>
-        <span class="ctrl-val" id="vpar-val">1.00×</span>
-      </div>
-      <input type="range" id="vpar-slider" min="0.30" max="2.20" step="0.05" value="1.00" />
+    <!-- Pannello Controlli Principali (In alto a destra) -->
+    <div class="fixed top-3 right-3 sm:top-4 sm:right-4 z-20 w-72 sm:w-80">
+        <div class="glass-panel rounded-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span data-en="3D Controls">Controlli 3D</span>
+                </span>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-reset-cam" class="text-[11px] text-sky-300 hover:text-white px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 transition">
+                        <span data-en="Reset Camera">Reset Camera</span>
+                    </button>
+                    <button id="toggle-panel-btn" class="text-[11px] text-slate-300 hover:text-white px-2 py-0.5 rounded bg-white/10 transition">
+                        <span data-en="Collapse">Riduci</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="controls-body" class="p-3.5 space-y-3 max-h-[82vh] overflow-y-auto">
+
+                <!-- 1. Modalità Mouse: Ruota vs Sposta (Pan) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span data-en="Left Mouse Button:">Tasto Sinistro Mouse:</span>
+                        <span class="text-slate-300" data-en="WASD / Arrows = Pan">WASD / Frecce = Sposta</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+                        <button id="btn-mouse-rotate" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40 transition">
+                            <span data-en="Rotate (3D)">Ruota (3D)</span>
+                        </button>
+                        <button id="btn-mouse-pan" class="py-1.5 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+                            <span data-en="Pan (Move)">Sposta (Pan)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Preset Rapidi di Inquadratura e Zoom -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="zoom-slider" data-en="Quick Views &amp; Zoom" class="font-medium text-sky-200">Inquadrature Rapide &amp; Zoom</label>
+                        <span id="zoom-slider-label" class="mono text-[11px] text-sky-300">1×</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-preset="macro" class="preset-zoom-btn py-1.5 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-[11px] font-semibold text-amber-300 border border-amber-500/30 transition text-left">
+                            <span data-en="1. Full Tube">1. Tubo Intero</span>
+                        </button>
+                        <button data-preset="inside" class="preset-zoom-btn py-1.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30 transition text-left">
+                            <span data-en="2. Cross-Section &amp; Bundle">2. Sezione &amp; Fascio</span>
+                        </button>
+                        <button data-preset="proton" class="preset-zoom-btn py-1.5 px-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-[11px] font-semibold text-rose-300 border border-rose-500/30 transition text-left">
+                            <span data-en="3. Proton Focus (p⁺)">3. Focus Protone (p⁺)</span>
+                        </button>
+                        <button data-preset="electron" class="preset-zoom-btn py-1.5 px-2 rounded-lg bg-purple-500/15 hover:bg-purple-500/30 text-[11px] font-semibold text-purple-300 border border-purple-500/30 transition text-left">
+                            <span data-en="4. Electron Focus (e⁻)">4. Focus Elettrone (e⁻)</span>
+                        </button>
+                    </div>
+                    <input id="zoom-slider" type="range" min="0" max="1000" value="0" class="w-full mt-1">
+                </div>
+
+                <!-- 3. Lunghezza Pacchetto / Coda lungo il tubo -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="packet-len-slider" data-en="Packet / Tail Length" class="font-medium text-amber-200">Lunghezza Pacchetto / Coda</label>
+                        <span id="packet-len-label" class="mono text-[11px] text-amber-300">72% Arco</span>
+                    </div>
+                    <input id="packet-len-slider" type="range" min="35" max="92" value="72" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                        <span data-en="Short (35%)">Corta (35%)</span>
+                        <span data-en="Medium (72%)">Media (72%)</span>
+                        <span data-en="Long (92%)">Lunga (92%)</span>
+                    </div>
+                </div>
+
+                <!-- 4. Raggio di Larmor Base (r_Lp) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="larmor-radius-slider" data-en="Base Larmor Radius (r&lt;sub&gt;L,p&lt;/sub&gt;)" class="font-medium text-rose-200">Raggio di Larmor Base (r<sub>L,p</sub>)</label>
+                        <span id="larmor-radius-label" class="mono text-[11px] text-rose-300">0.085 u</span>
+                    </div>
+                    <input id="larmor-radius-slider" type="range" min="35" max="150" value="85" class="w-full">
+                </div>
+
+                <!-- 5. Velocità Parallela (v_∥) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="vpar-slider" data-en="Parallel Velocity (v&lt;sub&gt;∥&lt;/sub&gt; / Pitch)" class="font-medium text-cyan-200">Velocità Parallela (v<sub>∥</sub> / Passo)</label>
+                        <span id="vpar-label" class="mono text-[11px] text-cyan-300">0.35× (Compatto)</span>
+                    </div>
+                    <input id="vpar-slider" type="range" min="15" max="180" value="35" class="w-full">
+                </div>
+
+                <!-- 6. Velocità Tempo (Slow-Mo) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="speed-slider" data-en="Time Speed (Slow-Mo)" class="font-medium text-emerald-200">Velocità Tempo (Slow-Mo)</label>
+                        <span id="speed-label" class="mono text-[11px] text-emerald-300">0.25x</span>
+                    </div>
+                    <input id="speed-slider" type="range" min="0" max="150" value="25" class="w-full">
+                    <div class="grid grid-cols-4 gap-1 pt-0.5">
+                        <button id="btn-play-pause" class="py-1 rounded bg-sky-500/25 hover:bg-sky-500/40 text-[10px] font-semibold text-sky-200 border border-sky-400/40 transition">
+                            <span data-en="Pause">Pausa</span>
+                        </button>
+                        <button data-speed="0.02" class="preset-speed-btn py-1 rounded bg-white/5 hover:bg-white/15 text-[10px] text-emerald-300 border border-white/10 transition">
+                            0.02x
+                        </button>
+                        <button data-speed="0.25" class="preset-speed-btn py-1 rounded bg-white/5 hover:bg-white/15 text-[10px] text-emerald-300 border border-white/10 transition">
+                            0.25x
+                        </button>
+                        <button data-speed="1.00" class="preset-speed-btn py-1 rounded bg-white/5 hover:bg-white/15 text-[10px] text-emerald-300 border border-white/10 transition">
+                            1.00x
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 7. Rapporto tra Raggi di Larmor -->
+                <div class="space-y-1">
+                    <div class="text-[11px] text-slate-400" data-en="Radii Scale (r&lt;sub&gt;L,p&lt;/sub&gt; : r&lt;sub&gt;L,e&lt;/sub&gt;):">Scala Raggi (r<sub>L,p</sub> : r<sub>L,e</sub>):</div>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+                        <button id="btn-ratio-didactic" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition">
+                            <span data-en="Didactic (6:1)">Didattica (6:1)</span>
+                        </button>
+                        <button id="btn-ratio-physical" class="py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition">
+                            <span data-en="True Physical (42.8:1)">Fisica Reale (42.8:1)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 8. Opzioni Visive -->
+                <div class="pt-2 border-t border-white/10 space-y-2 text-xs">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300" data-en="Pure Black Background (Hide Photosphere)">Sfondo Nero Puro (Nascondi Fotosfera)</span>
+                        <input id="chk-hide-sun" type="checkbox" class="accent-sky-400 w-4 h-4 rounded">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300" data-en="Larmor Circle &amp; Radius r&lt;sub&gt;L&lt;/sub&gt;">Cerchio Larmor &amp; Raggio r<sub>L</sub></span>
+                        <input id="chk-larmor-vectors" type="checkbox" checked class="accent-sky-400 w-4 h-4 rounded">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300" data-en="Isolated Magnetic Field Vector B⃗">Vettore Isolato Campo B⃗</span>
+                        <input id="chk-b-vector" type="checkbox" checked class="accent-emerald-400 w-4 h-4 rounded">
+                    </label>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="ctrl-group">
-      <div class="ctrl-header">
-        <span>Lunghezza Pacchetto / Coda</span>
-        <span class="ctrl-val" id="packlen-val">68% arco</span>
-      </div>
-      <input type="range" id="packlen-slider" min="0.40" max="0.90" step="0.02" value="0.68" />
+    <!-- Legenda in Basso -->
+    <div class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-20 flex flex-col sm:flex-row items-center justify-between gap-2 pointer-events-none">
+        <div class="glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-center gap-4 text-xs pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-0.5 bg-[#00e676] shadow-[0_0_6px_#00e676]"></span>
+                <span class="w-3 h-3 rounded-full bg-[#ff1744] shadow-[0_0_8px_#ff4081]"></span>
+                <span data-en="&lt;strong&gt;Proton (p⁺, q &amp;gt; 0)&lt;/strong&gt;: green guide lines, left-handed helix (&lt;strong&gt;clockwise along B⃗&lt;/strong&gt;)"><strong>Protone (p⁺, q &gt; 0)</strong>: linee verdi, elica sinistrorsa (<strong>orario lungo B⃗</strong>)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-0.5 bg-[#a855f7] shadow-[0_0_6px_#a855f7]"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#00b0ff] shadow-[0_0_8px_#00e5ff]"></span>
+                <span data-en="&lt;strong&gt;Electron (e⁻, q &amp;lt; 0)&lt;/strong&gt;: purple guide lines, right-handed helix (&lt;strong&gt;counter-clockwise along B⃗&lt;/strong&gt;)"><strong>Elettrone (e⁻, q &lt; 0)</strong>: linee viola, elica destrorsa (<strong>antiorario lungo B⃗</strong>)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full border-2 border-sky-400 bg-sky-400/20"></span>
+                <span data-en="&lt;strong&gt;Photosphere Left (l=0) → Right (l=1)&lt;/strong&gt; (Tangential v⃗&lt;sub&gt;⊥&lt;/sub&gt; arrows)"><strong>Fotosfera Sx (l=0) → Dx (l=1)</strong> (Frecce v⃗<sub>⊥</sub> tangenziali)</span>
+            </div>
+        </div>
+        <div class="glass-panel rounded-xl px-3 py-1.5 text-[11px] text-slate-400 pointer-events-auto hidden lg:block">
+            <span data-en="Left: Rotate | Right / Shift+Left: Pan | Wheel: Zoom | WASD: Move">Sx: Ruota | Dx / Shift+Sx: Trasla | Rotella: Zoom | WASD: Sposta</span>
+        </div>
     </div>
 
-    <div class="ctrl-group">
-      <div class="ctrl-header">
-        <span>Velocità Tempo (Slow-Mo)</span>
-        <span class="ctrl-val" id="speed-val">0.65×</span>
-      </div>
-      <input type="range" id="speed-slider" min="0.02" max="2.00" step="0.02" value="0.65" />
-    </div>
-
-    <div class="toggle-row" style="margin-top:6px;">
-      <button class="btn" id="btn-pause" onclick="togglePause()">Pausa</button>
-      <button class="btn" onclick="resetCamera()">Centra Vista</button>
-    </div>
-
-    <label class="check-row">
-      <input type="checkbox" id="chk-black-bg" />
-      <span>Sfondo Nero Puro (Nascondi Sole)</span>
-    </label>
-    <label class="check-row">
-      <input type="checkbox" id="chk-guiding" checked />
-      <span>Linee guida B⃗ (6 verdi + 6 viola)</span>
-    </label>
-    <label class="check-row">
-      <input type="checkbox" id="chk-tube" checked />
-      <span>Guaina esterna tubo di flusso</span>
-    </label>
-  </div>
-
-  <div id="bottom-bar" class="panel">
-    <div class="legend">
-      <div class="legend-item"><span class="swatch-line" style="background:#00e676;"></span>Assi B⃗ Protoni (6)</div>
-      <div class="legend-item"><span class="swatch-dot" style="background:#ff1744; box-shadow:0 0 6px #ff4081;"></span>Protone p⁺ (orario lungo B⃗)</div>
-      <div class="legend-item"><span class="swatch-line" style="background:#a855f7;"></span>Assi B⃗ Elettroni (6)</div>
-      <div class="legend-item"><span class="swatch-dot" style="background:#00b0ff; box-shadow:0 0 6px #00e5ff;"></span>Elettrone e⁻ (antiorario lungo B⃗)</div>
-    </div>
-    <div id="nav-hint">Trascina: Ruota • Tasto Dx / Shift / WASD: Sposta • Rotella: Zoom</div>
-  </div>
-</div>
-
-<script src="confinamento_larmor_scheda.js"></script>
-<script>
-(function () {
-  var loaderEl = document.getElementById('loader');
-  var loaderText = document.getElementById('loader-text');
-
-  var cdns = [
-    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
-    'https://unpkg.com/three@0.128.0/build/three.min.js'
-  ];
-
-  function loadThree(idx) {
-    if (window.THREE) {
-      startSimulation();
-      return;
-    }
-    if (idx >= cdns.length) {
-      loaderText.innerHTML = 'Impossibile caricare la libreria 3D Three.js.';
-      return;
-    }
-    var s = document.createElement('script');
-    s.src = cdns[idx];
-    s.onload = function () { startSimulation(); };
-    s.onerror = function () { loadThree(idx + 1); };
-    document.head.appendChild(s);
-  }
-
-  function startSimulation() {
-    var container = document.getElementById('canvas-container');
-    var labelBEl = document.getElementById('label-B');
-
-    var scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050811);
-    scene.fog = new THREE.FogExp2(0x050811, 0.0045);
-
-    var camera = new THREE.PerspectiveCamera(45, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.0005, 500);
-    var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
-    container.appendChild(renderer.domElement);
-
-    var orbit = {
-      target: new THREE.Vector3(0, 3.6, 0),
-      spherical: new THREE.Spherical(20.5, 1.18, 0.14),
-      desiredTarget: new THREE.Vector3(0, 3.6, 0),
-      desiredSpherical: new THREE.Spherical(20.5, 1.18, 0.14),
-      isDragging: false,
-      dragMode: 'rotate',
-      forcePan: false,
-      prevX: 0,
-      prevY: 0,
-      pinchDist: 0
-    };
-
-    function syncCamera(immediate) {
-      orbit.desiredSpherical.phi = Math.max(0.06, Math.min(Math.PI - 0.06, orbit.desiredSpherical.phi));
-      orbit.desiredSpherical.radius = Math.max(0.012, Math.min(90, orbit.desiredSpherical.radius));
-      if (immediate) {
-        orbit.target.copy(orbit.desiredTarget);
-        orbit.spherical.copy(orbit.desiredSpherical);
-      } else {
-        orbit.target.lerp(orbit.desiredTarget, 0.18);
-        orbit.spherical.radius += (orbit.desiredSpherical.radius - orbit.spherical.radius) * 0.18;
-        orbit.spherical.phi += (orbit.desiredSpherical.phi - orbit.spherical.phi) * 0.18;
-        orbit.spherical.theta += (orbit.desiredSpherical.theta - orbit.spherical.theta) * 0.18;
-      }
-      var offset = new THREE.Vector3().setFromSpherical(orbit.spherical);
-      camera.position.copy(orbit.target).add(offset);
-      camera.lookAt(orbit.target);
-    }
-
-    function panCamera(dx, dy) {
-      var h = Math.max(1, container.clientHeight);
-      var scale = (2 * orbit.desiredSpherical.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))) / h;
-      var right = new THREE.Vector3();
-      var up = new THREE.Vector3();
-      camera.matrix.extractBasis(right, up, new THREE.Vector3());
-      orbit.desiredTarget.addScaledVector(right, -dx * scale);
-      orbit.desiredTarget.addScaledVector(up, dy * scale);
-    }
-
-    var dom = renderer.domElement;
-    dom.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    dom.addEventListener('mousedown', function (e) {
-      orbit.isDragging = true;
-      orbit.prevX = e.clientX;
-      orbit.prevY = e.clientY;
-      orbit.dragMode = (e.button === 2 || e.button === 1 || e.shiftKey || orbit.forcePan) ? 'pan' : 'rotate';
-    });
-    window.addEventListener('mousemove', function (e) {
-      if (!orbit.isDragging) return;
-      var dx = e.clientX - orbit.prevX;
-      var dy = e.clientY - orbit.prevY;
-      orbit.prevX = e.clientX;
-      orbit.prevY = e.clientY;
-      if (orbit.dragMode === 'pan') {
-        panCamera(dx, dy);
-      } else {
-        orbit.desiredSpherical.theta -= dx * 0.0065;
-        orbit.desiredSpherical.phi -= dy * 0.0065;
-      }
-    });
-    window.addEventListener('mouseup', function () { orbit.isDragging = false; });
-    dom.addEventListener('wheel', function (e) {
-      e.preventDefault();
-      var factor = e.deltaY > 0 ? 1.12 : 0.89;
-      orbit.desiredSpherical.radius *= factor;
-    }, { passive: false });
-
-    dom.addEventListener('touchstart', function (e) {
-      if (e.touches.length === 1) {
-        orbit.isDragging = true;
-        orbit.prevX = e.touches[0].clientX;
-        orbit.prevY = e.touches[0].clientY;
-        orbit.dragMode = orbit.forcePan ? 'pan' : 'rotate';
-      } else if (e.touches.length === 2) {
-        orbit.isDragging = false;
-        var dx = e.touches[0].clientX - e.touches[1].clientX;
-        var dy = e.touches[0].clientY - e.touches[1].clientY;
-        orbit.pinchDist = Math.hypot(dx, dy);
-      }
-    }, { passive: true });
-    dom.addEventListener('touchmove', function (e) {
-      if (e.touches.length === 1 && orbit.isDragging) {
-        var dx = e.touches[0].clientX - orbit.prevX;
-        var dy = e.touches[0].clientY - orbit.prevY;
-        orbit.prevX = e.touches[0].clientX;
-        orbit.prevY = e.touches[0].clientY;
-        if (orbit.dragMode === 'pan') panCamera(dx, dy);
-        else {
-          orbit.desiredSpherical.theta -= dx * 0.007;
-          orbit.desiredSpherical.phi -= dy * 0.007;
-        }
-      } else if (e.touches.length === 2) {
-        var dx2 = e.touches[0].clientX - e.touches[1].clientX;
-        var dy2 = e.touches[0].clientY - e.touches[1].clientY;
-        var dist = Math.hypot(dx2, dy2);
-        if (orbit.pinchDist > 0 && dist > 0) {
-          orbit.desiredSpherical.radius *= (orbit.pinchDist / dist);
-        }
-        orbit.pinchDist = dist;
-      }
-    }, { passive: true });
-
-    var keysPressed = {};
-    window.addEventListener('keydown', function (e) { keysPressed[e.key.toLowerCase()] = true; });
-    window.addEventListener('keyup', function (e) { keysPressed[e.key.toLowerCase()] = false; });
-
-    function updateKeyboardPan() {
-      var step = 6;
-      if (keysPressed['w'] || keysPressed['arrowup']) panCamera(0, step);
-      if (keysPressed['s'] || keysPressed['arrowdown']) panCamera(0, -step);
-      if (keysPressed['a'] || keysPressed['arrowleft']) panCamera(step, 0);
-      if (keysPressed['d'] || keysPressed['arrowright']) panCamera(-step, 0);
-    }
-
-    window.togglePanMode = function () {
-      orbit.forcePan = !orbit.forcePan;
-      var btn = document.getElementById('btn-pan-mode');
-      btn.classList.toggle('pan-active', orbit.forcePan);
-      container.classList.toggle('pan-mode', orbit.forcePan);
-      btn.textContent = orbit.forcePan ? 'Sposta (Attivo)' : 'Sposta (Pan)';
-    };
-
-    scene.add(new THREE.AmbientLight(0x334155, 1.3));
-    var keyLight = new THREE.DirectionalLight(0xfff1d6, 1.4);
-    keyLight.position.set(10, 18, 14);
-    scene.add(keyLight);
-
-    var starGeo = new THREE.BufferGeometry();
-    var starPos = new Float32Array(700 * 3);
-    for (var i = 0; i < 700; i++) {
-      starPos[i * 3] = (Math.random() - 0.5) * 180;
-      starPos[i * 3 + 1] = Math.random() * 95 + 6;
-      starPos[i * 3 + 2] = (Math.random() - 0.5) * 180;
-    }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.22 })));
-
-    var solarGroup = new THREE.Group();
-    scene.add(solarGroup);
-
-    var texCanvas = document.createElement('canvas');
-    texCanvas.width = 512; texCanvas.height = 512;
-    var ctx = texCanvas.getContext('2d');
-    ctx.fillStyle = '#a82800';
-    ctx.fillRect(0, 0, 512, 512);
-    for (var g = 0; g < 1600; g++) {
-      var gx = Math.random() * 512;
-      var gy = Math.random() * 512;
-      var gr = 3 + Math.random() * 10;
-      var grad = ctx.createRadialGradient(gx, gy, 0.5, gx, gy, gr);
-      grad.addColorStop(0, 'rgba(255, 205, 80, 0.42)');
-      grad.addColorStop(0.65, 'rgba(225, 85, 12, 0.25)');
-      grad.addColorStop(1, 'rgba(110, 18, 0, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
-    }
-    var photoTex = new THREE.CanvasTexture(texCanvas);
-    photoTex.wrapS = THREE.RepeatWrapping;
-    photoTex.wrapT = THREE.RepeatWrapping;
-    photoTex.repeat.set(5, 5);
-
-    var photosphere = new THREE.Mesh(
-      new THREE.CircleGeometry(30, 64),
-      new THREE.MeshBasicMaterial({ map: photoTex })
-    );
-    photosphere.rotation.x = -Math.PI / 2;
-    solarGroup.add(photosphere);
-
-    function createPolarityFoot(xPos, isPositive) {
-      var foot = new THREE.Group();
-      foot.position.set(xPos, 0.01, 0);
-      var umbra = new THREE.Mesh(
-        new THREE.CircleGeometry(0.95, 36),
-        new THREE.MeshBasicMaterial({ color: isPositive ? 0x1e0804 : 0x050d1e })
-      );
-      umbra.rotation.x = -Math.PI / 2;
-      foot.add(umbra);
-
-      var ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.98, 1.55, 36),
-        new THREE.MeshBasicMaterial({
-          color: isPositive ? 0xf59e0b : 0x38bdf8,
-          side: THREE.DoubleSide, transparent: true, opacity: 0.72
-        })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      foot.add(ring);
-      solarGroup.add(foot);
-    }
-    createPolarityFoot(-7.5, true);
-    createPolarityFoot(7.5, false);
-
-    var rawCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-7.5, 0.0, 0.0),
-      new THREE.Vector3(-6.4, 3.6, 0.55),
-      new THREE.Vector3(-3.3, 6.7, 0.90),
-      new THREE.Vector3(0.0, 7.8, 0.0),
-      new THREE.Vector3(3.3, 6.7, -0.90),
-      new THREE.Vector3(6.4, 3.6, -0.55),
-      new THREE.Vector3(7.5, 0.0, 0.0)
-    ]);
-
-    var ARC_SAMPLES = 2400;
-    var arcS = new Float32Array(ARC_SAMPLES + 1);
-    var arcPoints = new Array(ARC_SAMPLES + 1);
-    var arcTangents = new Array(ARC_SAMPLES + 1);
-    var arcNormals = new Array(ARC_SAMPLES + 1);
-    var arcBinormals = new Array(ARC_SAMPLES + 1);
-
-    arcPoints[0] = rawCurve.getPoint(0);
-    arcS[0] = 0;
-    for (var k = 1; k <= ARC_SAMPLES; k++) {
-      var u = k / ARC_SAMPLES;
-      arcPoints[k] = rawCurve.getPoint(u);
-      arcS[k] = arcS[k - 1] + arcPoints[k].distanceTo(arcPoints[k - 1]);
-    }
-    var TOTAL_ARC_LENGTH = arcS[ARC_SAMPLES];
-
-    var initTan = rawCurve.getTangent(0).normalize();
-    var refUp = new THREE.Vector3(0, 0, 1);
-    var prevN = new THREE.Vector3().crossVectors(refUp, initTan).normalize();
-
-    for (var k = 0; k <= ARC_SAMPLES; k++) {
-      var u = k / ARC_SAMPLES;
-      var T = rawCurve.getTangent(u).normalize();
-      var N = prevN.clone().sub(T.clone().multiplyScalar(prevN.dot(T)));
-      if (N.lengthSq() < 1e-8) N.set(0, 1, 0);
-      N.normalize();
-      prevN.copy(N);
-      var B = new THREE.Vector3().crossVectors(T, N).normalize();
-      arcTangents[k] = T;
-      arcNormals[k] = N;
-      arcBinormals[k] = B;
-    }
-
-    function uFromArcL(l) {
-      if (l <= 0) return 0;
-      if (l >= 1) return 1;
-      var targetDist = l * TOTAL_ARC_LENGTH;
-      var lo = 0, hi = ARC_SAMPLES;
-      while (lo < hi) {
-        var mid = (lo + hi) >> 1;
-        if (arcS[mid] < targetDist) lo = mid + 1;
-        else hi = mid;
-      }
-      if (lo === 0) return 0;
-      var s0 = arcS[lo - 1], s1 = arcS[lo];
-      var frac = (s1 > s0) ? (targetDist - s0) / (s1 - s0) : 0;
-      return ((lo - 1) + frac) / ARC_SAMPLES;
-    }
-
-    var _tmpFrame = {
-      pos: new THREE.Vector3(),
-      T: new THREE.Vector3(),
-      N: new THREE.Vector3(),
-      B: new THREE.Vector3()
-    };
-
-    function getArcFrame(l) {
-      var u = uFromArcL(l);
-      var fIdx = u * ARC_SAMPLES;
-      var i0 = Math.min(ARC_SAMPLES - 1, Math.max(0, Math.floor(fIdx)));
-      var alpha = fIdx - i0;
-      _tmpFrame.pos.lerpVectors(arcPoints[i0], arcPoints[i0 + 1], alpha);
-      _tmpFrame.T.lerpVectors(arcTangents[i0], arcTangents[i0 + 1], alpha).normalize();
-      _tmpFrame.N.lerpVectors(arcNormals[i0], arcNormals[i0 + 1], alpha).normalize();
-      _tmpFrame.B.crossVectors(_tmpFrame.T, _tmpFrame.N).normalize();
-      return _tmpFrame;
-    }
-
-    function getTubeRadius(l) {
-      return 0.72 + 0.56 * Math.sin(Math.PI * Math.max(0, Math.min(1, l)));
-    }
-
-    var tubeGroup = new THREE.Group();
-    scene.add(tubeGroup);
-
-    var tubeSegs = 120, tubeRadSegs = 28;
-    var tubeGeo = new THREE.BufferGeometry();
-    var tubeVerts = [];
-    var tubeIdx = [];
-    for (var i = 0; i <= tubeSegs; i++) {
-      var l = i / tubeSegs;
-      var fr = getArcFrame(l);
-      var r = getTubeRadius(l);
-      for (var j = 0; j <= tubeRadSegs; j++) {
-        var ang = (j / tubeRadSegs) * Math.PI * 2;
-        var vx = fr.pos.x + r * (Math.cos(ang) * fr.N.x + Math.sin(ang) * fr.B.x);
-        var vy = fr.pos.y + r * (Math.cos(ang) * fr.N.y + Math.sin(ang) * fr.B.y);
-        var vz = fr.pos.z + r * (Math.cos(ang) * fr.N.z + Math.sin(ang) * fr.B.z);
-        tubeVerts.push(vx, vy, vz);
-      }
-    }
-    for (var i = 0; i < tubeSegs; i++) {
-      for (var j = 0; j < tubeRadSegs; j++) {
-        var a = i * (tubeRadSegs + 1) + j;
-        var b = a + tubeRadSegs + 1;
-        tubeIdx.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-    tubeGeo.setAttribute('position', new THREE.Float32BufferAttribute(tubeVerts, 3));
-    tubeGeo.setIndex(tubeIdx);
-    tubeGeo.computeVertexNormals();
-    tubeGroup.add(new THREE.Mesh(
-      tubeGeo,
-      new THREE.MeshBasicMaterial({
-        color: 0xff6b35, transparent: true, opacity: 0.04,
-        side: THREE.DoubleSide, depthWrite: false
-      })
-    ));
-
-    function buildPhotosphereSection(lPos, ringColor, gridColor) {
-      var secGroup = new THREE.Group();
-      var fr = getArcFrame(lPos);
-      var r = getTubeRadius(lPos);
-      secGroup.position.set(fr.pos.x, 0.025, fr.pos.z);
-
-      var ring = new THREE.Mesh(
-        new THREE.RingGeometry(r * 0.96, r * 1.05, 48),
-        new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      secGroup.add(ring);
-
-      var disc = new THREE.Mesh(
-        new THREE.CircleGeometry(r * 0.96, 48),
-        new THREE.MeshBasicMaterial({ color: gridColor, side: THREE.DoubleSide, transparent: true, opacity: 0.14, depthWrite: false })
-      );
-      disc.rotation.x = -Math.PI / 2;
-      secGroup.add(disc);
-
-      var gridPts = [];
-      for (var g = -2; g <= 2; g++) {
-        var off = (g / 2.5) * r * 0.90;
-        var chord = Math.sqrt(Math.max(0, r * r * 0.90 - off * off));
-        gridPts.push(-chord, 0.005, off, chord, 0.005, off);
-        gridPts.push(off, 0.005, -chord, off, 0.005, chord);
-      }
-      var gridGeo = new THREE.BufferGeometry();
-      gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3));
-      secGroup.add(new THREE.LineSegments(
-        gridGeo,
-        new THREE.LineBasicMaterial({ color: gridColor, transparent: true, opacity: 0.48 })
-      ));
-      scene.add(secGroup);
-    }
-
-    buildPhotosphereSection(0.0, 0x00e676, 0x38bdf8);
-    buildPhotosphereSection(1.0, 0xf59e0b, 0xa855f7);
-
-    var bArrowGroup = new THREE.Group();
-    scene.add(bArrowGroup);
-    var bShaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.055, 0.055, 2.3, 14),
-      new THREE.MeshBasicMaterial({ color: 0x00e676 })
-    );
-    bShaft.rotation.z = -Math.PI / 2;
-    bArrowGroup.add(bShaft);
-    var bTip = new THREE.Mesh(
-      new THREE.ConeGeometry(0.17, 0.48, 16),
-      new THREE.MeshBasicMaterial({ color: 0x6ee7b7 })
-    );
-    bTip.rotation.z = -Math.PI / 2;
-    bTip.position.x = 1.35;
-    bArrowGroup.add(bTip);
-
-    var topFr = getArcFrame(0.5);
-    bArrowGroup.position.copy(topFr.pos).addScaledVector(topFr.N, 1.85);
-    var bLabelAnchor = bArrowGroup.position.clone().add(new THREE.Vector3(0, 0.35, 0));
-
-    var guidingGroup = new THREE.Group();
-    var particlesGroup = new THREE.Group();
-    scene.add(guidingGroup);
-    scene.add(particlesGroup);
-
-    var CHANNELS_PER_WAVE = 12;
-    var GUIDE_SEGMENTS = 360;
-    var MAX_TRAIL_POINTS = 2600;
-    var L_START = 0.0;
-    var L_END = 1.0;
-
-    function createMixedOffsets() {
-      var pts = [];
-      var attempts = 0;
-      while (pts.length < CHANNELS_PER_WAVE && attempts < 800) {
-        attempts++;
-        var rad = 0.14 + 0.62 * Math.sqrt(Math.random());
-        var ang = Math.random() * Math.PI * 2;
-        var u = rad * Math.cos(ang);
-        var v = rad * Math.sin(ang);
-        var ok = true;
-        for (var j = 0; j < pts.length; j++) {
-          if (Math.hypot(u - pts[j].u, v - pts[j].v) < 0.25) {
-            ok = false;
-            break;
-          }
-        }
-        if (ok) pts.push({ u: u, v: v });
-      }
-      while (pts.length < CHANNELS_PER_WAVE) {
-        var idx = pts.length;
-        var a = (idx / CHANNELS_PER_WAVE) * Math.PI * 2;
-        pts.push({ u: 0.56 * Math.cos(a), v: 0.56 * Math.sin(a) });
-      }
-
-      var types = [true, true, true, true, true, true, false, false, false, false, false, false];
-      for (var i = types.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = types[i]; types[i] = types[j]; types[j] = tmp;
-      }
-
-      var channels = [];
-      for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
-        channels.push({
-          isProton: types[c],
-          uOff: pts[c].u,
-          vOff: pts[c].v,
-          phase0: Math.random() * Math.PI * 2
-        });
-      }
-      return channels;
-    }
-
-    function createWavePacket(waveId) {
-      var wave = {
-        id: waveId,
-        spawnClock: 0,
-        active: false,
-        channels: createMixedOffsets(),
-        items: []
-      };
-
-      for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
-        var ch = wave.channels[c];
-        var isP = ch.isProton;
-
-        var guidePositions = new Float32Array((GUIDE_SEGMENTS + 1) * 3);
-        var guideGeo = new THREE.BufferGeometry();
-        guideGeo.setAttribute('position', new THREE.BufferAttribute(guidePositions, 3));
-        var guideMat = new THREE.LineBasicMaterial({
-          color: isP ? 0x00e676 : 0xa855f7,
-          transparent: true,
-          opacity: 0.85
-        });
-        var guideLine = new THREE.Line(guideGeo, guideMat);
-        guideLine.frustumCulled = false;
-        guidingGroup.add(guideLine);
-
-        var trailPositions = new Float32Array(MAX_TRAIL_POINTS * 3);
-        var trailGeo = new THREE.BufferGeometry();
-        trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
-        var trailMat = new THREE.LineBasicMaterial({
-          color: isP ? 0xff4081 : 0x00e5ff,
-          transparent: true,
-          opacity: 0.96
-        });
-        var trailLine = new THREE.Line(trailGeo, trailMat);
-        trailLine.frustumCulled = false;
-        particlesGroup.add(trailLine);
-
-        var sphereMat = new THREE.MeshBasicMaterial({
-          color: isP ? 0xff1744 : 0x00b0ff,
-          transparent: true,
-          opacity: 1.0
-        });
-        var mesh = new THREE.Mesh(new THREE.SphereGeometry(isP ? 0.022 : 0.0085, 16, 16), sphereMat);
-        particlesGroup.add(mesh);
-
-        var ringPts = [];
-        for (var r = 0; r <= 48; r++) {
-          var a = (r / 48) * Math.PI * 2;
-          ringPts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
-        }
-        var ringMat = new THREE.LineBasicMaterial({
-          color: isP ? 0xfda4af : 0x67e8f9,
-          transparent: true,
-          opacity: 0.72
-        });
-        var larmorRing = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts), ringMat);
-        particlesGroup.add(larmorRing);
-
-        var rVecPositions = new Float32Array(6);
-        var rVecGeo = new THREE.BufferGeometry();
-        rVecGeo.setAttribute('position', new THREE.BufferAttribute(rVecPositions, 3));
-        var rVecMat = new THREE.LineBasicMaterial({
-          color: 0xfacc15,
-          transparent: true,
-          opacity: 0.92
-        });
-        var radiusVec = new THREE.Line(rVecGeo, rVecMat);
-        radiusVec.frustumCulled = false;
-        particlesGroup.add(radiusVec);
-
-        var velArrowMat = new THREE.MeshBasicMaterial({
-          color: isP ? 0xfda4af : 0x67e8f9,
-          transparent: true,
-          opacity: 0.95
-        });
-        var velArrow = new THREE.Mesh(
-          new THREE.ConeGeometry(isP ? 0.011 : 0.0045, isP ? 0.028 : 0.011, 10),
-          velArrowMat
-        );
-        particlesGroup.add(velArrow);
-
-        wave.items.push({
-          guideLine: guideLine,
-          guideGeo: guideGeo,
-          guidePositions: guidePositions,
-          guideMat: guideMat,
-          trailLine: trailLine,
-          trailGeo: trailGeo,
-          trailPositions: trailPositions,
-          trailMat: trailMat,
-          mesh: mesh,
-          sphereMat: sphereMat,
-          larmorRing: larmorRing,
-          ringMat: ringMat,
-          radiusVec: radiusVec,
-          rVecGeo: rVecGeo,
-          rVecPositions: rVecPositions,
-          rVecMat: rVecMat,
-          velArrow: velArrow,
-          velArrowMat: velArrowMat,
-          headPos: new THREE.Vector3(),
-          guidePos: new THREE.Vector3(),
-          activeHead: false
-        });
-      }
-      return wave;
-    }
-
-    var waves = [createWavePacket(0), createWavePacket(1)];
-    var waveClock = 0;
-    var activeWaveIdx = 0;
-
-    var state = {
-      paused: false,
-      scaleMode: 'didactic',
-      baseLarmorP: 0.085,
-      vParallel: 1.00,
-      packetLength: 0.68,
-      timeSpeed: 0.65,
-      currentPreset: 'macro'
-    };
-
-    function spawnWave(idx) {
-      var w = waves[idx];
-      w.spawnClock = waveClock;
-      w.active = true;
-      w.channels = createMixedOffsets();
-    }
-
-    spawnWave(0);
-    waves[0].spawnClock = -0.34;
-    spawnWave(1);
-    waves[1].spawnClock = 0.0;
-    activeWaveIdx = 1;
-
-    function hideWave(w) {
-      for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
-        var it = w.items[c];
-        it.guideLine.visible = false;
-        it.trailLine.visible = false;
-        it.mesh.visible = false;
-        it.larmorRing.visible = false;
-        it.radiusVec.visible = false;
-        it.velArrow.visible = false;
-        it.activeHead = false;
-      }
-    }
-
-    var _centerVec = new THREE.Vector3();
-    var _upAxis = new THREE.Vector3(0, 1, 0);
-    var _velDir = new THREE.Vector3();
-
-    function updateWaves() {
-      var ratio = state.scaleMode === 'didactic' ? 6.0 : 42.8;
-      var rLp = state.baseLarmorP;
-      var rLe = rLp / ratio;
-
-      var pitchP = Math.max(0.008, (rLp * 1.95 * state.vParallel) / TOTAL_ARC_LENGTH);
-      var pitchE = Math.max(0.0022, (rLe * 2.55 * state.vParallel) / TOTAL_ARC_LENGTH);
-      var TWO_PI = Math.PI * 2;
-
-      var L_packet = state.packetLength;
-      var L_gap = 0.24;
-      var periodL = L_packet + L_gap;
-
-      var leadWave = waves[activeWaveIdx];
-      var leadAge = waveClock - leadWave.spawnClock;
-      if (leadAge >= periodL) {
-        activeWaveIdx = 1 - activeWaveIdx;
-        spawnWave(activeWaveIdx);
-      }
-
-      var showGuiding = document.getElementById('chk-guiding').checked;
-
-      for (var wIdx = 0; wIdx < 2; wIdx++) {
-        var w = waves[wIdx];
-        if (!w.active) {
-          hideWave(w);
-          continue;
-        }
-
-        var ageL = waveClock - w.spawnClock;
-        var lHeadRaw = L_START + ageL;
-        var lTailRaw = lHeadRaw - L_packet;
-
-        if (lTailRaw >= L_END) {
-          w.active = false;
-          hideWave(w);
-          continue;
-        }
-
-        var lVisStart = Math.max(L_START, lTailRaw);
-        var lVisEnd = Math.min(L_END, lHeadRaw);
-        var activeSpanL = lVisEnd - lVisStart;
-
-        if (activeSpanL <= 0.002) {
-          hideWave(w);
-          continue;
-        }
-
-        var headInside = (lHeadRaw >= L_START && lHeadRaw <= L_END);
-        var fadeAlpha = 1.0;
-        if (lTailRaw > 0.85) {
-          fadeAlpha = Math.max(0.0, Math.min(1.0, (L_END - lTailRaw) / 0.15));
-        }
-
-        for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
-          var ch = w.channels[c];
-          var it = w.items[c];
-          var isP = ch.isProton;
-          var rL = isP ? rLp : rLe;
-          var pitchL = isP ? pitchP : pitchE;
-          var chargeSign = isP ? -1.0 : 1.0;
-
-          it.guideLine.visible = showGuiding && (fadeAlpha > 0.02);
-          if (it.guideLine.visible) {
-            it.guideMat.opacity = 0.86 * fadeAlpha;
-            for (var g = 0; g <= GUIDE_SEGMENTS; g++) {
-              var lg = lVisStart + (g / GUIDE_SEGMENTS) * activeSpanL;
-              var frg = getArcFrame(lg);
-              var rg = getTubeRadius(lg);
-              var ox = rg * (ch.uOff * frg.N.x + ch.vOff * frg.B.x);
-              var oy = rg * (ch.uOff * frg.N.y + ch.vOff * frg.B.y);
-              var oz = rg * (ch.uOff * frg.N.z + ch.vOff * frg.B.z);
-              it.guidePositions[g * 3] = frg.pos.x + ox;
-              it.guidePositions[g * 3 + 1] = frg.pos.y + oy;
-              it.guidePositions[g * 3 + 2] = frg.pos.z + oz;
+    <script>
+        const T = window.T || (it => it);
+        const LOC = window.LANG === 'en' ? 'en-US' : 'it-IT';
+        window.addEventListener('DOMContentLoaded', function () {
+            'use strict';
+
+            const errorBanner = document.getElementById('error-banner');
+            const errorTitle = document.getElementById('error-title');
+            const errorMsg = document.getElementById('error-msg');
+
+            function reportError(title, msg) {
+                errorBanner.classList.remove('hidden');
+                errorTitle.textContent = title;
+                errorMsg.textContent = msg;
             }
-            it.guideGeo.attributes.position.needsUpdate = true;
-          }
 
-          var totalTurns = activeSpanL / pitchL;
-          var desiredSteps = Math.ceil(totalTurns * 36);
-          var steps = Math.max(120, Math.min(MAX_TRAIL_POINTS - 1, desiredSteps));
+            if (typeof window.THREE === 'undefined') {
+                reportError('Libreria 3D non disponibile', 'Impossibile caricare Three.js dal CDN. Verifica la connessione internet e ricarica la pagina.');
+                return;
+            }
 
-          it.trailLine.visible = (fadeAlpha > 0.02);
-          it.trailMat.opacity = 0.96 * fadeAlpha;
+            // --- STATO DELLA SIMULAZIONE ---
+            const state = {
+                sectionStartL: 0.0,         // Sezione Iniziazione (Uscita) ancorata alla fotosfera Sx (y = 0, l = 0)
+                sectionEndL: 1.0,           // Sezione Entrata (Rientro) ancorata alla fotosfera Dx (y = 0, l = 1)
+                packetSpanRatio: 0.72,      // Lunghezza relativa del pacchetto di eliche/linee [0.35 .. 0.92]
+                focusTargetType: 'macro',   // 'macro' | 'section' | 'proton' | 'electron'
+                zoomNorm: 0.0,              // [0 .. 1] -> scala logaritmica di distanza
+                rLarmorBase: 0.085,         // Raggio di Larmor base dei protoni
+                vParallelFactor: 0.35,      // Fattore velocità parallela a B (passo spire)
+                timeScale: 0.25,            // Velocità simulazione [0.00 .. 1.50]
+                isPaused: false,
+                simTime: 0.0,
+                didacticRatio: true,        // true = 6:1, false = 42.8:1
+                hideSun: false,
+                showLarmorVectors: true,
+                showBVector: true,
+                mousePanMode: false
+            };
 
-          for (var s = 0; s <= steps; s++) {
-            var ls = lVisStart + (s / steps) * activeSpanL;
-            var frs = getArcFrame(ls);
-            var rs = getTubeRadius(ls);
-            var localR = rL * (0.78 + 0.34 * Math.sin(Math.PI * ls));
-            var phase = ch.phase0 + chargeSign * (ls - L_START) * (TWO_PI / pitchL);
+            // --- RIFERIMENTI DOM ---
+            const container = document.getElementById('canvas-container');
+            const regimeBadge = document.getElementById('regime-badge');
+            const zoomFactorBadge = document.getElementById('zoom-factor-badge');
+            const physicsDescription = document.getElementById('physics-description');
+            const ratioReadout = document.getElementById('ratio-readout');
 
-            var cx = frs.pos.x + rs * (ch.uOff * frs.N.x + ch.vOff * frs.B.x);
-            var cy = frs.pos.y + rs * (ch.uOff * frs.N.y + ch.vOff * frs.B.y);
-            var cz = frs.pos.z + rs * (ch.uOff * frs.N.z + ch.vOff * frs.B.z);
+            const btnResetCam = document.getElementById('btn-reset-cam');
+            const btnMouseRotate = document.getElementById('btn-mouse-rotate');
+            const btnMousePan = document.getElementById('btn-mouse-pan');
+            const packetLenSlider = document.getElementById('packet-len-slider');
+            const packetLenLabel = document.getElementById('packet-len-label');
+            const larmorRadiusSlider = document.getElementById('larmor-radius-slider');
+            const larmorRadiusLabel = document.getElementById('larmor-radius-label');
+            const vparSlider = document.getElementById('vpar-slider');
+            const vparLabel = document.getElementById('vpar-label');
+            const zoomSlider = document.getElementById('zoom-slider');
+            const zoomSliderLabel = document.getElementById('zoom-slider-label');
+            const speedSlider = document.getElementById('speed-slider');
+            const speedLabel = document.getElementById('speed-label');
+            const btnPlayPause = document.getElementById('btn-play-pause');
+            const btnRatioDidactic = document.getElementById('btn-ratio-didactic');
+            const btnRatioPhysical = document.getElementById('btn-ratio-physical');
 
-            var cosP = Math.cos(phase);
-            var sinP = Math.sin(phase);
+            // --- INIZIALIZZAZIONE RENDERER WEBGL ---
+            function getViewportSize() {
+                const w = container.clientWidth || window.innerWidth || 800;
+                const h = container.clientHeight || window.innerHeight || 600;
+                return { width: w, height: h };
+            }
 
-            it.trailPositions[s * 3] = cx + localR * (cosP * frs.N.x + sinP * frs.B.x);
-            it.trailPositions[s * 3 + 1] = cy + localR * (cosP * frs.N.y + sinP * frs.B.y);
-            it.trailPositions[s * 3 + 2] = cz + localR * (cosP * frs.N.z + sinP * frs.B.z);
-          }
-          it.trailGeo.setDrawRange(0, steps + 1);
-          it.trailGeo.attributes.position.needsUpdate = true;
+            const initSize = getViewportSize();
+            let renderer;
+            try {
+                renderer = new THREE.WebGLRenderer({
+                    antialias: true,
+                    powerPreference: 'high-performance'
+                });
+            } catch (e) {
+                reportError('WebGL non supportato', 'Il dispositivo o browser non supporta WebGL: ' + e.message);
+                return;
+            }
 
-          it.activeHead = headInside;
-          it.mesh.visible = headInside;
-          it.larmorRing.visible = headInside;
-          it.radiusVec.visible = headInside;
-          it.velArrow.visible = headInside;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(initSize.width, initSize.height);
+            renderer.setClearColor(0x020408, 1);
+            container.appendChild(renderer.domElement);
 
-          if (headInside) {
-            var frh = getArcFrame(lHeadRaw);
-            var rh = getTubeRadius(lHeadRaw);
-            var localRh = rL * (0.78 + 0.34 * Math.sin(Math.PI * lHeadRaw));
-            var phaseH = ch.phase0 + chargeSign * (lHeadRaw - L_START) * (TWO_PI / pitchL);
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x020408);
 
-            _centerVec.set(
-              frh.pos.x + rh * (ch.uOff * frh.N.x + ch.vOff * frh.B.x),
-              frh.pos.y + rh * (ch.uOff * frh.N.y + ch.vOff * frh.B.y),
-              frh.pos.z + rh * (ch.uOff * frh.N.z + ch.vOff * frh.B.z)
-            );
-            it.guidePos.copy(_centerVec);
+            const camera = new THREE.PerspectiveCamera(45, initSize.width / initSize.height, 0.0005, 2500);
 
-            var cosH = Math.cos(phaseH);
-            var sinH = Math.sin(phaseH);
+            // --- CONTROLLER ORBITALE 3D AUTONOMO ---
+            const DIST_MIN = 0.015;
+            const DIST_MAX = 120.0;
 
-            it.headPos.set(
-              _centerVec.x + localRh * (cosH * frh.N.x + sinH * frh.B.x),
-              _centerVec.y + localRh * (cosH * frh.N.y + sinH * frh.B.y),
-              _centerVec.z + localRh * (cosH * frh.N.z + sinH * frh.B.z)
-            );
+            const camCtrl = {
+                target: new THREE.Vector3(0, 26.0, 0),
+                desiredTarget: new THREE.Vector3(0, 26.0, 0),
+                spherical: new THREE.Spherical(120.0, 1.18, 0.0),
+                targetSpherical: new THREE.Spherical(120.0, 1.18, 0.0),
+                manualPanOffset: new THREE.Vector3(0, 0, 0),
+                isDragging: false,
+                dragMode: 'rotate',
+                prevX: 0,
+                prevY: 0,
+                pinchDist: 0,
 
-            it.mesh.position.copy(it.headPos);
-            var pScale = isP ? (rLp / 0.085) : (rLe / 0.014);
-            it.mesh.scale.setScalar(Math.max(0.28, pScale));
+                setDistance: function (d) {
+                    const clamped = Math.max(DIST_MIN, Math.min(DIST_MAX, d));
+                    this.spherical.radius = clamped;
+                    this.targetSpherical.radius = clamped;
+                },
 
-            it.larmorRing.position.copy(_centerVec);
-            it.larmorRing.lookAt(_centerVec.clone().add(frh.T));
-            it.larmorRing.scale.setScalar(localRh);
+                applyToCamera: function () {
+                    const damping = 0.16;
+                    this.spherical.radius += (this.targetSpherical.radius - this.spherical.radius) * damping;
+                    this.spherical.phi += (this.targetSpherical.phi - this.spherical.phi) * damping;
+                    this.spherical.theta += (this.targetSpherical.theta - this.spherical.theta) * damping;
 
-            it.rVecPositions[0] = _centerVec.x;
-            it.rVecPositions[1] = _centerVec.y;
-            it.rVecPositions[2] = _centerVec.z;
-            it.rVecPositions[3] = it.headPos.x;
-            it.rVecPositions[4] = it.headPos.y;
-            it.rVecPositions[5] = it.headPos.z;
-            it.rVecGeo.attributes.position.needsUpdate = true;
+                    this.spherical.phi = Math.max(0.05, Math.min(Math.PI - 0.05, this.spherical.phi));
+                    this.spherical.radius = Math.max(DIST_MIN, Math.min(DIST_MAX, this.spherical.radius));
 
-            _velDir.set(
-              chargeSign * (-sinH * frh.N.x + cosH * frh.B.x),
-              chargeSign * (-sinH * frh.N.y + cosH * frh.B.y),
-              chargeSign * (-sinH * frh.N.z + cosH * frh.B.z)
-            ).normalize();
+                    const goal = this.desiredTarget.clone().add(this.manualPanOffset);
+                    this.target.lerp(goal, 0.22);
 
-            it.velArrow.position.copy(it.headPos).addScaledVector(_velDir, isP ? 0.024 : 0.008);
-            it.velArrow.quaternion.setFromUnitVectors(_upAxis, _velDir);
-            it.velArrow.scale.setScalar(Math.max(0.28, pScale));
-          }
-        }
-      }
-    }
+                    const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+                    camera.position.copy(this.target).add(offset);
+                    camera.lookAt(this.target);
 
-    function updateTrackedCamera() {
-      if (state.currentPreset === 'macro') return;
+                    const r = this.spherical.radius;
+                    camera.near = Math.max(0.0002, r * 0.012);
+                    camera.far = Math.max(800, r * 35);
+                    camera.updateProjectionMatrix();
+                },
 
-      var w = waves[activeWaveIdx];
-      var otherW = waves[1 - activeWaveIdx];
+                panByPixels: function (dx, dy) {
+                    const h = container.clientHeight || window.innerHeight || 600;
+                    const fovRad = THREE.MathUtils.degToRad(camera.fov);
+                    const worldPerPixel = (2 * this.spherical.radius * Math.tan(fovRad * 0.5)) / h;
 
-      if (state.currentPreset === 'mid') {
-        var sum = new THREE.Vector3();
-        var count = 0;
-        for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
-          if (w.items[c].activeHead) {
-            sum.add(w.items[c].guidePos);
-            count++;
-          }
-        }
-        if (count > 0) orbit.desiredTarget.lerp(sum.divideScalar(count), 0.14);
-        return;
-      }
+                    const right = new THREE.Vector3();
+                    const up = new THREE.Vector3();
+                    camera.matrix.extractBasis(right, up, new THREE.Vector3());
 
-      var wantProton = (state.currentPreset === 'proton');
-      var targetItem = null;
+                    this.manualPanOffset.addScaledVector(right, -dx * worldPerPixel);
+                    this.manualPanOffset.addScaledVector(up, dy * worldPerPixel);
+                }
+            };
 
-      for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
-        if (w.channels[c].isProton === wantProton && w.items[c].activeHead) {
-          targetItem = w.items[c];
-          break;
-        }
-      }
-      if (!targetItem) {
-        for (var c = 0; c < CHANNELS_PER_WAVE; c++) {
-          if (otherW.channels[c].isProton === wantProton && otherW.items[c].activeHead) {
-            targetItem = otherW.items[c];
-            break;
-          }
-        }
-      }
+            function distToZoomNorm(dist) {
+                const clamped = Math.max(DIST_MIN, Math.min(DIST_MAX, dist));
+                return Math.log(DIST_MAX / clamped) / Math.log(DIST_MAX / DIST_MIN);
+            }
 
-      if (targetItem) {
-        orbit.desiredTarget.lerp(targetItem.guidePos, 0.22);
-      }
-    }
+            function zoomNormToDist(zNorm) {
+                const z = Math.max(0, Math.min(1, zNorm));
+                return DIST_MAX * Math.pow(DIST_MIN / DIST_MAX, z);
+            }
 
-    function updateBLabel() {
-      var proj = bLabelAnchor.clone().project(camera);
-      if (proj.z > 1) {
-        labelBEl.style.display = 'none';
-        return;
-      }
-      var x = (proj.x * 0.5 + 0.5) * container.clientWidth;
-      var y = (-proj.y * 0.5 + 0.5) * container.clientHeight;
-      labelBEl.style.display = 'block';
-      labelBEl.style.left = x + 'px';
-      labelBEl.style.top = y + 'px';
-    }
+            function syncZoomStateFromCamera() {
+                const z = distToZoomNorm(camCtrl.targetSpherical.radius);
+                state.zoomNorm = z;
+                zoomSlider.value = Math.round(z * 1000);
+                updateMultiscaleVisibilityAndHUD();
+            }
 
-    window.setCameraPreset = function (preset) {
-      state.currentPreset = preset;
-      ['macro', 'mid', 'proton', 'electron'].forEach(function (p) {
-        document.getElementById('view-' + p).classList.toggle('active', p === preset);
-      });
+            // Eventi Mouse & Touch sul canvas
+            const domElem = renderer.domElement;
+            domElem.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-      var isReal = (state.scaleMode === 'real');
-      var rScale = state.baseLarmorP / 0.085;
-      var stageBadge = document.getElementById('stage-badge');
-      var stageTitle = document.getElementById('stage-title');
-      var stageDesc = document.getElementById('stage-desc');
+            domElem.addEventListener('mousedown', function (e) {
+                camCtrl.isDragging = true;
+                camCtrl.prevX = e.clientX;
+                camCtrl.prevY = e.clientY;
+                if (e.button === 2 || e.button === 1 || e.shiftKey || state.mousePanMode) {
+                    camCtrl.dragMode = 'pan';
+                } else {
+                    camCtrl.dragMode = 'rotate';
+                }
+            });
 
-      if (preset === 'macro') {
-        orbit.desiredTarget.set(0, 3.6, 0);
-        orbit.desiredSpherical.set(20.5, 1.18, 0.14);
-        stageBadge.textContent = 'Scala Macroscopica • Fotosfera → Corona';
-        stageTitle.textContent = 'Tubo di flusso e sezioni sulla fotosfera';
-        stageDesc.innerHTML =
-          'Le particelle entrano dalla sezione sinistra (<strong>y = 0</strong>) e percorrono l’arco verso destra. ' +
-          'Guardando lungo <strong>B⃗</strong>, <strong>p⁺</strong> gira in senso <strong>orario</strong> e <strong>e⁻</strong> in senso <strong>antiorario</strong>.';
-      } else if (preset === 'mid') {
-        orbit.desiredSpherical.set(2.1, 1.30, 0.28);
-        stageBadge.textContent = '12 Canali Mescolati (6p⁺ + 6e⁻)';
-        stageTitle.textContent = 'Chiralità opposte affiancate';
-        stageDesc.innerHTML =
-          'Le frecce tangenziali sui cerchi di Larmor confermano il senso opposto di rotazione: ' +
-          '<strong>orario</strong> (elica sinistrorsa) per <strong>p⁺</strong>, <strong>antiorario</strong> (elica destrorsa) per <strong>e⁻</strong>.';
-      } else if (preset === 'proton') {
-        orbit.desiredSpherical.set(0.54 * rScale, 1.28, 0.34);
-        stageBadge.textContent = 'Protone p⁺ (q = +e)';
-        stageTitle.textContent = 'Rotazione Oraria lungo B⃗ (Elica Sinistrorsa)';
-        stageDesc.innerHTML =
-          'Con carica positiva <strong>q = +e</strong>, la forza <strong>F⃗ = +e(v⃗ × B⃗)</strong> curva il protone in senso <strong>orario</strong> ' +
-          'guardando nel verso del campo magnetico verde <strong>B⃗</strong>.';
-      } else if (preset === 'electron') {
-        var eDist = (isReal ? 0.030 : 0.17) * rScale;
-        orbit.desiredSpherical.set(eDist, 1.28, 0.34);
-        stageBadge.textContent = 'Elettrone e⁻ (q = −e)';
-        stageTitle.textContent = 'Rotazione Antioraria lungo B⃗ (Elica Destrorsa)';
-        stageDesc.innerHTML =
-          'Con carica negativa <strong>q = −e</strong>, la forza <strong>F⃗ = −e(v⃗ × B⃗)</strong> curva l’elettrone in senso <strong>antiorario</strong> ' +
-          'lungo <strong>B⃗</strong>, con raggio di Larmor ' + (isReal ? '<strong>42,8 volte più piccolo</strong>.' : '<strong>6 volte più piccolo</strong>.');
-      }
-    };
+            window.addEventListener('mousemove', function (e) {
+                if (!camCtrl.isDragging) return;
+                const dx = e.clientX - camCtrl.prevX;
+                const dy = e.clientY - camCtrl.prevY;
+                camCtrl.prevX = e.clientX;
+                camCtrl.prevY = e.clientY;
 
-    window.setScaleMode = function (mode) {
-      state.scaleMode = mode;
-      document.getElementById('mode-didactic').classList.toggle('active', mode === 'didactic');
-      document.getElementById('mode-real').classList.toggle('active', mode === 'real');
-      document.getElementById('formula-box').innerHTML =
-        mode === 'real'
-          ? 'F⃗ = q(v⃗ × B⃗) &nbsp;|&nbsp; r_L,p / r_L,e = √1836 ≈ 42.8<br>p⁺: orario lungo B⃗ &nbsp;|&nbsp; e⁻: antiorario lungo B⃗'
-          : 'F⃗ = q(v⃗ × B⃗) &nbsp;|&nbsp; Scala Didattica r_L,p : r_L,e = 6 : 1<br>p⁺: orario lungo B⃗ &nbsp;|&nbsp; e⁻: antiorario lungo B⃗';
-      if (state.currentPreset === 'electron') window.setCameraPreset('electron');
-    };
+                if (camCtrl.dragMode === 'pan') {
+                    camCtrl.panByPixels(dx, dy);
+                } else {
+                    camCtrl.targetSpherical.theta -= dx * 0.0065;
+                    camCtrl.targetSpherical.phi -= dy * 0.0065;
+                    camCtrl.targetSpherical.phi = Math.max(0.06, Math.min(Math.PI - 0.06, camCtrl.targetSpherical.phi));
+                }
+            });
 
-    window.togglePause = function () {
-      state.paused = !state.paused;
-      var btn = document.getElementById('btn-pause');
-      btn.textContent = state.paused ? 'Riprendi' : 'Pausa';
-      btn.classList.toggle('active', state.paused);
-    };
+            window.addEventListener('mouseup', function () {
+                camCtrl.isDragging = false;
+            });
 
-    window.resetCamera = function () {
-      window.setCameraPreset(state.currentPreset);
-    };
+            domElem.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                const zoomScale = e.deltaY > 0 ? 1.14 : 0.87;
+                camCtrl.targetSpherical.radius = Math.max(
+                    DIST_MIN,
+                    Math.min(DIST_MAX, camCtrl.targetSpherical.radius * zoomScale)
+                );
+                syncZoomStateFromCamera();
+            }, { passive: false });
 
-    document.getElementById('larmor-slider').addEventListener('input', function (e) {
-      state.baseLarmorP = parseFloat(e.target.value);
-      document.getElementById('larmor-val').textContent = state.baseLarmorP.toFixed(3);
-      if (state.currentPreset === 'proton' || state.currentPreset === 'electron') {
-        window.setCameraPreset(state.currentPreset);
-      }
-    });
+            domElem.addEventListener('touchstart', function (e) {
+                if (e.touches.length === 1) {
+                    camCtrl.isDragging = true;
+                    camCtrl.dragMode = state.mousePanMode ? 'pan' : 'rotate';
+                    camCtrl.prevX = e.touches[0].clientX;
+                    camCtrl.prevY = e.touches[0].clientY;
+                } else if (e.touches.length === 2) {
+                    camCtrl.isDragging = false;
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    camCtrl.pinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
 
-    document.getElementById('vpar-slider').addEventListener('input', function (e) {
-      state.vParallel = parseFloat(e.target.value);
-      document.getElementById('vpar-val').textContent = state.vParallel.toFixed(2) + '×';
-    });
+            domElem.addEventListener('touchmove', function (e) {
+                if (e.touches.length === 1 && camCtrl.isDragging) {
+                    const dx = e.touches[0].clientX - camCtrl.prevX;
+                    const dy = e.touches[0].clientY - camCtrl.prevY;
+                    camCtrl.prevX = e.touches[0].clientX;
+                    camCtrl.prevY = e.touches[0].clientY;
+                    if (camCtrl.dragMode === 'pan') {
+                        camCtrl.panByPixels(dx, dy);
+                    } else {
+                        camCtrl.targetSpherical.theta -= dx * 0.007;
+                        camCtrl.targetSpherical.phi -= dy * 0.007;
+                        camCtrl.targetSpherical.phi = Math.max(0.06, Math.min(Math.PI - 0.06, camCtrl.targetSpherical.phi));
+                    }
+                } else if (e.touches.length === 2 && camCtrl.pinchDist > 0) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const newDist = Math.hypot(dx, dy);
+                    const factor = camCtrl.pinchDist / Math.max(10, newDist);
+                    camCtrl.pinchDist = newDist;
+                    camCtrl.targetSpherical.radius = Math.max(
+                        DIST_MIN,
+                        Math.min(DIST_MAX, camCtrl.targetSpherical.radius * factor)
+                    );
+                    syncZoomStateFromCamera();
+                }
+            }, { passive: true });
 
-    document.getElementById('packlen-slider').addEventListener('input', function (e) {
-      state.packetLength = parseFloat(e.target.value);
-      document.getElementById('packlen-val').textContent = Math.round(state.packetLength * 100) + '% arco';
-    });
+            domElem.addEventListener('touchend', function () {
+                camCtrl.isDragging = false;
+                camCtrl.pinchDist = 0;
+            });
 
-    document.getElementById('speed-slider').addEventListener('input', function (e) {
-      state.timeSpeed = parseFloat(e.target.value);
-      document.getElementById('speed-val').textContent = state.timeSpeed.toFixed(2) + '×';
-    });
+            // --- ILLUMINAZIONE ---
+            scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+            const solarKeyLight = new THREE.PointLight(0xff9e44, 2.2, 450);
+            solarKeyLight.position.set(0, -10, 40);
+            scene.add(solarKeyLight);
 
-    document.getElementById('chk-black-bg').addEventListener('change', function (e) {
-      var black = e.target.checked;
-      solarGroup.visible = !black;
-      scene.background.setHex(black ? 0x000000 : 0x050811);
-      scene.fog.color.setHex(black ? 0x000000 : 0x050811);
-    });
+            const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.65);
+            rimLight.position.set(-40, 80, -60);
+            scene.add(rimLight);
 
-    document.getElementById('chk-tube').addEventListener('change', function (e) {
-      tubeGroup.visible = e.target.checked;
-    });
+            // --- CAMPO STELLE ---
+            (function createStarfield() {
+                const starCount = 1400;
+                const starPos = new Float32Array(starCount * 3);
+                for (let i = 0; i < starCount; i++) {
+                    const r = 450 + Math.random() * 550;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                    starPos[i * 3 + 1] = r * Math.cos(phi);
+                    starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+                }
+                const starGeo = new THREE.BufferGeometry();
+                starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+                scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+                    color: 0xcbd5e1,
+                    size: 1.35,
+                    transparent: true,
+                    opacity: 0.55
+                })));
+            })();
 
-    window.addEventListener('resize', function () {
-      var w = Math.max(1, container.clientWidth);
-      var h = Math.max(1, container.clientHeight);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    });
+            // --- SUPERFICIE SOLARE GRANULARE (FOTOSFERA A y = 0) ---
+            const solarGroup = new THREE.Group();
+            scene.add(solarGroup);
 
-    syncCamera(true);
-    updateWaves();
-    setTimeout(function () { loaderEl.classList.add('hidden'); }, 150);
+            (function createPhotosphere() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
 
-    var lastTime = performance.now();
-    function animate(now) {
-      requestAnimationFrame(animate);
-      var dt = Math.min(0.05, (now - lastTime) * 0.001);
-      lastTime = now;
+                const grad = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
+                grad.addColorStop(0, '#ff991f');
+                grad.addColorStop(0.55, '#d9480f');
+                grad.addColorStop(0.88, '#7c2d12');
+                grad.addColorStop(1, '#1c0a04');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 512);
 
-      if (!state.paused) {
-        waveClock += dt * 0.145 * state.timeSpeed * state.vParallel;
-        photoTex.offset.x += dt * 0.008 * state.timeSpeed;
-        photoTex.offset.y += dt * 0.005 * state.timeSpeed;
-        updateWaves();
-      }
+                for (let i = 0; i < 2200; i++) {
+                    const x = Math.random() * 512;
+                    const y = Math.random() * 512;
+                    const rad = 1.5 + Math.random() * 4.5;
+                    ctx.beginPath();
+                    ctx.arc(x, y, rad, 0, Math.PI * 2);
+                    ctx.fillStyle = Math.random() > 0.45 ? 'rgba(255, 215, 115, 0.15)' : 'rgba(90, 20, 5, 0.18)';
+                    ctx.fill();
+                }
 
-      updateKeyboardPan();
-      updateTrackedCamera();
-      syncCamera(false);
-      updateBLabel();
-      renderer.render(scene, camera);
-    }
-    requestAnimationFrame(animate);
-  }
+                [{ x: 145, y: 256 }, { x: 367, y: 256 }].forEach(function (sp) {
+                    const sGrad = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, 34);
+                    sGrad.addColorStop(0, 'rgba(10, 4, 2, 0.95)');
+                    sGrad.addColorStop(0.5, 'rgba(55, 18, 8, 0.75)');
+                    sGrad.addColorStop(1, 'rgba(217, 72, 15, 0)');
+                    ctx.fillStyle = sGrad;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, 34, 0, Math.PI * 2);
+                    ctx.fill();
+                });
 
-  loadThree(0);
-})();
-</script>
-<script src="lingua.js"></script>
+                const diskGeo = new THREE.CircleGeometry(95, 72);
+                diskGeo.rotateX(-Math.PI / 2);
+                const disk = new THREE.Mesh(diskGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
+                disk.position.y = 0.0;
+                solarGroup.add(disk);
+
+                const chromoGeo = new THREE.RingGeometry(92, 102, 72);
+                chromoGeo.rotateX(-Math.PI / 2);
+                const chromo = new THREE.Mesh(chromoGeo, new THREE.MeshBasicMaterial({
+                    color: 0xff3d00,
+                    transparent: true,
+                    opacity: 0.26,
+                    side: THREE.DoubleSide
+                }));
+                chromo.position.y = 0.02;
+                solarGroup.add(chromo);
+            })();
+
+            // --- GEOMETRIA DEL TUBO DI FLUSSO RITORTO (FLUX ROPE) ---
+            // Entrambi i piedi (l = 0 e l = 1) poggiano esattamente sulla fotosfera a y = 0.0
+            const ARC_HALF_SPAN = 34.0;
+            const ARC_HEIGHT = 44.0;
+            const TUBE_RADIUS = 7.5;
+            const FIELD_TWIST_TURNS = 2.5;
+
+            function getRawTubeAxisPoint(s) {
+                const angle = Math.PI * (1.0 - s);
+                const x = ARC_HALF_SPAN * Math.cos(angle);
+                const y = ARC_HEIGHT * Math.sin(angle);
+                const z = 4.2 * Math.sin(Math.PI * s) * Math.cos(Math.PI * s);
+                return new THREE.Vector3(x, y, z);
+            }
+
+            // Parametrizzazione rigorosa a lunghezza d'arco uniforme: l ∈ [0, 1] -> s(l) (2400 campioni)
+            // Garantisce dl/dt = const => velocità tangenziale fisica rigorosamente identica in salita e in discesa
+            const ARC_LUT_SAMPLES = 2400;
+            const arcLengthTable = new Float32Array(ARC_LUT_SAMPLES + 1);
+            (function buildArcLengthTable() {
+                arcLengthTable[0] = 0;
+                let prev = getRawTubeAxisPoint(0);
+                let accum = 0;
+                for (let i = 1; i <= ARC_LUT_SAMPLES; i++) {
+                    const s = i / ARC_LUT_SAMPLES;
+                    const curr = getRawTubeAxisPoint(s);
+                    accum += curr.distanceTo(prev);
+                    arcLengthTable[i] = accum;
+                    prev = curr;
+                }
+                const totalLen = accum || 1;
+                for (let i = 0; i <= ARC_LUT_SAMPLES; i++) {
+                    arcLengthTable[i] /= totalLen;
+                }
+            })();
+
+            function arcLToParamS(l) {
+                if (l <= 0) return 0;
+                if (l >= 1) return 1;
+                let lo = 0;
+                let hi = ARC_LUT_SAMPLES;
+                while (lo < hi - 1) {
+                    const mid = (lo + hi) >> 1;
+                    if (arcLengthTable[mid] < l) {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                const l0 = arcLengthTable[lo];
+                const l1 = arcLengthTable[hi];
+                const t = l1 > l0 ? (l - l0) / (l1 - l0) : 0;
+                return (lo + t) / ARC_LUT_SAMPLES;
+            }
+
+            function getTubeAxisPoint(l) {
+                return getRawTubeAxisPoint(arcLToParamS(l));
+            }
+
+            function getTubeFrame(l) {
+                const eps = 0.0004;
+                const l0 = Math.max(0, l - eps);
+                const l1 = Math.min(1, l + eps);
+                const T = new THREE.Vector3().subVectors(getTubeAxisPoint(l1), getTubeAxisPoint(l0)).normalize();
+                const refZ = new THREE.Vector3(0, 0, 1);
+                // Terna destrorsa ortonormale (N_hat, B_bin, T_hat) tale che N_hat × B_bin = +T_hat
+                const N = new THREE.Vector3().crossVectors(refZ, T).normalize();
+                const B_norm = new THREE.Vector3().crossVectors(T, N).normalize();
+                return { T: T, N: N, B_norm: B_norm };
+            }
+
+            function getFieldLinePointOffset(l, uOff, vOff) {
+                const s = arcLToParamS(l);
+                const center = getRawTubeAxisPoint(s);
+                const frame = getTubeFrame(l);
+                const twistAngle = FIELD_TWIST_TURNS * Math.PI * 2.0 * s;
+                const cosT = Math.cos(twistAngle);
+                const sinT = Math.sin(twistAngle);
+
+                const rotU = uOff * cosT - vOff * sinT;
+                const rotV = uOff * sinT + vOff * cosT;
+
+                return center
+                    .addScaledVector(frame.N, rotU)
+                    .addScaledVector(frame.B_norm, rotV);
+            }
+
+            // --- GUAINA ESTERNA SEMIDIAFANA DEL TUBO ---
+            const tubeShellGroup = new THREE.Group();
+            scene.add(tubeShellGroup);
+
+            let tubeOuterMat, tubeWireMat;
+            (function createFluxTubeShell() {
+                const axisPts = [];
+                for (let i = 0; i <= 140; i++) {
+                    axisPts.push(getTubeAxisPoint(i / 140));
+                }
+                const curve = new THREE.CatmullRomCurve3(axisPts);
+                const tubeGeo = new THREE.TubeGeometry(curve, 140, TUBE_RADIUS, 36, false);
+
+                tubeOuterMat = new THREE.MeshPhongMaterial({
+                    color: 0xff7b29,
+                    emissive: 0x7c2d12,
+                    emissiveIntensity: 0.40,
+                    transparent: true,
+                    opacity: 0.14,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                tubeShellGroup.add(new THREE.Mesh(tubeGeo, tubeOuterMat));
+
+                const wireGeo = new THREE.TubeGeometry(curve, 64, TUBE_RADIUS * 1.002, 20, false);
+                tubeWireMat = new THREE.MeshBasicMaterial({
+                    color: 0xfb923c,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.06,
+                    depthWrite: false
+                });
+                tubeShellGroup.add(new THREE.Mesh(wireGeo, tubeWireMat));
+            })();
+
+            // --- LINEE ESTERNE DEL TUBO DI FLUSSO (SCALA MACRO) ---
+            const outerFieldLinesGroup = new THREE.Group();
+            scene.add(outerFieldLinesGroup);
+
+            (function createOuterFluxLines() {
+                const rings = [0.68, 0.94];
+                rings.forEach(function (rRatio, rIdx) {
+                    const count = rIdx === 0 ? 8 : 12;
+                    for (let k = 0; k < count; k++) {
+                        const baseAngle = (k / count) * Math.PI * 2;
+                        const uOff = TUBE_RADIUS * rRatio * Math.cos(baseAngle);
+                        const vOff = TUBE_RADIUS * rRatio * Math.sin(baseAngle);
+                        const pts = [];
+                        for (let i = 0; i <= 160; i++) {
+                            pts.push(getFieldLinePointOffset(i / 160, uOff, vOff));
+                        }
+                        const lineMat = new THREE.LineBasicMaterial({
+                            color: rIdx === 0 ? 0xf97316 : 0xfdba74,
+                            transparent: true,
+                            opacity: rIdx === 0 ? 0.28 : 0.16
+                        });
+                        outerFieldLinesGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+                    }
+                });
+            })();
+
+            // --- SEZIONI TRASVERSALI SULLA FOTOSFERA: INIZIAZIONE (SX, l=0) ED ENTRATA (DX, l=1) ---
+            const INJECTION_CORE_RADIUS = 0.72;
+            const crossSectionStartGroup = new THREE.Group();
+            const crossSectionEndGroup = new THREE.Group();
+            scene.add(crossSectionStartGroup);
+            scene.add(crossSectionEndGroup);
+
+            function buildPhotosphereSectionVisual(targetGroup, opts) {
+                const coreDiscGeo = new THREE.CircleGeometry(INJECTION_CORE_RADIUS, 72);
+                const coreDiscMat = new THREE.MeshBasicMaterial({
+                    color: opts.discColor,
+                    transparent: true,
+                    opacity: 0.16,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                targetGroup.add(new THREE.Mesh(coreDiscGeo, coreDiscMat));
+
+                const coreRingPts = [];
+                for (let i = 0; i <= 72; i++) {
+                    const a = (i / 72) * Math.PI * 2;
+                    coreRingPts.push(new THREE.Vector3(
+                        INJECTION_CORE_RADIUS * Math.cos(a),
+                        INJECTION_CORE_RADIUS * Math.sin(a),
+                        0
+                    ));
+                }
+                const coreRingLine = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(coreRingPts),
+                    new THREE.LineBasicMaterial({ color: opts.ringColor, transparent: true, opacity: 0.92 })
+                );
+                targetGroup.add(coreRingLine);
+
+                // Reticolo trasversale completo (croce + diagonali + cerchio intermedio)
+                const rMid = INJECTION_CORE_RADIUS * 0.5;
+                const d = INJECTION_CORE_RADIUS * 0.7071;
+                const gridPts = [
+                    new THREE.Vector3(-INJECTION_CORE_RADIUS, 0, 0), new THREE.Vector3(INJECTION_CORE_RADIUS, 0, 0),
+                    new THREE.Vector3(0, -INJECTION_CORE_RADIUS, 0), new THREE.Vector3(0, INJECTION_CORE_RADIUS, 0),
+                    new THREE.Vector3(-d, -d, 0), new THREE.Vector3(d, d, 0),
+                    new THREE.Vector3(-d, d, 0), new THREE.Vector3(d, -d, 0)
+                ];
+                const gridLine = new THREE.LineSegments(
+                    new THREE.BufferGeometry().setFromPoints(gridPts),
+                    new THREE.LineBasicMaterial({ color: opts.ringColor, transparent: true, opacity: 0.30 })
+                );
+                targetGroup.add(gridLine);
+
+                const midRingPts = [];
+                for (let i = 0; i <= 64; i++) {
+                    const a = (i / 64) * Math.PI * 2;
+                    midRingPts.push(new THREE.Vector3(rMid * Math.cos(a), rMid * Math.sin(a), 0));
+                }
+                targetGroup.add(new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(midRingPts),
+                    new THREE.LineBasicMaterial({ color: opts.ringColor, transparent: true, opacity: 0.25 })
+                ));
+
+                const outerRingPts = [];
+                for (let i = 0; i <= 72; i++) {
+                    const a = (i / 72) * Math.PI * 2;
+                    outerRingPts.push(new THREE.Vector3(
+                        TUBE_RADIUS * Math.cos(a),
+                        TUBE_RADIUS * Math.sin(a),
+                        0
+                    ));
+                }
+                const outerRingLine = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(outerRingPts),
+                    new THREE.LineBasicMaterial({ color: opts.outerColor, transparent: true, opacity: 0.35 })
+                );
+                targetGroup.add(outerRingLine);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 520;
+                canvas.height = 88;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = opts.bgFill;
+                ctx.strokeStyle = opts.strokeHex;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.rect(6, 6, 508, 76);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.font = 'bold 27px Inter, sans-serif';
+                ctx.fillStyle = opts.textHex;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(opts.label, 260, 44);
+
+                const spriteTex = new THREE.CanvasTexture(canvas);
+                const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: spriteTex,
+                    transparent: true,
+                    depthTest: false
+                }));
+                sprite.scale.set(0.95, 0.16, 1);
+                sprite.position.set(0, 0.22, INJECTION_CORE_RADIUS + 0.26);
+                targetGroup.add(sprite);
+            }
+
+            buildPhotosphereSectionVisual(crossSectionStartGroup, {
+                discColor: 0x38bdf8,
+                ringColor: 0x00e676,
+                outerColor: 0x38bdf8,
+                bgFill: 'rgba(4, 18, 26, 0.90)',
+                strokeHex: '#00e676',
+                textHex: '#6ee7b7',
+                label: T('Sezione Iniziazione (Fotosfera Sx)', 'Initiation Section (Left Photosphere)')
+            });
+
+            buildPhotosphereSectionVisual(crossSectionEndGroup, {
+                discColor: 0xf59e0b,
+                ringColor: 0xf43f5e,
+                outerColor: 0xf59e0b,
+                bgFill: 'rgba(28, 10, 18, 0.90)',
+                strokeHex: '#f59e0b',
+                textHex: '#fcd34d',
+                label: T('Sezione Entrata (Fotosfera Dx)', 'Entry Section (Right Photosphere)')
+            });
+
+            function updatePhotosphereSectionsTransform() {
+                // Piede sinistro sulla fotosfera (l = 0.0, y = 0)
+                const posStart = getTubeAxisPoint(state.sectionStartL);
+                const frameStart = getTubeFrame(state.sectionStartL);
+                const mStart = new THREE.Matrix4().makeBasis(frameStart.N, frameStart.B_norm, frameStart.T);
+                crossSectionStartGroup.position.copy(posStart);
+                crossSectionStartGroup.position.y = Math.max(0.03, posStart.y + 0.03);
+                crossSectionStartGroup.quaternion.setFromRotationMatrix(mStart);
+
+                // Piede destro sulla fotosfera (l = 1.0, y = 0)
+                const posEnd = getTubeAxisPoint(state.sectionEndL);
+                const frameEnd = getTubeFrame(state.sectionEndL);
+                const mEnd = new THREE.Matrix4().makeBasis(frameEnd.N, frameEnd.B_norm, frameEnd.T);
+                crossSectionEndGroup.position.copy(posEnd);
+                crossSectionEndGroup.position.y = Math.max(0.03, posEnd.y + 0.03);
+                crossSectionEndGroup.quaternion.setFromRotationMatrix(mEnd);
+            }
+
+            // --- UNICO VETTORE 3D ISOLATO "B⃗ (Direzione Campo)" SOSPESO SOPRA LA SOMMITÀ DELL'ARCO ---
+            const bVectorGroup = new THREE.Group();
+            scene.add(bVectorGroup);
+            (function createSingleIsolatedBVector() {
+                const shaftGeo = new THREE.CylinderGeometry(0.022, 0.022, 1.45, 14);
+                shaftGeo.translate(0, 0.725, 0);
+                shaftGeo.rotateX(Math.PI / 2);
+                const shaftMat = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
+                bVectorGroup.add(new THREE.Mesh(shaftGeo, shaftMat));
+
+                const headGeo = new THREE.ConeGeometry(0.068, 0.26, 16);
+                headGeo.translate(0, 0.13, 0);
+                headGeo.rotateX(Math.PI / 2);
+                const headMesh = new THREE.Mesh(headGeo, shaftMat);
+                headMesh.position.set(0, 0, 1.45);
+                bVectorGroup.add(headMesh);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 440;
+                canvas.height = 96;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = 'rgba(4, 18, 12, 0.92)';
+                ctx.strokeStyle = '#00e676';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.rect(6, 6, 428, 84);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.font = 'bold 34px Inter, sans-serif';
+                ctx.fillStyle = '#00ff88';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(T('B⃗ (Direzione Campo)', 'B⃗ (Field Direction)'), 220, 48);
+
+                const spriteTex = new THREE.CanvasTexture(canvas);
+                const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: spriteTex,
+                    transparent: true,
+                    depthTest: false
+                }));
+                sprite.scale.set(1.55, 0.34, 1);
+                sprite.position.set(0, 0.24, 0.72);
+                bVectorGroup.add(sprite);
+            })();
+
+            function updateIsolatedBVector() {
+                bVectorGroup.visible = state.showBVector;
+                const sApex = 0.50;
+                const pStart = getFieldLinePointOffset(sApex - 0.01, 0.0, INJECTION_CORE_RADIUS + 0.65);
+                const pAhead = getFieldLinePointOffset(sApex + 0.01, 0.0, INJECTION_CORE_RADIUS + 0.65);
+                bVectorGroup.position.copy(pStart);
+                bVectorGroup.lookAt(pAhead);
+            }
+
+            // --- PIPELINE CONTINUA SFALSATA DI PACCHETTI (6 PROTONI + 6 ELETTRONI MESCOLATI = 12 CANALI) ---
+            const microGroup = new THREE.Group();
+            scene.add(microGroup);
+
+            const CHANNELS_PER_SPECIES = 6;
+            const TOTAL_CHANNELS = CHANNELS_PER_SPECIES * 2;
+            const BASE_PROTON_REF = 0.085;
+            const RATIO_DIDACTIC = 6.0;
+            const RATIO_PHYSICAL = 42.85;
+            const baseElectronRef = BASE_PROTON_REF / RATIO_DIDACTIC;
+
+            function getProtonLarmorRadius() {
+                return state.rLarmorBase;
+            }
+
+            function getElectronLarmorRadius() {
+                return state.rLarmorBase / (state.didacticRatio ? RATIO_DIDACTIC : RATIO_PHYSICAL);
+            }
+
+            // Genera 12 punti random ben distribuiti e mescolati sul disco della sezione trasversale
+            function generateMixedCrossSectionPoints() {
+                const points = [];
+                const maxR = INJECTION_CORE_RADIUS * 0.88;
+                const minDist = 0.175;
+
+                for (let i = 0; i < TOTAL_CHANNELS; i++) {
+                    let bestU = 0;
+                    let bestV = 0;
+                    let bestMinD = -1;
+
+                    for (let attempt = 0; attempt < 60; attempt++) {
+                        const r = maxR * Math.sqrt(0.05 + 0.95 * Math.random());
+                        const theta = Math.random() * Math.PI * 2;
+                        const candU = r * Math.cos(theta);
+                        const candV = r * Math.sin(theta);
+
+                        let dMin = Infinity;
+                        for (let j = 0; j < points.length; j++) {
+                            const d = Math.hypot(candU - points[j].uOff, candV - points[j].vOff);
+                            if (d < dMin) dMin = d;
+                        }
+
+                        if (dMin >= minDist) {
+                            bestU = candU;
+                            bestV = candV;
+                            break;
+                        }
+                        if (dMin > bestMinD) {
+                            bestMinD = dMin;
+                            bestU = candU;
+                            bestV = candV;
+                        }
+                    }
+
+                    points.push({
+                        uOff: bestU,
+                        vOff: bestV,
+                        phaseInit: Math.random() * Math.PI * 2
+                    });
+                }
+
+                // Mescola casualmente i 12 indici (Fisher-Yates)
+                for (let i = points.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const tmp = points[i];
+                    points[i] = points[j];
+                    points[j] = tmp;
+                }
+
+                return points;
+            }
+
+            // Alta capacità adattiva: almeno 32 vertici per ogni singola spira + 360 segmenti per linea guida
+            const MAX_TRAIL_POINTS = 2600;
+            const GUIDE_LINE_SAMPLES = 360;
+
+            function createGuideLineMesh(hexColor) {
+                const positions = new Float32Array((GUIDE_LINE_SAMPLES + 1) * 3);
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const mat = new THREE.LineBasicMaterial({
+                    color: hexColor,
+                    transparent: true,
+                    opacity: 0.88
+                });
+                const line = new THREE.Line(geo, mat);
+                line.frustumCulled = false;
+                microGroup.add(line);
+                return line;
+            }
+
+            // Buffer Line preallocato ad alta risoluzione con drawRange dinamico (zero allocazioni e curva perfettamente liscia)
+            function createSmoothHelixLineMesh(hexColor) {
+                const positions = new Float32Array(MAX_TRAIL_POINTS * 3);
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geo.setDrawRange(0, 0);
+                const mat = new THREE.LineBasicMaterial({
+                    color: hexColor,
+                    transparent: true,
+                    opacity: 0.96
+                });
+                const line = new THREE.Line(geo, mat);
+                line.frustumCulled = false;
+                microGroup.add(line);
+                return line;
+            }
+
+            function createLarmorCircle(hexColor) {
+                const pts = [];
+                for (let i = 0; i <= 48; i++) {
+                    const a = (i / 48) * Math.PI * 2;
+                    pts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+                }
+                const line = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(pts),
+                    new THREE.LineBasicMaterial({ color: hexColor, transparent: true, opacity: 0.82 })
+                );
+                line.frustumCulled = false;
+                microGroup.add(line);
+                return line;
+            }
+
+            function createRadiusLine() {
+                const geo = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(),
+                    new THREE.Vector3(0.01, 0, 0)
+                ]);
+                const line = new THREE.Line(
+                    geo,
+                    new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 })
+                );
+                line.frustumCulled = false;
+                microGroup.add(line);
+                return line;
+            }
+
+            // Freccia tangenziale 3D orientata lungo v_perp per evidenziare il verso di rotazione ciclotronica
+            function createVPerpArrow(hexColor, baseRadius) {
+                const group = new THREE.Group();
+                const mat = new THREE.MeshBasicMaterial({
+                    color: hexColor,
+                    transparent: true,
+                    opacity: 0.96
+                });
+                const coneLen = baseRadius * 0.68;
+                const coneRad = baseRadius * 0.24;
+                const coneGeo = new THREE.ConeGeometry(coneRad, coneLen, 14);
+                // Ruota il cono affinché la punta guardi lungo +Z (asse lookAt)
+                coneGeo.rotateX(Math.PI / 2);
+                const cone = new THREE.Mesh(coneGeo, mat);
+                group.add(cone);
+
+                group.frustumCulled = false;
+                microGroup.add(group);
+                return { group: group, mat: mat };
+            }
+
+            const protonSphereGeo = new THREE.SphereGeometry(BASE_PROTON_REF * 0.20, 16, 16);
+            const protonHaloGeo = new THREE.SphereGeometry(BASE_PROTON_REF * 0.36, 16, 16);
+            const electronSphereGeo = new THREE.SphereGeometry(baseElectronRef * 0.32, 14, 14);
+            const electronHaloGeo = new THREE.SphereGeometry(baseElectronRef * 0.56, 14, 14);
+
+            // Creazione di 2 pacchetti rigidi sfalsati, ciascuno con 6 Protoni (p+) + 6 Elettroni (e-) = 12 canali
+            const WAVES = [0, 1].map(function (waveIdx) {
+                const particles = [];
+                for (let idx = 0; idx < TOTAL_CHANNELS; idx++) {
+                    const isProton = idx < CHANNELS_PER_SPECIES;
+                    // Forza di Lorentz F = q (v x B):
+                    // Protone (q = +e > 0): sigma_q = -1 -> elica sinistrorsa (gira in senso orario guardando lungo +B)
+                    // Elettrone (q = -e < 0): sigma_q = +1 -> elica destrorsa (gira in senso antiorario guardando lungo +B)
+                    const sigmaQ = isProton ? -1.0 : +1.0;
+
+                    const sphereMat = new THREE.MeshBasicMaterial({
+                        color: isProton ? 0xff1744 : 0x00b0ff,
+                        transparent: true,
+                        opacity: 1.0
+                    });
+                    const haloMat = new THREE.MeshBasicMaterial({
+                        color: isProton ? 0xff4081 : 0x00e5ff,
+                        transparent: true,
+                        opacity: isProton ? 0.36 : 0.45,
+                        depthWrite: false
+                    });
+                    const mesh = new THREE.Mesh(isProton ? protonSphereGeo : electronSphereGeo, sphereMat);
+                    const halo = new THREE.Mesh(isProton ? protonHaloGeo : electronHaloGeo, haloMat);
+                    mesh.add(halo);
+                    mesh.frustumCulled = false;
+                    microGroup.add(mesh);
+
+                    const vPerpArrow = createVPerpArrow(
+                        isProton ? 0xffb3c6 : 0x7dd3fc,
+                        isProton ? BASE_PROTON_REF : baseElectronRef
+                    );
+
+                    particles.push({
+                        type: isProton ? 'proton' : 'electron',
+                        sigmaQ: sigmaQ,
+                        speciesIndex: idx % CHANNELS_PER_SPECIES,
+                        uOff: 0,
+                        vOff: 0,
+                        phaseInit: 0,
+                        mesh: mesh,
+                        sphereMat: sphereMat,
+                        haloMat: haloMat,
+                        guideLine: createGuideLineMesh(isProton ? 0x00e676 : 0xa855f7),
+                        helixLine: createSmoothHelixLineMesh(isProton ? 0xff4081 : 0x00e5ff),
+                        larmorCircle: createLarmorCircle(isProton ? 0xff4081 : 0x00e5ff),
+                        radiusLine: createRadiusLine(),
+                        vPerpArrow: vPerpArrow,
+                        lastHeadPos: new THREE.Vector3(),
+                        lastOpacity: 0.0
+                    });
+                }
+
+                return {
+                    waveIndex: waveIdx,
+                    currentCycleId: -1,
+                    particles: particles
+                };
+            });
+
+            function assignRandomPathsToWave(wave, cycleId) {
+                wave.currentCycleId = cycleId;
+                const mixedPts = generateMixedCrossSectionPoints();
+
+                wave.particles.forEach(function (p, i) {
+                    p.uOff = mixedPts[i].uOff;
+                    p.vOff = mixedPts[i].vOff;
+                    p.phaseInit = mixedPts[i].phaseInit;
+                });
+            }
+
+            // Aggiorna dinamicamente ogni linea guida da lGuideTail fino a lGuideHead (360 segmenti curvi)
+            function updateParticleGuideSegment(p, lGuideTail, lGuideHead) {
+                const posAttr = p.guideLine.geometry.attributes.position;
+                const span = Math.max(0.00001, lGuideHead - lGuideTail);
+                for (let k = 0; k <= GUIDE_LINE_SAMPLES; k++) {
+                    const frac = k / GUIDE_LINE_SAMPLES;
+                    const lVal = lGuideTail + frac * span;
+                    const pt = getFieldLinePointOffset(lVal, p.uOff, p.vOff);
+                    posAttr.setXYZ(k, pt.x, pt.y, pt.z);
+                }
+                posAttr.needsUpdate = true;
+            }
+
+            assignRandomPathsToWave(WAVES[0], 0);
+            assignRandomPathsToWave(WAVES[1], 0);
+
+            function computeHelixPoint(p, lSample, lSection, rL, pitchL) {
+                const gcPos = getFieldLinePointOffset(lSample, p.uOff, p.vOff);
+                const gcAhead = getFieldLinePointOffset(Math.min(0.99999, lSample + 0.00015), p.uOff, p.vOff);
+                const bDir = new THREE.Vector3().subVectors(gcAhead, gcPos).normalize();
+
+                // Terna destrorsa ortonormale locale (n1, n2, bDir) con n1 × n2 = +bDir
+                const frame = getTubeFrame(lSample);
+                const n1 = new THREE.Vector3().subVectors(frame.N, bDir.clone().multiplyScalar(frame.N.dot(bDir))).normalize();
+                const n2 = new THREE.Vector3().crossVectors(bDir, n1).normalize();
+
+                // Fase coerente con la forza di Lorentz: phase(l, t) = phase0 + sigma_q * (l - l0) * (2*PI / pitchL)
+                // Quando la testa avanza con l_head(t) = l0 + v0 * t, sia il moto temporale sia l'elica spaziale
+                // hanno lo stesso identico segno sigma_q (-1 per p+, +1 per e-).
+                const spatialTurns = (lSample - lSection) / pitchL;
+                const phase = p.phaseInit + p.sigmaQ * spatialTurns * (Math.PI * 2.0);
+
+                const cosP = Math.cos(phase);
+                const sinP = Math.sin(phase);
+
+                const pos = gcPos.clone()
+                    .addScaledVector(n1, rL * cosP)
+                    .addScaledVector(n2, rL * sinP);
+
+                // Versore tangenziale della velocità ciclotronica perpendicolare:
+                // d/dt [cos(phase)*n1 + sin(phase)*n2] proporzionale a sigma_q * (-sin(phase)*n1 + cos(phase)*n2)
+                const vPerpDir = new THREE.Vector3()
+                    .addScaledVector(n1, -p.sigmaQ * sinP)
+                    .addScaledVector(n2, p.sigmaQ * cosP)
+                    .normalize();
+
+                return { pos: pos, gcPos: gcPos, bDir: bDir, vPerpDir: vPerpDir };
+            }
+
+            const trackedFocusPos = {
+                proton: new THREE.Vector3(),
+                electron: new THREE.Vector3(),
+                validProton: false,
+                validElectron: false
+            };
+
+            function updateWavePipeline(simT) {
+                const showMicro = state.zoomNorm > 0.14;
+                microGroup.visible = showMicro;
+                if (!showMicro) return;
+
+                const rProton = getProtonLarmorRadius();
+                const rElectron = getElectronLarmorRadius();
+                const pScale = rProton / BASE_PROTON_REF;
+                const eScale = rElectron / baseElectronRef;
+
+                // Passo spaziale in unità d'arco uniforme l
+                const pitchLProton = Math.max(0.0008, 0.0065 * state.vParallelFactor * (rProton / BASE_PROTON_REF));
+                const ratioFactor = state.didacticRatio ? RATIO_DIDACTIC : RATIO_PHYSICAL;
+                const pitchLElectron = Math.max(0.00025, (pitchLProton / ratioFactor) * 1.45);
+
+                const lStartPhoto = state.sectionStartL; // 0.00 (Sezione Iniziazione sulla fotosfera Sx)
+                const lEndPhoto = state.sectionEndL;     // 1.00 (Sezione Entrata sulla fotosfera Dx)
+                const fullArcSpan = lEndPhoto - lStartPhoto;
+
+                // Cinematica rigorosa a velocità uniforme v0 = dl/dt identica per testa e coda
+                const L_packet = fullArcSpan * state.packetSpanRatio;
+                const L_gap = 0.28;
+                const L_cycle = L_packet + L_gap;
+                const v0 = 0.14 * Math.max(0.25, state.vParallelFactor);
+
+                const twoWaveSpan = 2.0 * L_cycle;
+                const travelDist = v0 * simT;
+
+                let bestProtonCandidate = null;
+                let bestProtonScore = -1;
+                let bestElectronCandidate = null;
+                let bestElectronScore = -1;
+
+                WAVES.forEach(function (wave, wIdx) {
+                    const shiftedDist = travelDist + wIdx * L_cycle;
+                    const cycleId = Math.floor(shiftedDist / twoWaveSpan);
+                    const distInCycle = shiftedDist - cycleId * twoWaveSpan;
+
+                    if (wave.currentCycleId !== cycleId) {
+                        assignRandomPathsToWave(wave, cycleId);
+                    }
+
+                    // Testa e coda avanzano alla stessa identica velocità uniforme v0
+                    const lUnclampedHead = lStartPhoto + distInCycle;
+                    const lUnclampedTail = lUnclampedHead - L_packet;
+
+                    const lVisibleHead = Math.min(lEndPhoto, lUnclampedHead);
+                    const lVisibleTail = Math.max(lStartPhoto, lUnclampedTail);
+                    const activeSpanL = lVisibleHead - lVisibleTail;
+
+                    const hasSegment = activeSpanL > 0.0004 && lUnclampedTail < lEndPhoto;
+                    const headInsideTube = lUnclampedHead >= lStartPhoto && lUnclampedHead <= lEndPhoto;
+
+                    // Dissolvenza morbida all'uscita dalla fotosfera Sx e al rientro nella fotosfera Dx
+                    let alpha = 1.0;
+                    if (distInCycle < 0.03) {
+                        alpha = Math.max(0, distInCycle / 0.03);
+                    } else if (lUnclampedTail > lEndPhoto - 0.06) {
+                        alpha = Math.max(0, (lEndPhoto - lUnclampedTail) / 0.06);
+                    }
+
+                    wave.particles.forEach(function (p) {
+                        const isProton = p.type === 'proton';
+                        const rL = isProton ? rProton : rElectron;
+                        const pitchL = isProton ? pitchLProton : pitchLElectron;
+
+                        p.mesh.visible = hasSegment && headInsideTube && alpha > 0.015;
+                        p.helixLine.visible = hasSegment && alpha > 0.015;
+                        p.guideLine.visible = hasSegment && alpha > 0.015;
+
+                        if (!hasSegment || alpha <= 0.015) {
+                            p.helixLine.geometry.setDrawRange(0, 0);
+                            p.larmorCircle.visible = false;
+                            p.radiusLine.visible = false;
+                            p.lastOpacity = 0;
+                            return;
+                        }
+
+                        // 1. Aggiorna la linea guida verde/viola con 360 segmenti curvi
+                        updateParticleGuideSegment(p, lVisibleTail, lVisibleHead);
+                        p.guideLine.material.opacity = 0.88 * alpha;
+
+                        // 2. Campionamento adattivo ad alta risoluzione: almeno 32 vertici per ogni singola spira
+                        const totalTurns = activeSpanL / pitchL;
+                        const numSamples = Math.min(
+                            MAX_TRAIL_POINTS - 1,
+                            Math.max(120, Math.ceil(totalTurns * 32))
+                        );
+
+                        const helixPosAttr = p.helixLine.geometry.attributes.position;
+                        for (let i = 0; i <= numSamples; i++) {
+                            const frac = i / numSamples;
+                            const lSample = lVisibleTail + frac * activeSpanL;
+                            const pt = computeHelixPoint(p, lSample, lStartPhoto, rL, pitchL).pos;
+                            helixPosAttr.setXYZ(i, pt.x, pt.y, pt.z);
+                        }
+                        helixPosAttr.needsUpdate = true;
+                        p.helixLine.geometry.setDrawRange(0, numSamples + 1);
+                        p.helixLine.material.opacity = 0.96 * alpha;
+
+                        p.sphereMat.opacity = alpha;
+                        p.haloMat.opacity = (isProton ? 0.36 : 0.45) * alpha;
+
+                        const headState = computeHelixPoint(p, lVisibleHead, lStartPhoto, rL, pitchL);
+                        p.mesh.position.copy(headState.pos);
+                        p.mesh.scale.setScalar(isProton ? pScale : eScale);
+                        p.lastHeadPos.copy(headState.pos);
+                        p.lastOpacity = alpha;
+
+                        if (p.speciesIndex === 0 && headInsideTube && alpha > bestProtonScore && isProton) {
+                            bestProtonScore = alpha;
+                            bestProtonCandidate = headState.gcPos.clone();
+                        }
+                        if (p.speciesIndex === 0 && headInsideTube && alpha > bestElectronScore && !isProton) {
+                            bestElectronScore = alpha;
+                            bestElectronCandidate = headState.gcPos.clone();
+                        }
+
+                        const showVec = state.showLarmorVectors && state.zoomNorm > 0.42 && headInsideTube && alpha > 0.25;
+                        p.larmorCircle.visible = showVec;
+                        p.radiusLine.visible = showVec;
+                        p.vPerpArrow.group.visible = showVec;
+                        if (showVec) {
+                            p.larmorCircle.position.copy(headState.gcPos);
+                            p.larmorCircle.lookAt(headState.gcPos.clone().add(headState.bDir));
+                            p.larmorCircle.scale.setScalar(rL);
+                            p.larmorCircle.material.opacity = 0.85 * alpha;
+
+                            const rAttr = p.radiusLine.geometry.attributes.position;
+                            rAttr.setXYZ(0, headState.gcPos.x, headState.gcPos.y, headState.gcPos.z);
+                            rAttr.setXYZ(1, headState.pos.x, headState.pos.y, headState.pos.z);
+                            rAttr.needsUpdate = true;
+                            p.radiusLine.material.opacity = 0.95 * alpha;
+
+                            // Posiziona la freccia tangenziale v_perp sulla circonferenza di Larmor lungo il verso istantaneo di rotazione
+                            const arrowPos = headState.pos.clone().addScaledVector(headState.vPerpDir, rL * 0.32);
+                            p.vPerpArrow.group.position.copy(arrowPos);
+                            p.vPerpArrow.group.lookAt(arrowPos.clone().add(headState.vPerpDir));
+                            p.vPerpArrow.group.scale.setScalar(isProton ? pScale : eScale);
+                            p.vPerpArrow.mat.opacity = 0.96 * alpha;
+                        }
+                    });
+                });
+
+                if (bestProtonCandidate) {
+                    if (!trackedFocusPos.validProton) {
+                        trackedFocusPos.proton.copy(bestProtonCandidate);
+                        trackedFocusPos.validProton = true;
+                    } else {
+                        trackedFocusPos.proton.lerp(bestProtonCandidate, 0.14);
+                    }
+                }
+                if (bestElectronCandidate) {
+                    if (!trackedFocusPos.validElectron) {
+                        trackedFocusPos.electron.copy(bestElectronCandidate);
+                        trackedFocusPos.validElectron = true;
+                    } else {
+                        trackedFocusPos.electron.lerp(bestElectronCandidate, 0.14);
+                    }
+                }
+            }
+
+            // --- HUD E GESTIONE INQUADRATURE MULTISCALA ---
+            function updateMultiscaleVisibilityAndHUD() {
+                const z = state.zoomNorm;
+                const zoomFactor = Math.round(Math.pow(8000, z));
+                zoomFactorBadge.textContent = 'Zoom: ' + zoomFactor.toLocaleString(LOC) + '×';
+                zoomSliderLabel.textContent = zoomFactor.toLocaleString(LOC) + '×';
+
+                const shellFade = Math.max(0, 1.0 - Math.max(0, (z - 0.15) / 0.30));
+                tubeShellGroup.visible = shellFade > 0.02;
+                if (tubeOuterMat) tubeOuterMat.opacity = 0.14 * shellFade;
+                if (tubeWireMat) tubeWireMat.opacity = 0.06 * shellFade;
+
+                outerFieldLinesGroup.visible = z < 0.55;
+                crossSectionStartGroup.visible = z > 0.06;
+                crossSectionEndGroup.visible = z > 0.06;
+                updateIsolatedBVector();
+
+                if (z < 0.28) {
+                    regimeBadge.textContent = T('1. Tubo Intero (Macro)', '1. Full Flux Tube (Macro)');
+                    regimeBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                    physicsDescription.innerHTML = T('Dalla <strong>Sezione Iniziazione (Fotosfera Sx, l = 0)</strong> emergono a velocità d\'arco uniforme <strong>6 protoni (linee verdi)</strong> e <strong>6 elettroni (linee viola)</strong> che rientrano nella <strong>Sezione Entrata (Fotosfera Dx, l = 1)</strong>.', 'From the <strong>Initiation Section (Left Photosphere, l = 0)</strong>, <strong>6 protons (green guide lines)</strong> and <strong>6 electrons (purple guide lines)</strong> emerge at uniform arc speed and re-enter the <strong>Entry Section (Right Photosphere, l = 1)</strong>.');
+                } else if (state.focusTargetType === 'proton' && z >= 0.55) {
+                    regimeBadge.textContent = T('3. Focus Protone (p⁺)', '3. Proton Focus (p⁺)');
+                    regimeBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                    physicsDescription.innerHTML = T('<strong>Protone (p⁺, q &gt; 0):</strong> σ<sub>q</sub> = −1 → elica sinistrorsa (<strong>orario lungo B⃗</strong>) con freccia tangenziale v⃗<sub>⊥</sub> attorno alla <strong>linea guida verde</strong>.', '<strong>Proton (p⁺, q &gt; 0):</strong> σ<sub>q</sub> = −1 → left-handed helix (<strong>clockwise along B⃗</strong>) with tangential arrow v⃗<sub>⊥</sub> around the <strong>green guide line</strong>.');
+                } else if (state.focusTargetType === 'electron' && z >= 0.65) {
+                    regimeBadge.textContent = T('4. Focus Elettrone (e⁻)', '4. Electron Focus (e⁻)');
+                    regimeBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40';
+                    physicsDescription.innerHTML = T('<strong>Elettrone (e⁻, q &lt; 0):</strong> σ<sub>q</sub> = +1 → elica destrorsa (<strong>antiorario lungo B⃗</strong>) con freccia tangenziale v⃗<sub>⊥</sub> attorno alla <strong>linea guida viola</strong>.', '<strong>Electron (e⁻, q &lt; 0):</strong> σ<sub>q</sub> = +1 → right-handed helix (<strong>counter-clockwise along B⃗</strong>) with tangential arrow v⃗<sub>⊥</sub> around the <strong>purple guide line</strong>.');
+                } else {
+                    regimeBadge.textContent = T('2. Sezione & Fascio (6+6)', '2. Cross-Section & Bundle (6+6)');
+                    regimeBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                    physicsDescription.innerHTML = T('Dal disco sulla <strong>Fotosfera Sx (l = 0)</strong> partono pacchetti rigidi sfalsati di <strong>6p⁺ + 6e⁻ (12 canali)</strong> su punti random mescolati fino alla <strong>Sezione Entrata (Fotosfera Dx, l = 1)</strong>.', 'From the disk on the <strong>Left Photosphere (l = 0)</strong>, staggered rigid packets of <strong>6p⁺ + 6e⁻ (12 channels)</strong> travel along randomized mixed guiding lines to the <strong>Entry Section (Right Photosphere, l = 1)</strong>.');
+                }
+            }
+
+            function updateCameraTargetForCurrentMode() {
+                if (state.focusTargetType === 'macro' || state.zoomNorm < 0.22) {
+                    camCtrl.desiredTarget.copy(getTubeAxisPoint(0.50));
+                } else if (state.focusTargetType === 'proton' && trackedFocusPos.validProton) {
+                    camCtrl.desiredTarget.copy(trackedFocusPos.proton);
+                } else if (state.focusTargetType === 'electron' && trackedFocusPos.validElectron) {
+                    camCtrl.desiredTarget.copy(trackedFocusPos.electron);
+                } else {
+                    camCtrl.desiredTarget.copy(getTubeAxisPoint(0.035));
+                }
+            }
+
+            function setZoomNormalized(zNorm, resetAngle) {
+                const z = Math.max(0, Math.min(1, zNorm));
+                state.zoomNorm = z;
+                zoomSlider.value = Math.round(z * 1000);
+
+                const dist = zoomNormToDist(z);
+                camCtrl.setDistance(dist);
+                camCtrl.manualPanOffset.set(0, 0, 0);
+                updateCameraTargetForCurrentMode();
+                camCtrl.target.copy(camCtrl.desiredTarget);
+
+                if (resetAngle) {
+                    const sRef = state.focusTargetType === 'macro' ? 0.50 : 0.025;
+                    const frame = getTubeFrame(sRef);
+                    const viewDir = new THREE.Vector3()
+                        .addScaledVector(frame.B_norm, 0.78)
+                        .addScaledVector(frame.N, 0.34)
+                        .addScaledVector(frame.T, -0.52)
+                        .normalize();
+                    const sph = new THREE.Spherical().setFromVector3(viewDir.multiplyScalar(dist));
+                    camCtrl.spherical.copy(sph);
+                    camCtrl.targetSpherical.copy(sph);
+                }
+
+                updateMultiscaleVisibilityAndHUD();
+            }
+
+            // --- TASTIERA (WASD / FRECCE PER PAN) ---
+            const keysPressed = {};
+            window.addEventListener('keydown', function (e) { keysPressed[e.key.toLowerCase()] = true; });
+            window.addEventListener('keyup', function (e) { keysPressed[e.key.toLowerCase()] = false; });
+
+            function handleKeyboardPan(dt) {
+                const panSpeed = camCtrl.spherical.radius * 0.95 * dt;
+                let moved = false;
+
+                const right = new THREE.Vector3();
+                const up = new THREE.Vector3();
+                camera.matrix.extractBasis(right, up, new THREE.Vector3());
+
+                if (keysPressed['w'] || keysPressed['arrowup']) { camCtrl.manualPanOffset.addScaledVector(up, panSpeed); moved = true; }
+                if (keysPressed['s'] || keysPressed['arrowdown']) { camCtrl.manualPanOffset.addScaledVector(up, -panSpeed); moved = true; }
+                if (keysPressed['d'] || keysPressed['arrowright']) { camCtrl.manualPanOffset.addScaledVector(right, panSpeed); moved = true; }
+                if (keysPressed['a'] || keysPressed['arrowleft']) { camCtrl.manualPanOffset.addScaledVector(right, -panSpeed); moved = true; }
+
+                if (moved) {
+                    camCtrl.applyToCamera();
+                }
+            }
+
+            // --- EVENTI UI ---
+            function setMousePanMode(panEnabled) {
+                state.mousePanMode = panEnabled;
+                if (panEnabled) {
+                    btnMousePan.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40 transition';
+                    btnMouseRotate.className = 'py-1.5 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+                } else {
+                    btnMouseRotate.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40 transition';
+                    btnMousePan.className = 'py-1.5 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+                }
+            }
+            btnMouseRotate.addEventListener('click', function () { setMousePanMode(false); });
+            btnMousePan.addEventListener('click', function () { setMousePanMode(true); });
+
+            btnResetCam.addEventListener('click', function () {
+                state.focusTargetType = 'macro';
+                setZoomNormalized(0.0, true);
+            });
+
+            packetLenSlider.addEventListener('input', function (e) {
+                const pct = parseFloat(e.target.value);
+                state.packetSpanRatio = pct / 100.0;
+                packetLenLabel.textContent = Math.round(pct) + T('% Arco', '% Arc');
+                updateWavePipeline(state.simTime);
+            });
+
+            larmorRadiusSlider.addEventListener('input', function (e) {
+                state.rLarmorBase = parseFloat(e.target.value) / 1000.0;
+                larmorRadiusLabel.textContent = state.rLarmorBase.toFixed(3) + ' u';
+                updateWavePipeline(state.simTime);
+            });
+
+            vparSlider.addEventListener('input', function (e) {
+                state.vParallelFactor = parseFloat(e.target.value) / 100.0;
+                const desc = state.vParallelFactor < 0.30 ? T('Molto fitto', 'Very tight') :
+                             state.vParallelFactor < 0.65 ? T('Compatto', 'Compact') :
+                             state.vParallelFactor < 1.25 ? T('Medio', 'Medium') : T('Aperto', 'Open');
+                vparLabel.textContent = state.vParallelFactor.toFixed(2) + '× (' + desc + ')';
+                updateWavePipeline(state.simTime);
+            });
+
+            zoomSlider.addEventListener('input', function (e) {
+                setZoomNormalized(parseFloat(e.target.value) / 1000.0, false);
+            });
+
+            document.querySelectorAll('.preset-zoom-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const preset = btn.getAttribute('data-preset');
+                    if (preset === 'macro') {
+                        state.focusTargetType = 'macro';
+                        setZoomNormalized(0.0, true);
+                    } else if (preset === 'inside') {
+                        state.focusTargetType = 'section';
+                        setZoomNormalized(0.50, true);
+                    } else if (preset === 'proton') {
+                        state.focusTargetType = 'proton';
+                        setZoomNormalized(0.68, true);
+                    } else if (preset === 'electron') {
+                        state.focusTargetType = 'electron';
+                        setZoomNormalized(state.didacticRatio ? 0.80 : 0.97, true);
+                    }
+                });
+            });
+
+            function updateSpeedUI(speedVal) {
+                state.timeScale = speedVal;
+                speedSlider.value = Math.round(speedVal * 100);
+                speedLabel.textContent = speedVal.toFixed(2) + 'x';
+            }
+
+            speedSlider.addEventListener('input', function (e) {
+                updateSpeedUI(parseFloat(e.target.value) / 100.0);
+            });
+
+            document.querySelectorAll('.preset-speed-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    state.isPaused = false;
+                    btnPlayPause.textContent = T('Pausa', 'Pause');
+                    updateSpeedUI(parseFloat(btn.getAttribute('data-speed')));
+                });
+            });
+
+            btnPlayPause.addEventListener('click', function () {
+                state.isPaused = !state.isPaused;
+                btnPlayPause.textContent = state.isPaused ? T('Riprendi', 'Resume') : T('Pausa', 'Pause');
+            });
+
+            function setDidacticRatio(didactic) {
+                state.didacticRatio = didactic;
+                if (didactic) {
+                    btnRatioDidactic.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition';
+                    btnRatioPhysical.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition';
+                    ratioReadout.textContent = T('6.0 : 1 (Didattico)', '6.0 : 1 (Didactic)');
+                } else {
+                    btnRatioPhysical.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition';
+                    btnRatioDidactic.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition';
+                    ratioReadout.textContent = T('42.8 : 1 (Fisico)', '42.8 : 1 (Physical)');
+                }
+                updateWavePipeline(state.simTime);
+                if (state.focusTargetType === 'electron') {
+                    setZoomNormalized(state.didacticRatio ? 0.80 : 0.97, false);
+                }
+            }
+            btnRatioDidactic.addEventListener('click', function () { setDidacticRatio(true); });
+            btnRatioPhysical.addEventListener('click', function () { setDidacticRatio(false); });
+
+            document.getElementById('chk-hide-sun').addEventListener('change', function (e) {
+                state.hideSun = e.target.checked;
+                solarGroup.visible = !state.hideSun;
+            });
+
+            document.getElementById('chk-larmor-vectors').addEventListener('change', function (e) {
+                state.showLarmorVectors = e.target.checked;
+            });
+
+            document.getElementById('chk-b-vector').addEventListener('change', function (e) {
+                state.showBVector = e.target.checked;
+                updateIsolatedBVector();
+            });
+
+            const togglePanelBtn = document.getElementById('toggle-panel-btn');
+            const controlsBody = document.getElementById('controls-body');
+            let isExpanded = true;
+            togglePanelBtn.addEventListener('click', function () {
+                isExpanded = !isExpanded;
+                controlsBody.style.display = isExpanded ? 'block' : 'none';
+                togglePanelBtn.textContent = isExpanded ? T('Riduci', 'Collapse') : T('Espandi', 'Expand');
+            });
+
+            // --- GESTIONE RESIZE ---
+            function handleResize() {
+                const sz = getViewportSize();
+                camera.aspect = sz.width / sz.height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(sz.width, sz.height);
+            }
+
+            window.addEventListener('resize', handleResize);
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(handleResize).observe(container);
+            }
+
+            // --- CICLO DI RENDERING PRINCIPALE ---
+            let lastTime = performance.now();
+
+            function animate(now) {
+                requestAnimationFrame(animate);
+
+                const dt = Math.min(0.05, (now - lastTime) / 1000.0);
+                lastTime = now;
+
+                if (!state.isPaused) {
+                    state.simTime += dt * state.timeScale;
+                }
+
+                handleKeyboardPan(dt);
+                updateWavePipeline(state.simTime);
+                updateIsolatedBVector();
+                updateCameraTargetForCurrentMode();
+
+                camCtrl.applyToCamera();
+                renderer.render(scene, camera);
+            }
+
+            // Avvio immediato
+            updatePhotosphereSectionsTransform();
+            setZoomNormalized(0.0, true);
+            updateWavePipeline(0.0);
+            updateIsolatedBVector();
+            handleResize();
+            camCtrl.applyToCamera();
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        });
+    </script>
+    <style id="cc-copyright">
+    .tools{margin:6px 0 6px;display:flex;flex-wrap:wrap;gap:6px}
+    .tools .cc-badge{margin-left:0}
+    .cc-badge{display:inline-block;vertical-align:middle;margin:0 0 0 .5em;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font:400 11.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;max-width:100%;box-sizing:border-box;opacity:.85;color:inherit;text-shadow:none;pointer-events:auto}
+    .cc-n,.cc-badge a{white-space:nowrap}
+    .cc-badge a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+    .cc-badge.cc-doc{text-decoration:none;opacity:1;font-weight:600;margin-left:.4em}
+    .cc-badge.lang-sw{opacity:1;margin-left:.4em}.cc-badge.lang-sw a{cursor:pointer}
+    @media (max-width:520px){.cc-badge{font-size:11px;padding:2px 7px}}
+    </style>
+    <script src="lingua.js"></script>
+    <script src="confinamento_larmor_scheda.js"></script>
+    <script src="confinamento_larmor_scheda_en.js"></script>
+    <script src="scheda.js"></script>
 </body>
 </html>
