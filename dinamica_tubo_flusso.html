@@ -1,0 +1,2647 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Carlo Casoli — "Il Sole: Osservazione e Fisica"
+  Licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it
+  Vietati l'uso commerciale e la distribuzione di versioni modificate senza autorizzazione scritta dell'autore.
+-->
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-en="Plasma Dynamics in a Flux Tube (Emergence, Larmor Gyration &amp; Equilibrium)">Dinamica del Plasma in un Tubo di Flusso (Emersione, Larmor ed Equilibrio)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Caricamento sincrono Three.js r128 con fallback immediato -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        if (typeof window.THREE === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');
+        }
+    </script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020408;
+            font-family: 'Inter', sans-serif;
+            color: #e2e8f0;
+            user-select: none;
+            touch-action: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .glass-panel {
+            background: rgba(8, 12, 22, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.18);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Contenitore WebGL 3D -->
+    <div id="canvas-container"></div>
+
+    <!-- Messaggio diagnostico mostrato solo in caso di assenza di WebGL -->
+    <div id="error-banner" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-6">
+        <div class="glass-panel rounded-2xl p-6 max-w-md text-center border border-rose-500/40">
+            <h2 id="error-title" data-en="3D Rendering Notice" class="text-base font-bold text-rose-400 mb-2">Avviso Rendering 3D</h2>
+            <p id="error-msg" class="text-xs text-slate-300 leading-relaxed"></p>
+        </div>
+    </div>
+
+    <!-- Pannello Informativo (In alto a sinistra) -->
+    <div class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 max-w-xs sm:max-w-sm pointer-events-none">
+        <div class="glass-panel rounded-2xl p-3.5 pointer-events-auto">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span id="phase-badge" data-en="Phase 1: Slow Emergence &amp; Columns" class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                    Fase 1: Emersione Lenta &amp; Colonne
+                </span>
+                <span id="zoom-factor-badge" class="mono text-xs text-sky-300 font-semibold">
+                    Zoom: 1×
+                </span>
+            </div>
+            <h1 class="text-sm sm:text-base font-bold text-white leading-snug">
+                <span data-en="Plasma Dynamics in a Flux Tube">Dinamica del Plasma in un Tubo di Flusso</span>
+                <span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span>
+            </h1>
+            <div class="tools" style="flex-wrap:wrap;gap:6px;align-items:center;"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span> <label class="cc-badge cursor-pointer" style="display:inline-flex;align-items:center;gap:5px;border-color:rgba(251,191,36,0.45);background:rgba(30,41,59,0.85);"><input id="chk-projection-mode" type="checkbox" class="accent-amber-400 w-3.5 h-3.5 rounded" style="margin:0;"> <span class="text-amber-200 font-semibold" data-en="Thick Lines">Linee Spesse</span></label></div>
+            <p id="physics-description" class="text-xs text-slate-300 mt-1 leading-relaxed">
+                <strong>Fase 1 (Emersione):</strong> due fasci gemelli (6p⁺ + 6e⁻) risalgono lentamente dai due piedi; la forza verticale F⃗<sub>∥</sub> rallenta progressivamente fino ad annullarsi all'apice.
+            </p>
+            <div class="mt-2.5 pt-2 border-t border-white/10 grid grid-cols-2 gap-1.5 text-[11px]">
+                <div class="bg-white/5 rounded-lg px-2 py-1">
+                    <div class="text-slate-400" data-en="Vertical Force F⃗&lt;sub&gt;∥&lt;/sub&gt;">Forza Assiale F⃗<sub>∥</sub></div>
+                    <div id="force-readout" class="mono font-semibold text-amber-300">↑ 100% (Risalita)</div>
+                </div>
+                <div class="bg-white/5 rounded-lg px-2 py-1">
+                    <div class="text-slate-400" data-en="Net Mass Flow v&lt;sub&gt;bulk&lt;/sub&gt;">Flusso Massa v<sub>bulk</sub></div>
+                    <div id="bulk-readout" class="mono font-semibold text-emerald-300">Colonna Sx / Dx</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pannello Controlli Principali (In alto a destra) -->
+    <div class="fixed top-3 right-3 sm:top-4 sm:right-4 z-20 w-72 sm:w-80">
+        <div class="glass-panel rounded-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span data-en="3D Controls">Controlli 3D</span>
+                </span>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-reset-cam" class="text-[11px] text-sky-300 hover:text-white px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 transition">
+                        <span data-en="Reset">Reset</span>
+                    </button>
+                    <button id="toggle-panel-btn" class="text-[11px] text-slate-300 hover:text-white px-2 py-0.5 rounded bg-white/10 transition">
+                        <span data-en="Collapse">Riduci</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="controls-body" class="p-3.5 space-y-2.5 max-h-[82vh] overflow-y-auto">
+
+                <!-- 0. Fase Evoluzione & Pulsante Stop/Ispeziona Fascio -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span data-en="Evolution Phase:">Fase Evolutiva:</span>
+                        <span id="phase-progress-label" class="mono text-amber-300">0%</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+                        <button id="btn-phase-1" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-amber-500/25 text-amber-300 border border-amber-500/40 transition">
+                            <span data-en="1. Emergence">1. Emersione</span>
+                        </button>
+                        <button id="btn-phase-2" class="py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition">
+                            <span data-en="2. Equilibrium">2. Equilibrio</span>
+                        </button>
+                    </div>
+                    <!-- Controllo Scrubber Risalita (Avanti / Riavvolgi) -->
+                    <div id="emergence-scrubber-box" class="bg-slate-950/60 p-2 rounded-xl border border-white/10 space-y-1.5">
+                        <div class="flex justify-between items-center text-[11px]">
+                            <span class="text-slate-300" data-en="Emergence Position:">Avanzamento Risalita:</span>
+                            <span id="emergence-pct-label" class="mono text-amber-300 font-semibold">0%</span>
+                        </div>
+                        <input id="emergence-slider" type="range" min="0" max="1000" value="0" class="w-full">
+                        <div class="grid grid-cols-3 gap-1">
+                            <button id="btn-em-rewind" class="py-1 px-1.5 rounded bg-white/5 hover:bg-white/15 text-[10px] text-amber-200 border border-white/10 transition" title="Riavvolgi all'inizio">
+                                <span data-en="⏪ Rewind">⏪ Riavvolgi</span>
+                            </button>
+                            <button id="btn-em-back" class="py-1 px-1.5 rounded bg-white/5 hover:bg-white/15 text-[10px] text-slate-200 border border-white/10 transition">
+                                ◀ −5%
+                            </button>
+                            <button id="btn-em-fwd" class="py-1 px-1.5 rounded bg-white/5 hover:bg-white/15 text-[10px] text-slate-200 border border-white/10 transition">
+                                +5% ▶
+                            </button>
+                        </div>
+                    </div>
+                    <button id="btn-inspect-stop" class="w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400/50 transition flex items-center justify-center gap-1.5">
+                        <span id="btn-inspect-label" data-en="⏸ Stop &amp; Zoom on 12-Particle Bundle">⏸ Stop &amp; Zoom sul Fascio (12 Particelle)</span>
+                    </button>
+                </div>
+
+                <!-- Forze Esterne F1 e F2 + Risultante Netta (sempre visibili in primo piano) -->
+                <div class="bg-slate-950/75 p-2.5 rounded-xl border border-amber-500/35 space-y-2">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-semibold uppercase tracking-wider text-amber-300" data-en="External Forces (F₁ &amp; F₂)">Forze Esterne (F₁ &amp; F₂)</span>
+                        <span id="net-force-badge" class="mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">F<sub>net</sub> = 0%</span>
+                    </div>
+
+                    <!-- Forza Esterna 1: Differenza di Pressione ai Piedi (ΔP) -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between items-center text-xs">
+                            <label for="force1-slider" data-en="Force 1: Pressure ΔP" class="font-medium text-amber-200">Forza 1: Pressione ΔP</label>
+                            <div class="flex items-center gap-1">
+                                <span id="force1-label" class="mono text-[11px] text-amber-300">0%</span>
+                                <button id="btn-zero-f1" class="text-[10px] px-1.5 rounded bg-white/10 hover:bg-white/20 text-slate-200" title="Azzera F1">0</button>
+                            </div>
+                        </div>
+                        <input id="force1-slider" type="range" min="-100" max="100" value="0" class="w-full">
+                        <div class="grid grid-cols-5 gap-1">
+                            <button data-f1="-80" class="preset-f1-btn py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-[10px] text-amber-200 border border-amber-500/25">−80%</button>
+                            <button data-f1="-40" class="preset-f1-btn py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-[10px] text-amber-200 border border-amber-500/25">−40%</button>
+                            <button data-f1="0" class="preset-f1-btn py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-slate-200 border border-white/15">0%</button>
+                            <button data-f1="40" class="preset-f1-btn py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-[10px] text-amber-200 border border-amber-500/25">+40%</button>
+                            <button data-f1="80" class="preset-f1-btn py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-[10px] text-amber-200 border border-amber-500/25">+80%</button>
+                        </div>
+                    </div>
+
+                    <!-- Forza Esterna 2: Spinta d'Onda / Forza Assiale F₂ -->
+                    <div class="space-y-1 pt-1 border-t border-white/10">
+                        <div class="flex justify-between items-center text-xs">
+                            <label for="force2-slider" data-en="Force 2: Wave Push F₂" class="font-medium text-cyan-200">Forza 2: Spinta d'Onda F₂</label>
+                            <div class="flex items-center gap-1">
+                                <span id="force2-label" class="mono text-[11px] text-cyan-300">0%</span>
+                                <button id="btn-zero-f2" class="text-[10px] px-1.5 rounded bg-white/10 hover:bg-white/20 text-slate-200" title="Azzera F2">0</button>
+                            </div>
+                        </div>
+                        <input id="force2-slider" type="range" min="-100" max="100" value="0" class="w-full">
+                        <div class="grid grid-cols-5 gap-1">
+                            <button data-f2="-80" class="preset-f2-btn py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-[10px] text-cyan-200 border border-cyan-500/25">−80%</button>
+                            <button data-f2="-40" class="preset-f2-btn py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-[10px] text-cyan-200 border border-cyan-500/25">−40%</button>
+                            <button data-f2="0" class="preset-f2-btn py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-slate-200 border border-white/15">0%</button>
+                            <button data-f2="40" class="preset-f2-btn py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-[10px] text-cyan-200 border border-cyan-500/25">+40%</button>
+                            <button data-f2="80" class="preset-f2-btn py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-[10px] text-cyan-200 border border-cyan-500/25">+80%</button>
+                        </div>
+                    </div>
+
+                    <!-- Pulsanti combinazione rapida -->
+                    <div class="grid grid-cols-2 gap-1 pt-1">
+                        <button id="btn-forces-oppose" class="py-1 px-1.5 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-[10px] font-medium text-emerald-200 border border-emerald-500/30 transition">
+                            <span data-en="⚖ Opposing (Equil.)">⚖ Opposte (Equil.)</span>
+                        </button>
+                        <button id="btn-forces-reset" class="py-1 px-1.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-medium text-slate-200 border border-white/15 transition">
+                            <span data-en="↺ Zero Both (F₁=F₂=0)">↺ Azzera Entrambe</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1. Selettore Colonna in Fase 1 (Polo Sx / Polo Dx / Vista Macro) -->
+                <div id="column-selector-box" class="space-y-1">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span data-en="Phase 1 Camera Tracking:">Inseguimento Colonna (Fase 1):</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+                        <button id="btn-col-left" class="py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition">
+                            <span data-en="Col. L (Pole +)">Col. Sx (+)</span>
+                        </button>
+                        <button id="btn-col-right" class="py-1 px-1.5 rounded-lg text-[10px] font-medium text-slate-400 hover:text-white transition">
+                            <span data-en="Col. R (Pole -)">Col. Dx (−)</span>
+                        </button>
+                        <button id="btn-col-macro" class="py-1 px-1.5 rounded-lg text-[10px] font-medium text-slate-400 hover:text-white transition">
+                            <span data-en="Full Arch">Arco Intero</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Modalità Mouse: Ruota vs Sposta (Pan) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span data-en="Left Mouse:">Tasto Sx Mouse:</span>
+                        <span class="text-slate-300" data-en="Space = Stop/Zoom | WASD = Pan">Spazio = Stop/Zoom | WASD = Pan</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+                        <button id="btn-mouse-rotate" class="py-1 px-2 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40 transition">
+                            <span data-en="Rotate (3D)">Ruota (3D)</span>
+                        </button>
+                        <button id="btn-mouse-pan" class="py-1 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+                            <span data-en="Pan (Move)">Sposta (Pan)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Preset Rapidi di Inquadratura e Zoom -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="zoom-slider" data-en="Quick Views &amp; Zoom" class="font-medium text-sky-200">Inquadrature Rapide &amp; Zoom</label>
+                        <span id="zoom-slider-label" class="mono text-[11px] text-sky-300">1×</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-preset="macro" class="preset-zoom-btn py-1.5 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-[11px] font-semibold text-amber-300 border border-amber-500/30 transition text-left">
+                            <span data-en="1. Full Tube">1. Tubo Intero</span>
+                        </button>
+                        <button data-preset="bundle" class="preset-zoom-btn py-1.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30 transition text-left">
+                            <span data-en="2. Plasma Sphere (6+6)">2. Sfera Plasma (6+6)</span>
+                        </button>
+                        <button data-preset="proton" class="preset-zoom-btn py-1.5 px-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-[11px] font-semibold text-rose-300 border border-rose-500/30 transition text-left">
+                            <span data-en="3. Proton Focus (p⁺)">3. Focus Protone (p⁺)</span>
+                        </button>
+                        <button data-preset="electron" class="preset-zoom-btn py-1.5 px-2 rounded-lg bg-purple-500/15 hover:bg-purple-500/30 text-[11px] font-semibold text-purple-300 border border-purple-500/30 transition text-left">
+                            <span data-en="4. Electron Focus (e⁻)">4. Focus Elettrone (e⁻)</span>
+                        </button>
+                    </div>
+                    <input id="zoom-slider" type="range" min="0" max="1000" value="0" class="w-full mt-1">
+                </div>
+
+                <!-- 4. Temperatura Plasma T (Agitazione Termica & Raggio di Larmor) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="temp-slider" data-en="Plasma Temperature T (Thermal)" class="font-medium text-rose-200">Temperatura T (Agitazione Termica)</label>
+                        <span id="temp-label" class="mono text-[11px] text-rose-300">1.00× (1.0·10⁵ K)</span>
+                    </div>
+                    <input id="temp-slider" type="range" min="20" max="260" value="100" class="w-full">
+                </div>
+
+
+
+                <!-- 7. Velocità Tempo (Slow-Mo) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="speed-slider" data-en="Time Speed" class="font-medium text-emerald-200">Velocità Tempo</label>
+                        <span id="speed-label" class="mono text-[11px] text-emerald-300">0.35x</span>
+                    </div>
+                    <input id="speed-slider" type="range" min="0" max="150" value="35" class="w-full">
+                    <div class="grid grid-cols-3 gap-1 pt-0.5">
+                        <button data-speed="0.08" class="preset-speed-btn py-1 rounded bg-white/5 hover:bg-white/15 text-[10px] text-emerald-300 border border-white/10 transition">
+                            0.08x (Ultra-Lento)
+                        </button>
+                        <button data-speed="0.35" class="preset-speed-btn py-1 rounded bg-white/5 hover:bg-white/15 text-[10px] text-emerald-300 border border-white/10 transition">
+                            0.35x (Normale)
+                        </button>
+                        <button data-speed="1.00" class="preset-speed-btn py-1 rounded bg-white/5 hover:bg-white/15 text-[10px] text-emerald-300 border border-white/10 transition">
+                            1.00x (Rapido)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 8. Rapporto tra Raggi di Larmor -->
+                <div class="space-y-1">
+                    <div class="text-[11px] text-slate-400" data-en="Radii Scale (r&lt;sub&gt;L,p&lt;/sub&gt; : r&lt;sub&gt;L,e&lt;/sub&gt;):">Scala Raggi (r<sub>L,p</sub> : r<sub>L,e</sub>):</div>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+                        <button id="btn-ratio-didactic" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition">
+                            <span data-en="Didactic (6:1)">Didattica (6:1)</span>
+                        </button>
+                        <button id="btn-ratio-physical" class="py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition">
+                            <span data-en="True Physical (42.8:1)">Fisica Reale (42.8:1)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 9. Opzioni Visive -->
+                <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300" data-en="Pure Black Background (Hide Photosphere)">Sfondo Nero Puro (Nascondi Fotosfera)</span>
+                        <input id="chk-hide-sun" type="checkbox" class="accent-sky-400 w-4 h-4 rounded">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300" data-en="Larmor Circle &amp; Radius r&lt;sub&gt;L&lt;/sub&gt;">Cerchio Larmor &amp; Raggio r<sub>L</sub></span>
+                        <input id="chk-larmor-vectors" type="checkbox" class="accent-sky-400 w-4 h-4 rounded">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300" data-en="Net Force F⃗&lt;sub&gt;ris&lt;/sub&gt; on Sample p⁺ &amp; e⁻">Forza Risultante F⃗<sub>ris</sub> su 1 p⁺ e 1 e⁻</span>
+                        <input id="chk-resultant-force" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300" data-en="Magnetic Field B⃗ &amp; Axial Forces">Vettori Campo B⃗ &amp; Forze Assiali</span>
+                        <input id="chk-b-vector" type="checkbox" checked class="accent-emerald-400 w-4 h-4 rounded">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legenda in Basso -->
+    <div class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-20 flex flex-col sm:flex-row items-center justify-between gap-2 pointer-events-none">
+        <div class="glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-center gap-4 text-xs pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-0.5 bg-[#00e676] shadow-[0_0_6px_#00e676]"></span>
+                <span class="w-3 h-3 rounded-full bg-[#ff1744] shadow-[0_0_8px_#ff4081]"></span>
+                <span data-en="&lt;strong&gt;Protons (p⁺)&lt;/strong&gt;: green guide lines, clockwise gyration along B⃗"><strong>Protoni (p⁺)</strong>: linee verdi, girazione oraria lungo B⃗</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-0.5 bg-[#a855f7] shadow-[0_0_6px_#a855f7]"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#00b0ff] shadow-[0_0_8px_#00e5ff]"></span>
+                <span data-en="&lt;strong&gt;Electrons (e⁻)&lt;/strong&gt;: purple guide lines, counter-clockwise along B⃗"><strong>Elettroni (e⁻)</strong>: linee viola, antiorario lungo B⃗</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+                <span data-en="&lt;strong&gt;Gold F⃗&lt;sub&gt;ris&lt;/sub&gt;&lt;/strong&gt;: resultant Lorentz + axial force on sample p⁺ &amp; e⁻"><strong>Oro F⃗<sub>ris</sub></strong>: risultante Lorentz + spinta assiale su 1 p⁺ e 1 e⁻</span>
+            </div>
+        </div>
+        <div class="glass-panel rounded-xl px-3 py-1.5 text-[11px] text-slate-400 pointer-events-auto hidden lg:block">
+            <span data-en="Space: Stop &amp; Zoom Bundle | Left: Rotate | Right: Pan | Wheel: Zoom">Spazio: Stop &amp; Zoom Fascio | Sx: Ruota | Dx: Trasla | Rotella: Zoom</span>
+        </div>
+    </div>
+
+        <script>
+    (function () {
+        if (window.__CARLO_LANG_INIT__) return;
+        window.__CARLO_LANG_INIT__ = true;
+        const params = new URLSearchParams(window.location.search);
+        const urlLang = params.get('lang');
+        let storedLang = null;
+        try { storedLang = localStorage.getItem('il_sole_lang'); } catch (e) {}
+        const lang = (urlLang === 'en' || urlLang === 'it') ? urlLang : (storedLang === 'en' ? 'en' : 'it');
+        window.LANG = lang;
+        document.documentElement.lang = lang;
+
+        window.T = window.T || function (it, en) {
+            return (window.LANG === 'en' && en !== undefined && en !== null) ? en : it;
+        };
+
+        function applyStaticTranslations() {
+            if (window.LANG === 'en') {
+                document.querySelectorAll('[data-en]').forEach(function (el) {
+                    const enVal = el.getAttribute('data-en');
+                    if (enVal !== null) {
+                        if (el.tagName === 'TITLE') {
+                            document.title = enVal;
+                        } else {
+                            el.innerHTML = enVal;
+                        }
+                    }
+                });
+            }
+            const sw = document.querySelector('[data-lang-switch]');
+            if (sw && !sw.innerHTML.trim()) {
+                sw.className = 'cc-badge lang-sw';
+                if (window.LANG === 'en') {
+                    sw.innerHTML = '<a href="?lang=it" data-set-lang="it">ITA</a> · <strong>EN</strong>';
+                } else {
+                    sw.innerHTML = '<strong>ITA</strong> · <a href="?lang=en" data-set-lang="en">EN</a>';
+                }
+                sw.querySelectorAll('a[data-set-lang]').forEach(function (a) {
+                    a.addEventListener('click', function (ev) {
+                        ev.preventDefault();
+                        const nextL = a.getAttribute('data-set-lang');
+                        try { localStorage.setItem('il_sole_lang', nextL); } catch (e) {}
+                        const u = new URL(window.location.href);
+                        u.searchParams.set('lang', nextL);
+                        window.location.href = u.toString();
+                    });
+                });
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', applyStaticTranslations);
+        } else {
+            applyStaticTranslations();
+        }
+    })();
+    </script>
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            'use strict';
+            const T = window.T || function (it) { return it; };
+            const LOC = window.LANG === 'en' ? 'en-US' : 'it-IT';
+
+            const errorBanner = document.getElementById('error-banner');
+            const errorTitle = document.getElementById('error-title');
+            const errorMsg = document.getElementById('error-msg');
+
+            function reportError(title, msg) {
+                errorBanner.classList.remove('hidden');
+                errorTitle.textContent = title;
+                errorMsg.textContent = msg;
+            }
+
+            if (typeof window.THREE === 'undefined') {
+                reportError('Libreria 3D non disponibile', 'Impossibile caricare Three.js dal CDN. Verifica la connessione internet e ricarica la pagina.');
+                return;
+            }
+
+            // --- STATO DELLA SIMULAZIONE ---
+            const state = {
+                phase: 1,                   // 1 = Emersione lenta dalle due colonne, 2 = Equilibrio quasi-neutro compatto
+                emergenceProgress: 0.0,     // [0 .. 1] avanzamento risalita Fase 1 (molto lento per ispezionare il moto)
+                emergenceVelocity: 1.0,     // Decelerazione progressiva fino a 0 al termine della Fase 1
+                trackedColumn: 'left',      // 'left' (Polo +) | 'right' (Polo -) | 'macro' (Vista completa)
+                savedPreInspectZoom: null,  // Memorizza lo zoom prima dello "Stop & Zoom sul Fascio"
+                bundleCenterL: 0.50,        // Coordinata d'arco l ∈ [0, 1] della sfera di plasma in Fase 2
+                focusTargetType: 'column',  // 'macro' | 'column' | 'bundle' | 'proton' | 'electron'
+                zoomNorm: 0.44,             // Zoom iniziale ravvicinato sul fascio della colonna che risale
+                temperatureFactor: 1.0,     // Agitazione termica T [0.20 .. 2.60] -> r_L ∝ √T, v_th ∝ √T
+                force1Pct: 0.0,             // Forza esterna 1: Differenza di pressione ai piedi [-100 .. +100]
+                force2Pct: 0.0,             // Forza esterna 2: Spinta d'onda / assiale [-100 .. +100] (peso 0.5×)
+                timeScale: 0.35,            // Velocità simulazione
+                isPaused: false,
+                simTime: 0.0,
+                didacticRatio: true,        // true = 6:1, false = 42.8:1
+                hideSun: false,
+                showLarmorVectors: false,
+                showResultantForce: true,
+                showBVector: true,
+                mousePanMode: false,
+                projectionMode: false
+            };
+
+            function readStoredProjMode() {
+                const p = new URLSearchParams(window.location.search);
+                if (p.has('proj') || p.has('projection')) {
+                    const v = (p.get('proj') === '1' || p.get('projection') === '1') ? '1' : '0';
+                    try { localStorage.setItem('il_sole_proj', v); } catch (e) {}
+                    return v === '1';
+                }
+                try {
+                    return localStorage.getItem('il_sole_proj') === '1';
+                } catch (e) {
+                    return false;
+                }
+            }
+            function writeStoredProjMode(enabled) {
+                try { localStorage.setItem('il_sole_proj', enabled ? '1' : '0'); } catch (e) {}
+            }
+            state.projectionMode = readStoredProjMode();
+            function getProjLineScale() { return state.projectionMode ? 2.2 : 1.0; }
+
+            // --- RIFERIMENTI DOM ---
+            const container = document.getElementById('canvas-container');
+            const phaseBadge = document.getElementById('phase-badge');
+            const zoomFactorBadge = document.getElementById('zoom-factor-badge');
+            const physicsDescription = document.getElementById('physics-description');
+            const forceReadout = document.getElementById('force-readout');
+            const bulkReadout = document.getElementById('bulk-readout');
+            const phaseProgressLabel = document.getElementById('phase-progress-label');
+            const emergenceScrubberBox = document.getElementById('emergence-scrubber-box');
+            const emergenceSlider = document.getElementById('emergence-slider');
+            const emergencePctLabel = document.getElementById('emergence-pct-label');
+            const btnEmRewind = document.getElementById('btn-em-rewind');
+            const btnEmBack = document.getElementById('btn-em-back');
+            const btnEmFwd = document.getElementById('btn-em-fwd');
+
+            const btnPhase1 = document.getElementById('btn-phase-1');
+            const btnPhase2 = document.getElementById('btn-phase-2');
+            const btnInspectStop = document.getElementById('btn-inspect-stop');
+            const btnInspectLabel = document.getElementById('btn-inspect-label');
+            const columnSelectorBox = document.getElementById('column-selector-box');
+            const btnColLeft = document.getElementById('btn-col-left');
+            const btnColRight = document.getElementById('btn-col-right');
+            const btnColMacro = document.getElementById('btn-col-macro');
+
+            const btnResetCam = document.getElementById('btn-reset-cam');
+            const btnMouseRotate = document.getElementById('btn-mouse-rotate');
+            const btnMousePan = document.getElementById('btn-mouse-pan');
+            const tempSlider = document.getElementById('temp-slider');
+            const tempLabel = document.getElementById('temp-label');
+            const force1Slider = document.getElementById('force1-slider');
+            const force1Label = document.getElementById('force1-label');
+            const force2Slider = document.getElementById('force2-slider');
+            const force2Label = document.getElementById('force2-label');
+            const zoomSlider = document.getElementById('zoom-slider');
+            const zoomSliderLabel = document.getElementById('zoom-slider-label');
+            const speedSlider = document.getElementById('speed-slider');
+            const speedLabel = document.getElementById('speed-label');
+            const btnRatioDidactic = document.getElementById('btn-ratio-didactic');
+            const btnRatioPhysical = document.getElementById('btn-ratio-physical');
+
+            // --- INIZIALIZZAZIONE RENDERER WEBGL ---
+            function getViewportSize() {
+                const w = container.clientWidth || window.innerWidth || 800;
+                const h = container.clientHeight || window.innerHeight || 600;
+                return { width: w, height: h };
+            }
+
+            const initSize = getViewportSize();
+            let renderer;
+            try {
+                renderer = new THREE.WebGLRenderer({
+                    antialias: true,
+                    powerPreference: 'high-performance'
+                });
+            } catch (e) {
+                reportError('WebGL non supportato', 'Il dispositivo o browser non supporta WebGL: ' + e.message);
+                return;
+            }
+
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(initSize.width, initSize.height);
+            renderer.setClearColor(0x020408, 1);
+            container.appendChild(renderer.domElement);
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x020408);
+
+            const camera = new THREE.PerspectiveCamera(45, initSize.width / initSize.height, 0.0005, 2500);
+
+            // --- CONTROLLER ORBITALE 3D FLUIDO ---
+            const DIST_MIN = 0.015;
+            const DIST_MAX = 120.0;
+
+            const camCtrl = {
+                target: new THREE.Vector3(-34, 4.0, 0),
+                desiredTarget: new THREE.Vector3(-34, 4.0, 0),
+                spherical: new THREE.Spherical(12.0, 1.18, 0.0),
+                targetSpherical: new THREE.Spherical(12.0, 1.18, 0.0),
+                manualPanOffset: new THREE.Vector3(0, 0, 0),
+                isDragging: false,
+                dragMode: 'rotate',
+                prevX: 0,
+                prevY: 0,
+                pinchDist: 0,
+
+                setDistance: function (d, smooth) {
+                    const clamped = Math.max(DIST_MIN, Math.min(DIST_MAX, d));
+                    this.targetSpherical.radius = clamped;
+                    if (!smooth) {
+                        this.spherical.radius = clamped;
+                    }
+                },
+
+                applyToCamera: function () {
+                    const damping = 0.14;
+                    this.spherical.radius += (this.targetSpherical.radius - this.spherical.radius) * damping;
+                    this.spherical.phi += (this.targetSpherical.phi - this.spherical.phi) * damping;
+                    this.spherical.theta += (this.targetSpherical.theta - this.spherical.theta) * damping;
+
+                    this.spherical.phi = Math.max(0.05, Math.min(Math.PI - 0.05, this.spherical.phi));
+                    this.spherical.radius = Math.max(DIST_MIN, Math.min(DIST_MAX, this.spherical.radius));
+
+                    const goal = this.desiredTarget.clone().add(this.manualPanOffset);
+                    this.target.lerp(goal, 0.18);
+
+                    const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+                    camera.position.copy(this.target).add(offset);
+                    camera.lookAt(this.target);
+
+                    const r = this.spherical.radius;
+                    camera.near = Math.max(0.0002, r * 0.012);
+                    camera.far = Math.max(800, r * 35);
+                    camera.updateProjectionMatrix();
+
+                    // Sincronizza continuamente lo slider zoom durante le animazioni fluide della camera
+                    const zCur = distToZoomNorm(this.spherical.radius);
+                    if (Math.abs(zCur - state.zoomNorm) > 0.002) {
+                        state.zoomNorm = zCur;
+                        zoomSlider.value = Math.round(zCur * 1000);
+                        updateMultiscaleVisibilityAndHUD();
+                    }
+                },
+
+                panByPixels: function (dx, dy) {
+                    const h = container.clientHeight || window.innerHeight || 600;
+                    const fovRad = THREE.MathUtils.degToRad(camera.fov);
+                    const worldPerPixel = (2 * this.spherical.radius * Math.tan(fovRad * 0.5)) / h;
+
+                    const right = new THREE.Vector3();
+                    const up = new THREE.Vector3();
+                    camera.matrix.extractBasis(right, up, new THREE.Vector3());
+
+                    this.manualPanOffset.addScaledVector(right, -dx * worldPerPixel);
+                    this.manualPanOffset.addScaledVector(up, dy * worldPerPixel);
+                }
+            };
+
+            function distToZoomNorm(dist) {
+                const clamped = Math.max(DIST_MIN, Math.min(DIST_MAX, dist));
+                return Math.log(DIST_MAX / clamped) / Math.log(DIST_MAX / DIST_MIN);
+            }
+
+            function zoomNormToDist(zNorm) {
+                const z = Math.max(0, Math.min(1, zNorm));
+                return DIST_MAX * Math.pow(DIST_MIN / DIST_MAX, z);
+            }
+
+            function syncZoomStateFromCamera() {
+                const z = distToZoomNorm(camCtrl.targetSpherical.radius);
+                state.zoomNorm = z;
+                zoomSlider.value = Math.round(z * 1000);
+                updateMultiscaleVisibilityAndHUD();
+            }
+
+            // Eventi Mouse & Touch sul canvas
+            const domElem = renderer.domElement;
+            domElem.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+            domElem.addEventListener('mousedown', function (e) {
+                camCtrl.isDragging = true;
+                camCtrl.prevX = e.clientX;
+                camCtrl.prevY = e.clientY;
+                if (e.button === 2 || e.button === 1 || e.shiftKey || state.mousePanMode) {
+                    camCtrl.dragMode = 'pan';
+                } else {
+                    camCtrl.dragMode = 'rotate';
+                }
+            });
+
+            window.addEventListener('mousemove', function (e) {
+                if (!camCtrl.isDragging) return;
+                const dx = e.clientX - camCtrl.prevX;
+                const dy = e.clientY - camCtrl.prevY;
+                camCtrl.prevX = e.clientX;
+                camCtrl.prevY = e.clientY;
+
+                if (camCtrl.dragMode === 'pan') {
+                    camCtrl.panByPixels(dx, dy);
+                } else {
+                    camCtrl.targetSpherical.theta -= dx * 0.0065;
+                    camCtrl.targetSpherical.phi -= dy * 0.0065;
+                    camCtrl.targetSpherical.phi = Math.max(0.06, Math.min(Math.PI - 0.06, camCtrl.targetSpherical.phi));
+                }
+            });
+
+            window.addEventListener('mouseup', function () {
+                camCtrl.isDragging = false;
+            });
+
+            domElem.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                const zoomScale = e.deltaY > 0 ? 1.14 : 0.87;
+                camCtrl.targetSpherical.radius = Math.max(
+                    DIST_MIN,
+                    Math.min(DIST_MAX, camCtrl.targetSpherical.radius * zoomScale)
+                );
+                syncZoomStateFromCamera();
+            }, { passive: false });
+
+            domElem.addEventListener('touchstart', function (e) {
+                if (e.touches.length === 1) {
+                    camCtrl.isDragging = true;
+                    camCtrl.dragMode = state.mousePanMode ? 'pan' : 'rotate';
+                    camCtrl.prevX = e.touches[0].clientX;
+                    camCtrl.prevY = e.touches[0].clientY;
+                } else if (e.touches.length === 2) {
+                    camCtrl.isDragging = false;
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    camCtrl.pinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
+
+            domElem.addEventListener('touchmove', function (e) {
+                if (e.touches.length === 1 && camCtrl.isDragging) {
+                    const dx = e.touches[0].clientX - camCtrl.prevX;
+                    const dy = e.touches[0].clientY - camCtrl.prevY;
+                    camCtrl.prevX = e.touches[0].clientX;
+                    camCtrl.prevY = e.touches[0].clientY;
+                    if (camCtrl.dragMode === 'pan') {
+                        camCtrl.panByPixels(dx, dy);
+                    } else {
+                        camCtrl.targetSpherical.theta -= dx * 0.007;
+                        camCtrl.targetSpherical.phi -= dy * 0.007;
+                        camCtrl.targetSpherical.phi = Math.max(0.06, Math.min(Math.PI - 0.06, camCtrl.targetSpherical.phi));
+                    }
+                } else if (e.touches.length === 2 && camCtrl.pinchDist > 0) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const newDist = Math.hypot(dx, dy);
+                    const factor = camCtrl.pinchDist / Math.max(10, newDist);
+                    camCtrl.pinchDist = newDist;
+                    camCtrl.targetSpherical.radius = Math.max(
+                        DIST_MIN,
+                        Math.min(DIST_MAX, camCtrl.targetSpherical.radius * factor)
+                    );
+                    syncZoomStateFromCamera();
+                }
+            }, { passive: true });
+
+            domElem.addEventListener('touchend', function () {
+                camCtrl.isDragging = false;
+                camCtrl.pinchDist = 0;
+            });
+
+            // --- ILLUMINAZIONE ---
+            scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+            const solarKeyLight = new THREE.PointLight(0xff9e44, 2.2, 450);
+            solarKeyLight.position.set(0, -10, 40);
+            scene.add(solarKeyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.65);
+            rimLight.position.set(-40, 80, -60);
+            scene.add(rimLight);
+
+            // --- CAMPO STELLE ---
+            (function createStarfield() {
+                const starCount = 1400;
+                const starPos = new Float32Array(starCount * 3);
+                for (let i = 0; i < starCount; i++) {
+                    const r = 450 + Math.random() * 550;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                    starPos[i * 3 + 1] = r * Math.cos(phi);
+                    starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+                }
+                const starGeo = new THREE.BufferGeometry();
+                starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+                scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+                    color: 0xcbd5e1,
+                    size: 1.35,
+                    transparent: true,
+                    opacity: 0.55
+                })));
+            })();
+
+            // --- SUPERFICIE SOLARE GRANULARE (FOTOSFERA A y = 0) ---
+            const solarGroup = new THREE.Group();
+            scene.add(solarGroup);
+
+            (function createPhotosphere() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                const grad = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
+                grad.addColorStop(0, '#ff991f');
+                grad.addColorStop(0.55, '#d9480f');
+                grad.addColorStop(0.88, '#7c2d12');
+                grad.addColorStop(1, '#1c0a04');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 512);
+
+                for (let i = 0; i < 2200; i++) {
+                    const x = Math.random() * 512;
+                    const y = Math.random() * 512;
+                    const rad = 1.5 + Math.random() * 4.5;
+                    ctx.beginPath();
+                    ctx.arc(x, y, rad, 0, Math.PI * 2);
+                    ctx.fillStyle = Math.random() > 0.45 ? 'rgba(255, 215, 115, 0.15)' : 'rgba(90, 20, 5, 0.18)';
+                    ctx.fill();
+                }
+
+                [{ x: 145, y: 256 }, { x: 367, y: 256 }].forEach(function (sp) {
+                    const sGrad = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, 34);
+                    sGrad.addColorStop(0, 'rgba(10, 4, 2, 0.95)');
+                    sGrad.addColorStop(0.5, 'rgba(55, 18, 8, 0.75)');
+                    sGrad.addColorStop(1, 'rgba(217, 72, 15, 0)');
+                    ctx.fillStyle = sGrad;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, 34, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                const diskGeo = new THREE.CircleGeometry(95, 72);
+                diskGeo.rotateX(-Math.PI / 2);
+                const disk = new THREE.Mesh(diskGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
+                disk.position.y = 0.0;
+                solarGroup.add(disk);
+
+                const chromoGeo = new THREE.RingGeometry(92, 102, 72);
+                chromoGeo.rotateX(-Math.PI / 2);
+                const chromo = new THREE.Mesh(chromoGeo, new THREE.MeshBasicMaterial({
+                    color: 0xff3d00,
+                    transparent: true,
+                    opacity: 0.26,
+                    side: THREE.DoubleSide
+                }));
+                chromo.position.y = 0.02;
+                solarGroup.add(chromo);
+            })();
+
+            // --- GEOMETRIA DINAMICA DEL TUBO DI FLUSSO RITORTO ---
+            const ARC_HALF_SPAN = 34.0;
+            const ARC_HEIGHT_MIN = 4.0;
+            const ARC_HEIGHT_MAX = 44.0;
+            const TUBE_RADIUS = 7.5;
+            const FIELD_TWIST_TURNS = 2.5;
+
+            function getCurrentArcHeight() {
+                const p = Math.max(0, Math.min(1, state.emergenceProgress));
+                const eased = 1.0 - Math.pow(1.0 - p, 2.2);
+                return ARC_HEIGHT_MIN + (ARC_HEIGHT_MAX - ARC_HEIGHT_MIN) * eased;
+            }
+
+            function getRawTubeAxisPoint(s) {
+                const angle = Math.PI * (1.0 - s);
+                const x = ARC_HALF_SPAN * Math.cos(angle);
+                const y = getCurrentArcHeight() * Math.sin(angle);
+                const z = 4.2 * Math.sin(Math.PI * s) * Math.cos(Math.PI * s);
+                return new THREE.Vector3(x, y, z);
+            }
+
+            const ARC_LUT_SAMPLES = 1200;
+            const arcLengthTable = new Float32Array(ARC_LUT_SAMPLES + 1);
+            function rebuildArcLengthTable() {
+                arcLengthTable[0] = 0;
+                let prev = getRawTubeAxisPoint(0);
+                let accum = 0;
+                for (let i = 1; i <= ARC_LUT_SAMPLES; i++) {
+                    const s = i / ARC_LUT_SAMPLES;
+                    const curr = getRawTubeAxisPoint(s);
+                    accum += curr.distanceTo(prev);
+                    arcLengthTable[i] = accum;
+                    prev = curr;
+                }
+                const totalLen = accum || 1;
+                for (let i = 0; i <= ARC_LUT_SAMPLES; i++) {
+                    arcLengthTable[i] /= totalLen;
+                }
+            }
+            rebuildArcLengthTable();
+
+            function arcLToParamS(l) {
+                if (l <= 0) return 0;
+                if (l >= 1) return 1;
+                let lo = 0;
+                let hi = ARC_LUT_SAMPLES;
+                while (lo < hi - 1) {
+                    const mid = (lo + hi) >> 1;
+                    if (arcLengthTable[mid] < l) {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                const l0 = arcLengthTable[lo];
+                const l1 = arcLengthTable[hi];
+                const t = l1 > l0 ? (l - l0) / (l1 - l0) : 0;
+                return (lo + t) / ARC_LUT_SAMPLES;
+            }
+
+            function getTubeAxisPoint(l) {
+                return getRawTubeAxisPoint(arcLToParamS(l));
+            }
+
+            function getTubeFrame(l) {
+                const eps = 0.0005;
+                const l0 = Math.max(0, l - eps);
+                const l1 = Math.min(1, l + eps);
+                const T_vec = new THREE.Vector3().subVectors(getTubeAxisPoint(l1), getTubeAxisPoint(l0)).normalize();
+                const refZ = new THREE.Vector3(0, 0, 1);
+                const N = new THREE.Vector3().crossVectors(refZ, T_vec).normalize();
+                const B_norm = new THREE.Vector3().crossVectors(T_vec, N).normalize();
+                return { T: T_vec, N: N, B_norm: B_norm };
+            }
+
+            function getFieldLinePointOffset(l, uOff, vOff) {
+                const s = arcLToParamS(l);
+                const center = getRawTubeAxisPoint(s);
+                const frame = getTubeFrame(l);
+                const twistAngle = FIELD_TWIST_TURNS * Math.PI * 2.0 * s;
+                const cosT = Math.cos(twistAngle);
+                const sinT = Math.sin(twistAngle);
+
+                const rotU = uOff * cosT - vOff * sinT;
+                const rotV = uOff * sinT + vOff * cosT;
+
+                return center
+                    .addScaledVector(frame.N, rotU)
+                    .addScaledVector(frame.B_norm, rotV);
+            }
+
+            // --- GUAINA ESTERNA E LINEE MACRO DEL TUBO ---
+            const tubeShellGroup = new THREE.Group();
+            scene.add(tubeShellGroup);
+
+            const tubeOuterMat = new THREE.MeshPhongMaterial({
+                color: 0xff7b29,
+                emissive: 0x7c2d12,
+                emissiveIntensity: 0.40,
+                transparent: true,
+                opacity: 0.14,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const tubeWireMat = new THREE.MeshBasicMaterial({
+                color: 0xfb923c,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.06,
+                depthWrite: false
+            });
+            let tubeOuterMesh = null;
+            let tubeWireMesh = null;
+
+            const outerFieldLinesGroup = new THREE.Group();
+            scene.add(outerFieldLinesGroup);
+            const outerFluxLines = [];
+
+            (function initOuterFluxLineMeshes() {
+                const rings = [0.68, 0.94];
+                rings.forEach(function (rRatio, rIdx) {
+                    const count = rIdx === 0 ? 8 : 12;
+                    for (let k = 0; k < count; k++) {
+                        const baseAngle = (k / count) * Math.PI * 2;
+                        const uOff = TUBE_RADIUS * rRatio * Math.cos(baseAngle);
+                        const vOff = TUBE_RADIUS * rRatio * Math.sin(baseAngle);
+                        const positions = new Float32Array(141 * 3);
+                        const geo = new THREE.BufferGeometry();
+                        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                        const lineMat = new THREE.LineBasicMaterial({
+                            color: rIdx === 0 ? 0xf97316 : 0xfdba74,
+                            transparent: true,
+                            opacity: rIdx === 0 ? 0.28 : 0.16
+                        });
+                        const line = new THREE.Line(geo, lineMat);
+                        outerFieldLinesGroup.add(line);
+                        outerFluxLines.push({ line: line, uOff: uOff, vOff: vOff });
+                    }
+                });
+            })();
+
+            let lastBuiltArcHeight = -1;
+            let lastBuiltProjMode = null;
+            function rebuildMacroTubeGeometryIfNeeded(forceRebuild) {
+                const curH = getCurrentArcHeight();
+                const curProj = !!state.projectionMode;
+                if (!forceRebuild && curProj === lastBuiltProjMode && Math.abs(curH - lastBuiltArcHeight) < 0.015) return;
+                lastBuiltArcHeight = curH;
+                lastBuiltProjMode = curProj;
+                rebuildArcLengthTable();
+
+                const axisPts = [];
+                for (let i = 0; i <= 120; i++) {
+                    axisPts.push(getTubeAxisPoint(i / 120));
+                }
+                const curve = new THREE.CatmullRomCurve3(axisPts);
+
+                if (tubeOuterMesh) {
+                    tubeShellGroup.remove(tubeOuterMesh);
+                    tubeOuterMesh.geometry.dispose();
+                }
+                if (tubeWireMesh) {
+                    tubeShellGroup.remove(tubeWireMesh);
+                    tubeWireMesh.geometry.dispose();
+                }
+
+                const shellR = TUBE_RADIUS * (state.projectionMode ? 1.06 : 1.0);
+                tubeWireMat.opacity = state.projectionMode ? 0.16 : 0.06;
+                tubeOuterMat.opacity = state.projectionMode ? 0.22 : 0.14;
+                tubeOuterMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, shellR, 32, false), tubeOuterMat);
+                tubeWireMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, shellR * 1.002, 18, false), tubeWireMat);
+                tubeShellGroup.add(tubeOuterMesh);
+                tubeShellGroup.add(tubeWireMesh);
+
+                outerFluxLines.forEach(function (item) {
+                    const attr = item.line.geometry.attributes.position;
+                    for (let i = 0; i <= 140; i++) {
+                        const pt = getFieldLinePointOffset(i / 140, item.uOff, item.vOff);
+                        attr.setXYZ(i, pt.x, pt.y, pt.z);
+                    }
+                    attr.needsUpdate = true;
+                });
+            }
+
+            // --- SEZIONI TRASVERSALI SULLA FOTOSFERA: POLO SX (l=0) E POLO DX (l=1) ---
+            const INJECTION_CORE_RADIUS = 0.65;
+            const crossSectionStartGroup = new THREE.Group();
+            const crossSectionEndGroup = new THREE.Group();
+            scene.add(crossSectionStartGroup);
+            scene.add(crossSectionEndGroup);
+
+            function buildPhotosphereSectionVisual(targetGroup, opts) {
+                const coreDiscGeo = new THREE.CircleGeometry(INJECTION_CORE_RADIUS, 72);
+                const coreDiscMat = new THREE.MeshBasicMaterial({
+                    color: opts.discColor,
+                    transparent: true,
+                    opacity: 0.16,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                targetGroup.add(new THREE.Mesh(coreDiscGeo, coreDiscMat));
+
+                const coreRingPts = [];
+                for (let i = 0; i <= 72; i++) {
+                    const a = (i / 72) * Math.PI * 2;
+                    coreRingPts.push(new THREE.Vector3(
+                        INJECTION_CORE_RADIUS * Math.cos(a),
+                        INJECTION_CORE_RADIUS * Math.sin(a),
+                        0
+                    ));
+                }
+                targetGroup.add(new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(coreRingPts),
+                    new THREE.LineBasicMaterial({ color: opts.ringColor, transparent: true, opacity: 0.92 })
+                ));
+
+                const outerRingPts = [];
+                for (let i = 0; i <= 72; i++) {
+                    const a = (i / 72) * Math.PI * 2;
+                    outerRingPts.push(new THREE.Vector3(
+                        TUBE_RADIUS * Math.cos(a),
+                        TUBE_RADIUS * Math.sin(a),
+                        0
+                    ));
+                }
+                targetGroup.add(new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(outerRingPts),
+                    new THREE.LineBasicMaterial({ color: opts.outerColor, transparent: true, opacity: 0.35 })
+                ));
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 520;
+                canvas.height = 88;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = opts.bgFill;
+                ctx.strokeStyle = opts.strokeHex;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.rect(6, 6, 508, 76);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.font = 'bold 27px Inter, sans-serif';
+                ctx.fillStyle = opts.textHex;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(opts.label, 260, 44);
+
+                const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: new THREE.CanvasTexture(canvas),
+                    transparent: true,
+                    depthTest: false
+                }));
+                sprite.scale.set(0.95, 0.16, 1);
+                sprite.position.set(0, 0.22, INJECTION_CORE_RADIUS + 0.26);
+                targetGroup.add(sprite);
+            }
+
+            buildPhotosphereSectionVisual(crossSectionStartGroup, {
+                discColor: 0x38bdf8,
+                ringColor: 0x00e676,
+                outerColor: 0x38bdf8,
+                bgFill: 'rgba(4, 18, 26, 0.90)',
+                strokeHex: '#00e676',
+                textHex: '#6ee7b7',
+                label: T('Colonna Sx · Polo + (l = 0)', 'Left Column · Pole + (l = 0)')
+            });
+
+            buildPhotosphereSectionVisual(crossSectionEndGroup, {
+                discColor: 0xf59e0b,
+                ringColor: 0xf43f5e,
+                outerColor: 0xf59e0b,
+                bgFill: 'rgba(28, 10, 18, 0.90)',
+                strokeHex: '#f59e0b',
+                textHex: '#fcd34d',
+                label: T('Colonna Dx · Polo − (l = 1)', 'Right Column · Pole − (l = 1)')
+            });
+
+            function updatePhotosphereSectionsTransform() {
+                const posStart = getTubeAxisPoint(0.0);
+                const frameStart = getTubeFrame(0.0);
+                crossSectionStartGroup.position.set(posStart.x, 0.03, posStart.z);
+                crossSectionStartGroup.quaternion.setFromRotationMatrix(
+                    new THREE.Matrix4().makeBasis(frameStart.N, frameStart.B_norm, frameStart.T)
+                );
+
+                const posEnd = getTubeAxisPoint(1.0);
+                const frameEnd = getTubeFrame(1.0);
+                crossSectionEndGroup.position.set(posEnd.x, 0.03, posEnd.z);
+                crossSectionEndGroup.quaternion.setFromRotationMatrix(
+                    new THREE.Matrix4().makeBasis(frameEnd.N, frameEnd.B_norm, frameEnd.T)
+                );
+            }
+
+            // --- FRECCE 3D DINAMICHE DI FORZA ASSIALE (FASE 1) E FORZE ESTERNE F1 / F2 (FASE 2) ---
+            function create3DVectorArrow(hexColor, labelText, textHex, strokeHex, spriteW, spriteH) {
+                const group = new THREE.Group();
+                const mat = new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.96 });
+
+                const shaftGeo = new THREE.CylinderGeometry(0.11, 0.11, 1.0, 14);
+                shaftGeo.translate(0, 0.5, 0);
+                shaftGeo.rotateX(Math.PI / 2);
+                const shaftMesh = new THREE.Mesh(shaftGeo, mat);
+                group.add(shaftMesh);
+
+                const headGeo = new THREE.ConeGeometry(0.32, 0.95, 16);
+                headGeo.translate(0, 0.475, 0);
+                headGeo.rotateX(Math.PI / 2);
+                const headMesh = new THREE.Mesh(headGeo, mat);
+                group.add(headMesh);
+
+                let sprite = null;
+                if (labelText) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 480;
+                    canvas.height = 96;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = 'rgba(4, 12, 22, 0.92)';
+                    ctx.strokeStyle = strokeHex;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.rect(6, 6, 468, 84);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.font = 'bold 30px Inter, sans-serif';
+                    ctx.fillStyle = textHex;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(labelText, 240, 48);
+
+                    const tex = new THREE.CanvasTexture(canvas);
+                    tex.minFilter = THREE.LinearFilter;
+                    sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                        map: tex,
+                        transparent: true,
+                        opacity: 0.88,
+                        depthTest: false
+                    }));
+                    const baseW = (spriteW || 2.4) * 0.55;
+                    const baseH = (spriteH || 0.48) * 0.55;
+                    sprite.userData.baseW = baseW;
+                    sprite.userData.baseH = baseH;
+                    sprite.scale.set(baseW, baseH, 1);
+                    group.add(sprite);
+                }
+
+                scene.add(group);
+                return {
+                    group: group,
+                    shaftMesh: shaftMesh,
+                    headMesh: headMesh,
+                    sprite: sprite,
+                    setFromTo: function (pStart, pEnd, thicknessScale, labelScale) {
+                        const dir = new THREE.Vector3().subVectors(pEnd, pStart);
+                        const len = dir.length();
+                        if (len < 0.12) {
+                            group.visible = false;
+                            return;
+                        }
+                        group.visible = true;
+                        group.position.copy(pStart);
+                        group.lookAt(pEnd);
+                        const ts = thicknessScale || 1.0;
+                        const headLen = Math.min(len * 0.42, 1.35 * ts);
+                        const shaftLen = Math.max(0.03, len - headLen);
+                        shaftMesh.scale.set(ts, ts, shaftLen);
+                        headMesh.scale.set(ts, ts, headLen / 0.95);
+                        headMesh.position.set(0, 0, shaftLen);
+                        if (sprite) {
+                            const ls = (labelScale !== undefined) ? labelScale : 1.0;
+                            sprite.scale.set(sprite.userData.baseW * ls, sprite.userData.baseH * ls, 1);
+                            sprite.position.set(0, 0.55 * ts + 0.18 * ls, Math.min(len * 0.55, 1.6 * ts));
+                        }
+                    }
+                };
+            }
+
+            // Frecce della forza risultante assiale F_∥ che accompagna ciascuno dei due fasci in risalita (Fase 1)
+            // Si accorcia progressivamente e scompare esattamente quando il fascio raggiunge l'equilibrio all'apice!
+            const colForceArrowLeft = create3DVectorArrow(0xff9e2c, T('Forza Risalita F⃗∥ (Col. Sx)', 'Upward Force F⃗∥ (Col. L)'), '#fed7aa', '#f97316', 2.2, 0.44);
+            const colForceArrowRight = create3DVectorArrow(0xff9e2c, T('Forza Risalita F⃗∥ (Col. Dx)', 'Upward Force F⃗∥ (Col. R)'), '#fed7aa', '#f97316', 2.2, 0.44);
+
+            // Frecce esterne F1 (Pressione ΔP), F2 (Spinta d'Onda) e Risultante Netta F_net vicino al fascio (Fase 2)
+            const force1MacroArrow = create3DVectorArrow(0xf59e0b, T('Forza 1: ΔP Pressione', 'Force 1: ΔP Pressure'), '#fde68a', '#f59e0b', 0.95, 0.20);
+            const force2MacroArrow = create3DVectorArrow(0x22d3ee, T('Forza 2: F₂ Onda', 'Force 2: F₂ Wave'), '#a5f3fc', '#06b6d4', 0.95, 0.20);
+            const forceNetMacroArrow = create3DVectorArrow(0x34d399, T('Risultante F⃗_net = F⃗₁ + F⃗₂', 'Resultant F⃗_net = F⃗₁ + F⃗₂'), '#6ee7b7', '#10b981', 1.15, 0.22);
+
+            // Vettore 3D isolato B⃗ sospeso sopra la sommità
+            const bVectorGroup = new THREE.Group();
+            scene.add(bVectorGroup);
+            (function createSingleIsolatedBVector() {
+                const shaftGeo = new THREE.CylinderGeometry(0.024, 0.024, 1.45, 14);
+                shaftGeo.translate(0, 0.725, 0);
+                shaftGeo.rotateX(Math.PI / 2);
+                const shaftMat = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
+                bVectorGroup.add(new THREE.Mesh(shaftGeo, shaftMat));
+
+                const headGeo = new THREE.ConeGeometry(0.072, 0.28, 16);
+                headGeo.translate(0, 0.14, 0);
+                headGeo.rotateX(Math.PI / 2);
+                const headMesh = new THREE.Mesh(headGeo, shaftMat);
+                headMesh.position.set(0, 0, 1.45);
+                bVectorGroup.add(headMesh);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 440;
+                canvas.height = 96;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = 'rgba(4, 18, 12, 0.92)';
+                ctx.strokeStyle = '#00e676';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.rect(6, 6, 428, 84);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.font = 'bold 34px Inter, sans-serif';
+                ctx.fillStyle = '#00ff88';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(T('B⃗ (Direzione Campo)', 'B⃗ (Field Direction)'), 220, 48);
+
+                const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: new THREE.CanvasTexture(canvas),
+                    transparent: true,
+                    depthTest: false
+                }));
+                sprite.scale.set(1.55, 0.34, 1);
+                sprite.position.set(0, 0.24, 0.72);
+                bVectorGroup.add(sprite);
+            })();
+
+            // Contenitore logico all'apice (senza cerchio/sfera wireframe oscillante)
+            const equilibriumSphereGroup = new THREE.Group();
+            equilibriumSphereGroup.visible = false;
+
+            // --- DUE FASCI GEMELLI DI 12 PARTICELLE (6 PROTONI + 6 ELETTRONI MESCOLATI PER CIASCUNA COLONNA) ---
+            const microGroup = new THREE.Group();
+            scene.add(microGroup);
+
+            const CHANNELS_PER_SPECIES = 6;
+            const CHANNELS_PER_COLUMN = CHANNELS_PER_SPECIES * 2; // 12 particelle per colonna (6 p+ + 6 e-)
+            const BASE_PROTON_REF = 0.088;
+            const RATIO_DIDACTIC = 6.0;
+            const RATIO_PHYSICAL = 42.85;
+            const baseElectronRef = BASE_PROTON_REF / RATIO_DIDACTIC;
+
+            function getProtonLarmorRadius() {
+                return BASE_PROTON_REF * Math.sqrt(state.temperatureFactor);
+            }
+
+            function getElectronLarmorRadius() {
+                return getProtonLarmorRadius() / (state.didacticRatio ? RATIO_DIDACTIC : RATIO_PHYSICAL);
+            }
+
+            // Genera 12 punti compatti e strettamente intrecciati affinché elettroni e protoni restino vicini
+            function generateMixedCrossSectionPoints(seedOffset) {
+                const points = [];
+                const maxR = 0.095;
+                const minDist = 0.028;
+
+                for (let i = 0; i < CHANNELS_PER_COLUMN; i++) {
+                    let bestU = 0;
+                    let bestV = 0;
+                    let bestMinD = -1;
+
+                    for (let attempt = 0; attempt < 60; attempt++) {
+                        const r = maxR * Math.sqrt(0.08 + 0.92 * Math.random());
+                        const theta = Math.random() * Math.PI * 2;
+                        const candU = r * Math.cos(theta);
+                        const candV = r * Math.sin(theta);
+
+                        let dMin = Infinity;
+                        for (let j = 0; j < points.length; j++) {
+                            const d = Math.hypot(candU - points[j].uOff, candV - points[j].vOff);
+                            if (d < dMin) dMin = d;
+                        }
+
+                        if (dMin >= minDist) {
+                            bestU = candU;
+                            bestV = candV;
+                            break;
+                        }
+                        if (dMin > bestMinD) {
+                            bestMinD = dMin;
+                            bestU = candU;
+                            bestV = candV;
+                        }
+                    }
+
+                    points.push({
+                        uOff: bestU,
+                        vOff: bestV,
+                        phaseInit: ((i + seedOffset) * 1.37) % (Math.PI * 2)
+                    });
+                }
+
+                // Mescola casualmente i 12 indici affinché protoni ed elettroni siano interdigitati
+                for (let i = points.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const tmp = points[i];
+                    points[i] = points[j];
+                    points[j] = tmp;
+                }
+                return points;
+            }
+
+            const MAX_TRAIL_POINTS = 1000;
+            const GUIDE_LINE_SAMPLES = 1000;
+
+            function createGuideLineMesh(hexColor) {
+                const positions = new Float32Array((GUIDE_LINE_SAMPLES + 1) * 3);
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const mat = new THREE.LineBasicMaterial({
+                    color: hexColor,
+                    transparent: true,
+                    opacity: 0.48
+                });
+                const line = new THREE.Line(geo, mat);
+                line.frustumCulled = false;
+                microGroup.add(line);
+                return line;
+            }
+
+            function createSmoothHelixLineMesh(hexColor) {
+                const positions = new Float32Array(MAX_TRAIL_POINTS * 3);
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geo.setDrawRange(0, 0);
+                const mat = new THREE.LineBasicMaterial({
+                    color: hexColor,
+                    transparent: true,
+                    opacity: 0.96
+                });
+                const line = new THREE.Line(geo, mat);
+                line.frustumCulled = false;
+                microGroup.add(line);
+                return line;
+            }
+
+            function createLarmorCircle(hexColor) {
+                const pts = [];
+                for (let i = 0; i <= 48; i++) {
+                    const a = (i / 48) * Math.PI * 2;
+                    pts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+                }
+                const line = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(pts),
+                    new THREE.LineBasicMaterial({ color: hexColor, transparent: true, opacity: 0.85 })
+                );
+                line.frustumCulled = false;
+                microGroup.add(line);
+                return line;
+            }
+
+            function createRadiusLine() {
+                const geo = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(),
+                    new THREE.Vector3(0.01, 0, 0)
+                ]);
+                const line = new THREE.Line(
+                    geo,
+                    new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 })
+                );
+                line.frustumCulled = false;
+                microGroup.add(line);
+                return line;
+            }
+
+            function createVPerpArrow(hexColor, baseRadius) {
+                const group = new THREE.Group();
+                const mat = new THREE.MeshBasicMaterial({
+                    color: hexColor,
+                    transparent: true,
+                    opacity: 0.96
+                });
+                const coneLen = baseRadius * 0.68;
+                const coneRad = baseRadius * 0.24;
+                const coneGeo = new THREE.ConeGeometry(coneRad, coneLen, 14);
+                coneGeo.rotateX(Math.PI / 2);
+                group.add(new THREE.Mesh(coneGeo, mat));
+                group.frustumCulled = false;
+                microGroup.add(group);
+                return { group: group, mat: mat };
+            }
+
+            function createResultantForceArrow(baseRadius) {
+                const group = new THREE.Group();
+                const mat = new THREE.MeshBasicMaterial({
+                    color: 0xfbbf24,
+                    transparent: true,
+                    opacity: 0.98
+                });
+                const shaftLen = baseRadius * 1.15;
+                const shaftRad = baseRadius * 0.085;
+                const shaftGeo = new THREE.CylinderGeometry(shaftRad, shaftRad, shaftLen, 12);
+                shaftGeo.translate(0, shaftLen * 0.5, 0);
+                shaftGeo.rotateX(Math.PI / 2);
+                group.add(new THREE.Mesh(shaftGeo, mat));
+
+                const headLen = baseRadius * 0.52;
+                const headRad = baseRadius * 0.21;
+                const headGeo = new THREE.ConeGeometry(headRad, headLen, 14);
+                headGeo.translate(0, headLen * 0.5, 0);
+                headGeo.rotateX(Math.PI / 2);
+                const head = new THREE.Mesh(headGeo, mat);
+                head.position.set(0, 0, shaftLen);
+                group.add(head);
+
+                group.frustumCulled = false;
+                microGroup.add(group);
+                return { group: group, mat: mat };
+            }
+
+            const protonSphereGeo = new THREE.SphereGeometry(BASE_PROTON_REF * 0.20, 16, 16);
+            const protonHaloGeo = new THREE.SphereGeometry(BASE_PROTON_REF * 0.36, 16, 16);
+            const electronSphereGeo = new THREE.SphereGeometry(baseElectronRef * 0.32, 14, 14);
+            const electronHaloGeo = new THREE.SphereGeometry(baseElectronRef * 0.56, 14, 14);
+
+            // Creazione dei due fasci: Colonna Sx ('left') e Colonna Dx ('right')
+            const ALL_PARTICLES = [];
+            ['left', 'right'].forEach(function (colName, colIdx) {
+                const pts = generateMixedCrossSectionPoints(colIdx * 5);
+                for (let idx = 0; idx < CHANNELS_PER_COLUMN; idx++) {
+                    const isProton = idx < CHANNELS_PER_SPECIES;
+                    const speciesIndex = idx % CHANNELS_PER_SPECIES;
+                    const sigmaQ = isProton ? -1.0 : +1.0;
+
+                    const sphereMat = new THREE.MeshBasicMaterial({
+                        color: isProton ? 0xff1744 : 0x00b0ff,
+                        transparent: true,
+                        opacity: 1.0
+                    });
+                    const haloMat = new THREE.MeshBasicMaterial({
+                        color: isProton ? 0xff4081 : 0x00e5ff,
+                        transparent: true,
+                        opacity: isProton ? 0.36 : 0.45,
+                        depthWrite: false
+                    });
+                    const mesh = new THREE.Mesh(isProton ? protonSphereGeo : electronSphereGeo, sphereMat);
+                    const halo = new THREE.Mesh(isProton ? protonHaloGeo : electronHaloGeo, haloMat);
+                    mesh.add(halo);
+                    mesh.frustumCulled = false;
+                    microGroup.add(mesh);
+
+                    // Offset longitudinale interdigitato: usa speciesIndex (0..5) così ogni protone e il suo elettrone
+                    // occupano la stessa posizione longitudinale (quasi-neutralità locale) invece di separarsi in due metà!
+                    const rankInSpecies = speciesIndex - (CHANNELS_PER_SPECIES - 1) * 0.5;
+                    const speciesShift = isProton ? -0.08 : +0.08;
+                    const relOffsetL = ((rankInSpecies + speciesShift) / CHANNELS_PER_SPECIES) * 0.0045;
+
+                    // Distribuzione uniforme delle fasi (angolo aureo) per evitare oscillazioni sincronizzate destra/sinistra
+                    const goldenAngle = 2.39996323;
+                    const thermalSign = (idx % 2 === 0 ? 1 : -1);
+                    const thermalFreq = isProton
+                        ? (0.95 + 0.25 * ((speciesIndex * 3) % 5) / 4.0)
+                        : (3.40 + 0.85 * ((speciesIndex * 3) % 5) / 4.0);
+                    const thermalPhase = (idx * goldenAngle + colIdx * 1.57) % (Math.PI * 2);
+
+                    ALL_PARTICLES.push({
+                        column: colName,
+                        idxInCol: idx,
+                        type: isProton ? 'proton' : 'electron',
+                        isSample: speciesIndex === 0,
+                        sigmaQ: sigmaQ,
+                        speciesIndex: speciesIndex,
+                        uOff: pts[idx].uOff,
+                        vOff: pts[idx].vOff,
+                        phaseInit: pts[idx].phaseInit,
+                        relOffsetL: relOffsetL,
+                        thermalSign: thermalSign,
+                        thermalFreq: thermalFreq,
+                        thermalPhase: thermalPhase,
+                        currentL: colName === 'left' ? 0.02 : 0.98,
+                        trailHistory: [],
+                        gcTrailHistory: [],
+                        mesh: mesh,
+                        sphereMat: sphereMat,
+                        haloMat: haloMat,
+                        guideLine: createGuideLineMesh(isProton ? 0x00e676 : 0xa855f7),
+                        helixLine: createSmoothHelixLineMesh(isProton ? 0xff4081 : 0x00e5ff),
+                        larmorCircle: createLarmorCircle(isProton ? 0xff4081 : 0x00e5ff),
+                        radiusLine: createRadiusLine(),
+                        vPerpArrow: createVPerpArrow(
+                            isProton ? 0xffb3c6 : 0x7dd3fc,
+                            isProton ? BASE_PROTON_REF : baseElectronRef
+                        ),
+                        resultantArrow: speciesIndex === 0
+                            ? createResultantForceArrow(isProton ? BASE_PROTON_REF : baseElectronRef)
+                            : null
+                    });
+                }
+            });
+
+            // Scostamenti termici paralleli confinati nella sfera di plasma:
+            // - I protoni oscillano lentamente definendo il volume del nucleo;
+            // - Gli elettroni, richiamati elettrostaticamente (schermatura di Debye), vibrano più velocemente
+            //   ma con escursione longitudinale contenuta attorno ai protoni, senza disperdersi lungo il tubo.
+            function computeZeroMeanThermalOffsets(simT) {
+                const disp = new Float64Array(ALL_PARTICLES.length);
+                const sqrtT = Math.sqrt(state.temperatureFactor);
+                // Piccola vibrazione termica longitudinale locale (contenuta nella sfera di plasma, zero moto di blocco)
+                const ampProton = 0.00048 * sqrtT;
+                const ampElectron = 0.00072 * sqrtT;
+
+                for (let c = 0; c < 2; c++) {
+                    const start = c * CHANNELS_PER_COLUMN;
+                    let sumP = 0, sumE = 0;
+                    for (let i = 0; i < CHANNELS_PER_COLUMN; i++) {
+                        const p = ALL_PARTICLES[start + i];
+                        const isP = p.type === 'proton';
+                        // Frequenze ben distribuite per evitare battimenti sincronizzati del blocco
+                        const f1 = p.thermalFreq * (0.75 + 0.13 * p.speciesIndex);
+                        const f2 = f1 * 1.73205;
+                        const w = 0.72 * Math.sin(simT * f1 + p.thermalPhase)
+                                + 0.28 * Math.cos(simT * f2 - p.thermalPhase * 1.3);
+                        const val = (isP ? ampProton : ampElectron) * p.thermalSign * w;
+                        disp[start + i] = val;
+                        if (isP) sumP += val; else sumE += val;
+                    }
+                    const meanP = sumP / CHANNELS_PER_SPECIES;
+                    const meanE = sumE / CHANNELS_PER_SPECIES;
+                    for (let i = 0; i < CHANNELS_PER_COLUMN; i++) {
+                        const p = ALL_PARTICLES[start + i];
+                        disp[start + i] -= (p.type === 'proton' ? meanP : meanE);
+                    }
+                }
+                return disp;
+            }
+
+            function evalParticle3DState(p, lPos, gyroAngle, rL) {
+                const lClamped = Math.max(0.001, Math.min(0.999, lPos));
+                const gcPos = getFieldLinePointOffset(lClamped, p.uOff, p.vOff);
+                const gcAhead = getFieldLinePointOffset(Math.min(0.9998, lClamped + 0.0002), p.uOff, p.vOff);
+                const bDir = new THREE.Vector3().subVectors(gcAhead, gcPos).normalize();
+
+                const frame = getTubeFrame(lClamped);
+                const n1 = new THREE.Vector3().subVectors(frame.N, bDir.clone().multiplyScalar(frame.N.dot(bDir))).normalize();
+                const n2 = new THREE.Vector3().crossVectors(bDir, n1).normalize();
+
+                const cosP = Math.cos(gyroAngle);
+                const sinP = Math.sin(gyroAngle);
+
+                const pos = gcPos.clone()
+                    .addScaledVector(n1, rL * cosP)
+                    .addScaledVector(n2, rL * sinP);
+
+                const radialInDir = new THREE.Vector3().subVectors(gcPos, pos).normalize();
+                const vPerpDir = new THREE.Vector3()
+                    .addScaledVector(n1, -p.sigmaQ * sinP)
+                    .addScaledVector(n2, p.sigmaQ * cosP)
+                    .normalize();
+
+                return {
+                    pos: pos,
+                    gcPos: gcPos,
+                    bDir: bDir,
+                    radialInDir: radialInDir,
+                    vPerpDir: vPerpDir
+                };
+            }
+
+            function clearAllParticleTrails() {
+                ALL_PARTICLES.forEach(function (p) {
+                    p.trailHistory.length = 0;
+                    p.gcTrailHistory.length = 0;
+                    p.helixLine.geometry.setDrawRange(0, 0);
+                    p.guideLine.geometry.setDrawRange(0, 0);
+                });
+            }
+
+            const trackedTargets = {
+                leftColCenter: new THREE.Vector3(),
+                rightColCenter: new THREE.Vector3(),
+                proton: new THREE.Vector3(),
+                electron: new THREE.Vector3(),
+                validProton: false,
+                validElectron: false
+            };
+
+            function getNetExternalVelocityL() {
+                if (state.phase === 1) return 0.0;
+                const vMaxF1 = 0.14;
+                const vMaxF2 = 0.07;
+                return (state.force1Pct / 100.0) * vMaxF1 + (state.force2Pct / 100.0) * vMaxF2;
+            }
+
+            function getColumnBaseL(colName) {
+                // Curva di risalita decelerante: l(p) = 0.015 + 0.485 * (1 - (1 - p)^2.1)
+                const p = Math.max(0, Math.min(1, state.emergenceProgress));
+                const eased = 1.0 - Math.pow(1.0 - p, 2.1);
+                const travel = 0.485 * eased;
+                return colName === 'left' ? (0.015 + travel) : (0.985 - travel);
+            }
+
+            // Posiziona il vettore B⃗ una sola volta in posizione fissa assoluta sopra la sommità (nessuna oscillazione)
+            (function initStaticBVectorPose() {
+                const yFixed = ARC_HEIGHT_MAX + 2.4;
+                bVectorGroup.position.set(-0.72, yFixed, 0.0);
+                bVectorGroup.lookAt(0.72, yFixed, 0.0);
+            })();
+
+            function updateMacroVectors() {
+                const showVecs = state.showBVector;
+                bVectorGroup.visible = showVecs;
+
+                // Frecce della forza di risalita F⃗_∥ che accompagnano i due fasci in Fase 1
+                // e si accorciano fino ad azzerarsi esattamente al termine della Fase 1
+                if (showVecs && state.phase === 1 && state.emergenceVelocity > 0.02) {
+                    const camDist = camCtrl.spherical.radius;
+                    const distScale = Math.max(0.08, Math.min(1.15, camDist / 12.0));
+                    const arrowLen = (0.35 + 5.5 * state.emergenceVelocity) * Math.max(0.22, distScale);
+                    const lLeft = getColumnBaseL('left');
+                    const lRight = getColumnBaseL('right');
+
+                    const pLA = getFieldLinePointOffset(lLeft, 0, INJECTION_CORE_RADIUS * 0.45);
+                    const pLB = getFieldLinePointOffset(Math.min(0.50, lLeft + 0.002), 0, INJECTION_CORE_RADIUS * 0.45);
+                    const dirL = new THREE.Vector3().subVectors(pLB, pLA).normalize();
+                    colForceArrowLeft.setFromTo(pLA, pLA.clone().addScaledVector(dirL, arrowLen), 0.55 * distScale, distScale);
+
+                    const pRA = getFieldLinePointOffset(lRight, 0, INJECTION_CORE_RADIUS * 0.45);
+                    const pRB = getFieldLinePointOffset(Math.max(0.50, lRight - 0.002), 0, INJECTION_CORE_RADIUS * 0.45);
+                    const dirR = new THREE.Vector3().subVectors(pRB, pRA).normalize();
+                    colForceArrowRight.setFromTo(pRA, pRA.clone().addScaledVector(dirR, arrowLen), 0.55 * distScale, distScale);
+                } else {
+                    colForceArrowLeft.group.visible = false;
+                    colForceArrowRight.group.visible = false;
+                }
+
+                // Frecce esterne F1, F2 e Risultante F_net = F1 + F2 ben visibili sopra la sfera di plasma in Fase 2
+                if (showVecs && state.phase === 2) {
+                    const lRef = state.bundleCenterL;
+                    const f1Norm = state.force1Pct / 100.0;
+                    const f2Norm = state.force2Pct / 100.0;
+                    const fNetNorm = f1Norm + 0.5 * f2Norm;
+                    const zoomScale = Math.max(0.14, Math.min(1.0, camCtrl.spherical.radius / 12.0));
+
+                    function placeTangentArrow(arrowObj, lCenter, signedVal, radialOffset, maxWorldLen, thickScale) {
+                        if (Math.abs(signedVal) <= 0.02) {
+                            arrowObj.group.visible = false;
+                            return;
+                        }
+                        const pCenter = getFieldLinePointOffset(lCenter, 0, radialOffset);
+                        const pAhead = getFieldLinePointOffset(Math.min(0.998, lCenter + 0.002), 0, radialOffset);
+                        const tDir = new THREE.Vector3().subVectors(pAhead, pCenter).normalize();
+                        const len = maxWorldLen * Math.abs(signedVal);
+                        const dir = signedVal >= 0 ? tDir : tDir.clone().negate();
+                        const pStart = pCenter.clone().addScaledVector(dir, -len * 0.5);
+                        const pEnd = pCenter.clone().addScaledVector(dir, len * 0.5);
+                        arrowObj.setFromTo(pStart, pEnd, thickScale * zoomScale);
+                        if (arrowObj.sprite) {
+                            arrowObj.sprite.scale.set(0.95 * zoomScale * 2.2, 0.20 * zoomScale * 2.2, 1);
+                            arrowObj.sprite.position.set(0, 0.32 * zoomScale, len * 0.5);
+                        }
+                    }
+
+                    const baseR = 0.22 + 0.35 * zoomScale;
+                    const maxLen = 1.4 + 4.5 * zoomScale;
+                    placeTangentArrow(force1MacroArrow, lRef, f1Norm, baseR, maxLen, 0.42);
+                    placeTangentArrow(force2MacroArrow, lRef, f2Norm, baseR + 0.18 + 0.45 * zoomScale, maxLen * 0.85, 0.36);
+                    placeTangentArrow(forceNetMacroArrow, lRef, fNetNorm, baseR + 0.38 + 0.95 * zoomScale, maxLen, 0.52);
+                } else {
+                    force1MacroArrow.group.visible = false;
+                    force2MacroArrow.group.visible = false;
+                    forceNetMacroArrow.group.visible = false;
+                }
+            }
+
+            function updateParticlesAndTrails(dtSim) {
+                microGroup.visible = true;
+
+                const rProton = getProtonLarmorRadius();
+                const rElectron = getElectronLarmorRadius();
+                const pScale = rProton / BASE_PROTON_REF;
+                const eScale = rElectron / baseElectronRef;
+
+                // Velocità angolare ciclotronica moderata per vedere chiaramente ogni spira durante la risalita lenta
+                const omegaProton = 6.2;
+                const ratioFactor = state.didacticRatio ? RATIO_DIDACTIC : RATIO_PHYSICAL;
+                const omegaElectron = omegaProton * Math.min(ratioFactor * 1.15, 14.0);
+
+                const thermalDisps = computeZeroMeanThermalOffsets(state.simTime);
+                const vBulk = getNetExternalVelocityL();
+
+                if (state.phase === 2 && !state.isPaused && dtSim > 0) {
+                    state.bundleCenterL += vBulk * dtSim;
+                    if (state.bundleCenterL > 0.88) {
+                        state.bundleCenterL = 0.12;
+                        clearAllParticleTrails();
+                    } else if (state.bundleCenterL < 0.12) {
+                        state.bundleCenterL = 0.88;
+                        clearAllParticleTrails();
+                    }
+                }
+
+                const lColLeft = getColumnBaseL('left');
+                const lColRight = getColumnBaseL('right');
+                trackedTargets.leftColCenter.copy(getTubeAxisPoint(lColLeft));
+                trackedTargets.rightColCenter.copy(getTubeAxisPoint(lColRight));
+
+                // Aggiorna la sfera trasparente di confinamento all'apice (visibile in Fase 2)
+                equilibriumSphereGroup.visible = false;
+                if (equilibriumSphereGroup.visible) {
+                    const apexPos = getTubeAxisPoint(state.bundleCenterL);
+                    const apexFrame = getTubeFrame(state.bundleCenterL);
+                    equilibriumSphereGroup.position.copy(apexPos);
+                    equilibriumSphereGroup.quaternion.setFromRotationMatrix(
+                        new THREE.Matrix4().makeBasis(apexFrame.N, apexFrame.B_norm, apexFrame.T)
+                    );
+                }
+
+                // Campionamento a passo costante in tempo simulato (Δt_sim fisso) affinché la lunghezza
+                // delle scie elicoidali resti invariante al variare del cursore Velocità Tempo!
+                const FIXED_SIM_STEP = 0.0045;
+                const subSteps = (!state.isPaused && dtSim > 0)
+                    ? Math.min(48, Math.max(1, Math.round(dtSim / FIXED_SIM_STEP)))
+                    : 0;
+
+                ALL_PARTICLES.forEach(function (p, i) {
+                    const isLeft = p.column === 'left';
+                    const isProton = p.type === 'proton';
+
+                    // In Fase 1 entrambi i fasci (Colonna Sx + Colonna Dx) sono attivi;
+                    // In Fase 2 i due fasci si sono fusi nella sfera di equilibrio quasi-neutro all'apice (12 particelle mescolate)
+                    const activeInPhase = (state.phase === 1) || isLeft;
+                    p.mesh.visible = activeInPhase;
+                    if (!activeInPhase) {
+                        p.guideLine.visible = false;
+                        p.helixLine.visible = false;
+                        p.larmorCircle.visible = false;
+                        p.radiusLine.visible = false;
+                        p.vPerpArrow.group.visible = false;
+                        if (p.resultantArrow) p.resultantArrow.group.visible = false;
+                        return;
+                    }
+
+                    const rL = isProton ? rProton : rElectron;
+                    const omega = isProton ? omegaProton : omegaElectron;
+
+                    let lTarget;
+                    let parallelForceSign = 0.0;
+
+                    // Fattore di ampiezza termica continuo: nessuna discontinuità tra fine ascesa ed equilibrio
+                    const thermalBlend = state.phase === 1
+                        ? (0.55 + 0.45 * Math.pow(state.emergenceProgress, 2.0))
+                        : 1.0;
+
+                    if (state.phase === 1) {
+                        const baseColL = isLeft ? lColLeft : lColRight;
+                        lTarget = baseColL + p.relOffsetL + thermalDisps[i] * thermalBlend;
+                        parallelForceSign = (isLeft ? +1.0 : -1.0) * state.emergenceVelocity;
+                    } else {
+                        // Sfera compatta quasi-neutra all'apice: protoni ed elettroni perfettamente co-localizzati!
+                        lTarget = state.bundleCenterL + p.relOffsetL + thermalDisps[i];
+                        parallelForceSign = Math.max(-1.0, Math.min(1.0, (state.force1Pct / 100.0) + 0.5 * (state.force2Pct / 100.0)));
+                    }
+
+                    lTarget = Math.max(0.01, Math.min(0.99, lTarget));
+
+                    if (subSteps > 0) {
+                        const lPrev = p.currentL;
+                        if (Math.abs(lTarget - lPrev) > 0.035) {
+                            p.trailHistory.length = 0;
+                            p.gcTrailHistory.length = 0;
+                        }
+                        const tPrev = state.simTime - dtSim;
+                        for (let st = 1; st <= subSteps; st++) {
+                            const f = st / subSteps;
+                            const lInterp = lPrev + (lTarget - lPrev) * f;
+                            const tInterp = tPrev + dtSim * f;
+                            const gyroInterp = p.phaseInit + p.sigmaQ * omega * tInterp;
+                            const st3d = evalParticle3DState(p, lInterp, gyroInterp, rL);
+                            if (p.trailHistory.length > 0) {
+                                const lastPt = p.trailHistory[p.trailHistory.length - 1];
+                                if (lastPt.distanceToSquared(st3d.pos) > 0.25) {
+                                    p.trailHistory.length = 0;
+                                    p.gcTrailHistory.length = 0;
+                                }
+                            }
+                            p.trailHistory.push(st3d.pos);
+                            p.gcTrailHistory.push(st3d.gcPos);
+                        }
+                        const maxHist = state.phase === 1
+                            ? (isProton ? 480 : 320)
+                            : (isProton ? 310 : 160);
+                        if (p.trailHistory.length > maxHist) {
+                            p.trailHistory.splice(0, p.trailHistory.length - maxHist);
+                        }
+                        if (p.gcTrailHistory.length > maxHist) {
+                            p.gcTrailHistory.splice(0, p.gcTrailHistory.length - maxHist);
+                        }
+                    }
+
+                    p.currentL = lTarget;
+                    const gyroNow = p.phaseInit + p.sigmaQ * omega * state.simTime;
+                    const curState = evalParticle3DState(p, lTarget, gyroNow, rL);
+
+                    p.mesh.position.copy(curState.pos);
+                    p.mesh.scale.setScalar(isProton ? pScale : eScale);
+
+                    // Scia elicoidale
+                    const trailLen = p.trailHistory.length;
+                    p.helixLine.visible = trailLen > 1;
+                    if (trailLen > 1) {
+                        const hAttr = p.helixLine.geometry.attributes.position;
+                        const count = Math.min(MAX_TRAIL_POINTS, trailLen);
+                        const startIdx = trailLen - count;
+                        for (let k = 0; k < count; k++) {
+                            const pt = p.trailHistory[startIdx + k];
+                            hAttr.setXYZ(k, pt.x, pt.y, pt.z);
+                        }
+                        hAttr.needsUpdate = true;
+                        p.helixLine.geometry.setDrawRange(0, count);
+                    }
+
+                    // Scia della linea di centro-guida: visibile SOLO dietro il passaggio della particella per un tempo finito
+                    const gcLen = p.gcTrailHistory.length;
+                    p.guideLine.visible = gcLen > 1;
+                    if (gcLen > 1) {
+                        const gAttr = p.guideLine.geometry.attributes.position;
+                        const gCount = Math.min(GUIDE_LINE_SAMPLES, gcLen);
+                        const gStart = gcLen - gCount;
+                        for (let k = 0; k < gCount; k++) {
+                            const pt = p.gcTrailHistory[gStart + k];
+                            gAttr.setXYZ(k, pt.x, pt.y, pt.z);
+                        }
+                        gAttr.needsUpdate = true;
+                        p.guideLine.geometry.setDrawRange(0, gCount);
+                    }
+
+                    // Target di focus stabile (ancorato al centro-guida medio senza oscillazione termica)
+                    const isTrackedCol = (state.phase === 2) || (state.trackedColumn === p.column) || (state.trackedColumn === 'macro' && isLeft);
+                    if (p.isSample && isTrackedCol && isProton) {
+                        const lEq = state.phase === 1 ? (isLeft ? lColLeft : lColRight) + p.relOffsetL : state.bundleCenterL + p.relOffsetL;
+                        trackedTargets.proton.copy(getFieldLinePointOffset(Math.max(0.01, Math.min(0.99, lEq)), p.uOff, p.vOff));
+                        trackedTargets.validProton = true;
+                    }
+                    if (p.isSample && isTrackedCol && !isProton) {
+                        const lEq = state.phase === 1 ? (isLeft ? lColLeft : lColRight) + p.relOffsetL : state.bundleCenterL + p.relOffsetL;
+                        trackedTargets.electron.copy(getFieldLinePointOffset(Math.max(0.01, Math.min(0.99, lEq)), p.uOff, p.vOff));
+                        trackedTargets.validElectron = true;
+                    }
+
+                    // Cerchio di Larmor, raggio r_L e freccia tangenziale v_perp
+                    const showVec = state.showLarmorVectors && state.zoomNorm > 0.22;
+                    p.larmorCircle.visible = showVec;
+                    p.radiusLine.visible = showVec;
+                    p.vPerpArrow.group.visible = showVec;
+                    if (showVec) {
+                        p.larmorCircle.position.copy(curState.gcPos);
+                        p.larmorCircle.lookAt(curState.gcPos.clone().add(curState.bDir));
+                        p.larmorCircle.scale.setScalar(rL);
+
+                        const rAttr = p.radiusLine.geometry.attributes.position;
+                        rAttr.setXYZ(0, curState.gcPos.x, curState.gcPos.y, curState.gcPos.z);
+                        rAttr.setXYZ(1, curState.pos.x, curState.pos.y, curState.pos.z);
+                        rAttr.needsUpdate = true;
+
+                        const arrowPos = curState.pos.clone().addScaledVector(curState.vPerpDir, rL * 0.30);
+                        p.vPerpArrow.group.position.copy(arrowPos);
+                        p.vPerpArrow.group.lookAt(arrowPos.clone().add(curState.vPerpDir));
+                        p.vPerpArrow.group.scale.setScalar(isProton ? pScale : eScale);
+                    }
+
+                    // Vettore 3D Forza Risultante F⃗_ris sul singolo protone ed elettrone campione
+                    if (p.resultantArrow) {
+                        const showF = state.showResultantForce && state.zoomNorm > 0.18;
+                        p.resultantArrow.group.visible = showF;
+                        if (showF) {
+                            const fDir = curState.radialInDir.clone()
+                                .addScaledVector(curState.bDir, parallelForceSign * 1.15)
+                                .normalize();
+                            const fScale = (isProton ? pScale : eScale) * (1.0 + 0.38 * Math.abs(parallelForceSign));
+                            p.resultantArrow.group.position.copy(curState.pos);
+                            p.resultantArrow.group.lookAt(curState.pos.clone().add(fDir));
+                            p.resultantArrow.group.scale.setScalar(fScale);
+                        }
+                    }
+                });
+            }
+
+            // --- GESTIONE PULSANTE "STOP & ZOOM SUL FASCIO" ---
+            function toggleInspectStop() {
+                if (!state.isPaused) {
+                    // Ferma il tempo e anima fluidamente la telecamera verso una vista ravvicinata sul fascio di 12 particelle
+                    state.isPaused = true;
+                    state.savedPreInspectZoom = state.zoomNorm;
+                    btnInspectLabel.textContent = T('▶ Riprendi Moto & Ripristina Vista', '▶ Resume Motion & Restore View');
+                    btnInspectStop.className = 'w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-amber-500/30 hover:bg-amber-500/45 text-amber-200 border border-amber-400/60 transition flex items-center justify-center gap-1.5';
+
+                    if (state.phase === 1) {
+                        if (state.trackedColumn === 'macro') {
+                            state.trackedColumn = 'left';
+                            updateColumnButtonsUI();
+                        }
+                        state.focusTargetType = 'column';
+                    } else {
+                        state.focusTargetType = 'bundle';
+                    }
+                    camCtrl.manualPanOffset.set(0, 0, 0);
+                    // Zoom ravvicinato morbido (distanza ~1.85 u, zoomNorm ~ 0.47) per vedere nitidamente le 12 particelle e i vettori
+                    camCtrl.setDistance(zoomNormToDist(0.47), true);
+                } else {
+                    // Riprende la simulazione
+                    state.isPaused = false;
+                    btnInspectLabel.textContent = T('⏸ Stop & Zoom sul Fascio (12 Particelle)', '⏸ Stop & Zoom on 12-Particle Bundle');
+                    btnInspectStop.className = 'w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400/50 transition flex items-center justify-center gap-1.5';
+                    if (state.savedPreInspectZoom !== null && state.savedPreInspectZoom < 0.35) {
+                        camCtrl.setDistance(zoomNormToDist(state.savedPreInspectZoom), true);
+                    }
+                }
+                updateMultiscaleVisibilityAndHUD();
+            }
+
+            // --- GESTIONE FASI EVOLUTIVE (1: EMERSIONE LENTA -> 2: EQUILIBRIO COMPATTO) ---
+            function setSimulationPhase(newPhase, resetView) {
+                state.phase = newPhase;
+                state.isPaused = false;
+                state.savedPreInspectZoom = null;
+                btnInspectLabel.textContent = T('⏸ Stop & Zoom sul Fascio (12 Particelle)', '⏸ Stop & Zoom on 12-Particle Bundle');
+                btnInspectStop.className = 'w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400/50 transition flex items-center justify-center gap-1.5';
+                clearAllParticleTrails();
+
+                if (newPhase === 1) {
+                    state.emergenceProgress = 0.0;
+                    state.emergenceVelocity = 1.0;
+                    state.force1Pct = 0;
+                    state.force2Pct = 0;
+                    force1Slider.value = 0;
+                    force2Slider.value = 0;
+                    updateForceLabels();
+
+                    columnSelectorBox.style.display = 'block';
+                    emergenceScrubberBox.style.display = 'block';
+                    btnPhase1.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-amber-500/25 text-amber-300 border border-amber-500/40 transition';
+                    btnPhase2.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition';
+
+                    if (resetView) {
+                        state.trackedColumn = 'left';
+                        updateColumnButtonsUI();
+                        state.focusTargetType = 'column';
+                        // Parte già in inquadratura ravvicinata sulla colonna sinistra che emerge
+                        setZoomNormalized(0.42, true);
+                    }
+                } else {
+                    state.emergenceProgress = 1.0;
+                    state.emergenceVelocity = 0.0;
+                    state.bundleCenterL = 0.50;
+
+                    columnSelectorBox.style.display = 'none';
+                    emergenceScrubberBox.style.display = 'none';
+                    btnPhase2.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition';
+                    btnPhase1.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition';
+
+                    if (resetView) {
+                        state.focusTargetType = 'bundle';
+                        setZoomNormalized(0.50, true);
+                    }
+                }
+
+                rebuildMacroTubeGeometryIfNeeded();
+                updatePhotosphereSectionsTransform();
+                updateMultiscaleVisibilityAndHUD();
+            }
+
+            // --- HUD E GESTIONE INQUADRATURE MULTISCALA ---
+            function updateMultiscaleVisibilityAndHUD() {
+                const z = state.zoomNorm;
+                const zoomFactor = Math.round(Math.pow(8000, z));
+                zoomFactorBadge.textContent = 'Zoom: ' + zoomFactor.toLocaleString(LOC) + '×';
+                zoomSliderLabel.textContent = zoomFactor.toLocaleString(LOC) + '×';
+
+                const shellFade = Math.max(0, 1.0 - Math.max(0, (z - 0.25) / 0.35));
+                tubeShellGroup.visible = shellFade > 0.02;
+                tubeOuterMat.opacity = 0.14 * shellFade;
+                tubeWireMat.opacity = 0.06 * shellFade;
+
+                outerFieldLinesGroup.visible = z < 0.62;
+                crossSectionStartGroup.visible = true;
+                crossSectionEndGroup.visible = true;
+                updateMacroVectors();
+
+                if (state.phase === 1) {
+                    const pct = Math.round(state.emergenceProgress * 100);
+                    const fPct = Math.round(state.emergenceVelocity * 100);
+                    phaseProgressLabel.textContent = pct + '%';
+                    emergencePctLabel.textContent = pct + '%';
+                    emergenceSlider.value = Math.round(state.emergenceProgress * 1000);
+                    phaseBadge.textContent = T('Fase 1: Emersione Lenta & Colonne', 'Phase 1: Slow Emergence & Columns');
+                    phaseBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                    forceReadout.textContent = T('↑ ' + fPct + '% (Decelera)', '↑ ' + fPct + '% (Slowing)');
+                    bulkReadout.textContent = state.trackedColumn === 'right'
+                        ? T('Colonna Dx (−)', 'Right Column (−)')
+                        : (state.trackedColumn === 'left' ? T('Colonna Sx (+)', 'Left Column (+)') : T('Entrambe', 'Both Columns'));
+                    physicsDescription.innerHTML = T(
+                        '<strong>Fase 1 (Emersione lenta):</strong> i due fasci gemelli (6p⁺ + 6e⁻) risalgono dai due poli; la <strong>forza assiale F⃗<sub>∥</sub></strong> rallenta progressivamente fino ad annullarsi all\'apice. Premi <strong>Stop &amp; Zoom</strong> per ispezionare il fascio.',
+                        '<strong>Phase 1 (Slow emergence):</strong> twin bundles (6p⁺ + 6e⁻) rise from both poles; <strong>axial force F⃗<sub>∥</sub></strong> slows down progressively to zero at the apex. Press <strong>Stop &amp; Zoom</strong> to inspect the bundle.'
+                    );
+                } else {
+                    phaseProgressLabel.textContent = T('Equilibrio', 'Equilibrium');
+                    forceReadout.textContent = T('0% (Equilibrio)', '0% (Equilibrium)');
+                    const vNet = getNetExternalVelocityL();
+                    if (Math.abs(vNet) < 0.002) {
+                        bulkReadout.textContent = T('0 (Sfera Stabile)', '0 (Stable Sphere)');
+                    } else if (vNet > 0) {
+                        bulkReadout.textContent = T('→ Dx (+' + Math.round((vNet / 0.21) * 100) + '%)', '→ Right (+' + Math.round((vNet / 0.21) * 100) + '%)');
+                    } else {
+                        bulkReadout.textContent = T('← Sx (' + Math.round((vNet / 0.21) * 100) + '%)', '← Left (' + Math.round((vNet / 0.21) * 100) + '%)');
+                    }
+
+                    if (state.focusTargetType === 'proton' && z >= 0.55) {
+                        phaseBadge.textContent = T('Fase 2 · Focus Protone (p⁺)', 'Phase 2 · Proton Focus (p⁺)');
+                        phaseBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                        physicsDescription.innerHTML = T(
+                            '<strong>Protone campione (p⁺):</strong> gira in senso <strong>orario lungo B⃗</strong>; la freccia oro <strong>F⃗<sub>ris</sub></strong> mostra la risultante tra forza centripeta di Lorentz e spinta esterna parallela.',
+                            '<strong>Sample proton (p⁺):</strong> gyrates <strong>clockwise along B⃗</strong>; the gold arrow <strong>F⃗<sub>ris</sub></strong> shows the resultant of Lorentz centripetal force and parallel external push.'
+                        );
+                    } else if (state.focusTargetType === 'electron' && z >= 0.65) {
+                        phaseBadge.textContent = T('Fase 2 · Focus Elettrone (e⁻)', 'Phase 2 · Electron Focus (e⁻)');
+                        phaseBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40';
+                        physicsDescription.innerHTML = T(
+                            '<strong>Elettrone campione (e⁻):</strong> gira in senso <strong>antiorario lungo B⃗</strong>; la freccia oro <strong>F⃗<sub>ris</sub></strong> mostra la risultante di Lorentz + forze esterne.',
+                            '<strong>Sample electron (e⁻):</strong> gyrates <strong>counter-clockwise along B⃗</strong>; the gold arrow <strong>F⃗<sub>ris</sub></strong> shows the resultant of Lorentz + external forces.'
+                        );
+                    } else {
+                        phaseBadge.textContent = T('Fase 2: Sfera Quasi-Neutra & Forze', 'Phase 2: Quasi-Neutral Sphere & Forces');
+                        phaseBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                        if (Math.abs(vNet) < 0.002) {
+                            physicsDescription.innerHTML = T(
+                                '<strong>Sfera di plasma quasi-neutro (F₁ = F₂ = 0):</strong> protoni ed elettroni restano <strong>mescolati nello stesso volume compatto</strong> all\'apice, oscillando per <strong>agitazione termica T</strong> a baricentro fermo.',
+                                '<strong>Quasi-neutral plasma sphere (F₁ = F₂ = 0):</strong> protons and electrons remain <strong>mixed within the same compact volume</strong> at the apex, jittering via <strong>thermal agitation T</strong> with stationary center of mass.'
+                            );
+                        } else {
+                            physicsDescription.innerHTML = T(
+                                '<strong>Sfera di plasma (F₁ + F₂ ≠ 0):</strong> la camera segue il <strong>moto di massa risultante</strong> lungo l\'arco mentre i 6p⁺ e 6e⁻ restano co-localizzati con agitazione termica T.',
+                                '<strong>Plasma sphere (F₁ + F₂ ≠ 0):</strong> camera tracks the <strong>resultant mass flow</strong> along the arch while 6p⁺ and 6e⁻ stay co-localized with thermal agitation T.'
+                            );
+                        }
+                    }
+                }
+            }
+
+            function updateCameraTargetForCurrentMode() {
+                if (state.focusTargetType === 'macro') {
+                    camCtrl.desiredTarget.copy(getTubeAxisPoint(0.50));
+                } else if (state.focusTargetType === 'proton' && trackedTargets.validProton) {
+                    camCtrl.desiredTarget.copy(trackedTargets.proton);
+                } else if (state.focusTargetType === 'electron' && trackedTargets.validElectron) {
+                    camCtrl.desiredTarget.copy(trackedTargets.electron);
+                } else if (state.phase === 1) {
+                    // Insegue lentamente la colonna selezionata (Sx o Dx) fino all'apice
+                    if (state.trackedColumn === 'right') {
+                        camCtrl.desiredTarget.copy(trackedTargets.rightColCenter);
+                    } else if (state.trackedColumn === 'left') {
+                        camCtrl.desiredTarget.copy(trackedTargets.leftColCenter);
+                    } else {
+                        camCtrl.desiredTarget.copy(getTubeAxisPoint(0.50));
+                    }
+                } else {
+                    // Fase 2: inquadra la sfera compatta all'apice (ferma se F1=F2=0, in movimento se F1+F2!=0)
+                    camCtrl.desiredTarget.copy(getTubeAxisPoint(state.bundleCenterL));
+                }
+            }
+
+            function setZoomNormalized(zNorm, resetAngle) {
+                const z = Math.max(0, Math.min(1, zNorm));
+                state.zoomNorm = z;
+                zoomSlider.value = Math.round(z * 1000);
+
+                const dist = zoomNormToDist(z);
+                camCtrl.setDistance(dist, false);
+                camCtrl.manualPanOffset.set(0, 0, 0);
+                updateCameraTargetForCurrentMode();
+                camCtrl.target.copy(camCtrl.desiredTarget);
+
+                if (resetAngle) {
+                    const sRef = state.phase === 1
+                        ? (state.trackedColumn === 'right' ? getColumnBaseL('right') : getColumnBaseL('left'))
+                        : state.bundleCenterL;
+                    const frame = getTubeFrame(sRef);
+                    const viewDir = new THREE.Vector3()
+                        .addScaledVector(frame.B_norm, 0.72)
+                        .addScaledVector(frame.N, 0.36)
+                        .addScaledVector(frame.T, -0.58)
+                        .normalize();
+                    const sph = new THREE.Spherical().setFromVector3(viewDir.multiplyScalar(dist));
+                    camCtrl.spherical.copy(sph);
+                    camCtrl.targetSpherical.copy(sph);
+                }
+
+                updateMultiscaleVisibilityAndHUD();
+            }
+
+            // --- TASTIERA (SPAZIO = STOP/ZOOM, WASD / FRECCE PER PAN) ---
+            const keysPressed = {};
+            window.addEventListener('keydown', function (e) {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    toggleInspectStop();
+                    return;
+                }
+                keysPressed[e.key.toLowerCase()] = true;
+            });
+            window.addEventListener('keyup', function (e) { keysPressed[e.key.toLowerCase()] = false; });
+
+            function handleKeyboardPan(dt) {
+                const panSpeed = camCtrl.spherical.radius * 0.95 * dt;
+                let moved = false;
+
+                const right = new THREE.Vector3();
+                const up = new THREE.Vector3();
+                camera.matrix.extractBasis(right, up, new THREE.Vector3());
+
+                if (keysPressed['w'] || keysPressed['arrowup']) { camCtrl.manualPanOffset.addScaledVector(up, panSpeed); moved = true; }
+                if (keysPressed['s'] || keysPressed['arrowdown']) { camCtrl.manualPanOffset.addScaledVector(up, -panSpeed); moved = true; }
+                if (keysPressed['d'] || keysPressed['arrowright']) { camCtrl.manualPanOffset.addScaledVector(right, panSpeed); moved = true; }
+                if (keysPressed['a'] || keysPressed['arrowleft']) { camCtrl.manualPanOffset.addScaledVector(right, -panSpeed); moved = true; }
+
+                if (moved) {
+                    camCtrl.applyToCamera();
+                }
+            }
+
+            // --- EVENTI UI ---
+            btnPhase1.addEventListener('click', function () {
+                setSimulationPhase(1, true);
+            });
+
+            btnPhase2.addEventListener('click', function () {
+                setSimulationPhase(2, true);
+            });
+
+            function setEmergenceManual(newProg) {
+                const clamped = Math.max(0.0, Math.min(0.999, newProg));
+                if (state.phase !== 1) {
+                    setSimulationPhase(1, false);
+                }
+                state.emergenceProgress = clamped;
+                state.emergenceVelocity = Math.pow(1.0 - clamped, 1.45);
+                clearAllParticleTrails();
+                rebuildMacroTubeGeometryIfNeeded();
+                updatePhotosphereSectionsTransform();
+                ALL_PARTICLES.forEach(function (p) {
+                    const isLeft = p.column === 'left';
+                    p.currentL = getColumnBaseL(isLeft ? 'left' : 'right') + p.relOffsetL;
+                });
+                updateParticlesAndTrails(0.0);
+                updateCameraTargetForCurrentMode();
+                updateMultiscaleVisibilityAndHUD();
+            }
+
+            emergenceSlider.addEventListener('input', function (e) {
+                setEmergenceManual(parseFloat(e.target.value) / 1000.0);
+            });
+
+            btnEmRewind.addEventListener('click', function () {
+                setEmergenceManual(0.0);
+            });
+
+            btnEmBack.addEventListener('click', function () {
+                setEmergenceManual(state.emergenceProgress - 0.05);
+            });
+
+            btnEmFwd.addEventListener('click', function () {
+                setEmergenceManual(state.emergenceProgress + 0.05);
+            });
+
+            btnInspectStop.addEventListener('click', function () {
+                toggleInspectStop();
+            });
+
+            function updateColumnButtonsUI() {
+                const activeCls = 'py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition';
+                const inactiveCls = 'py-1 px-1.5 rounded-lg text-[10px] font-medium text-slate-400 hover:text-white transition';
+                btnColLeft.className = state.trackedColumn === 'left' ? activeCls : inactiveCls;
+                btnColRight.className = state.trackedColumn === 'right' ? activeCls : inactiveCls;
+                btnColMacro.className = state.trackedColumn === 'macro' ? activeCls : inactiveCls;
+            }
+
+            btnColLeft.addEventListener('click', function () {
+                state.trackedColumn = 'left';
+                state.focusTargetType = 'column';
+                updateColumnButtonsUI();
+                camCtrl.manualPanOffset.set(0, 0, 0);
+                if (state.zoomNorm < 0.35) camCtrl.setDistance(zoomNormToDist(0.44), true);
+                updateMultiscaleVisibilityAndHUD();
+            });
+
+            btnColRight.addEventListener('click', function () {
+                state.trackedColumn = 'right';
+                state.focusTargetType = 'column';
+                updateColumnButtonsUI();
+                camCtrl.manualPanOffset.set(0, 0, 0);
+                if (state.zoomNorm < 0.35) camCtrl.setDistance(zoomNormToDist(0.44), true);
+                updateMultiscaleVisibilityAndHUD();
+            });
+
+            btnColMacro.addEventListener('click', function () {
+                state.trackedColumn = 'macro';
+                state.focusTargetType = 'macro';
+                updateColumnButtonsUI();
+                camCtrl.manualPanOffset.set(0, 0, 0);
+                camCtrl.setDistance(zoomNormToDist(0.0), true);
+                updateMultiscaleVisibilityAndHUD();
+            });
+
+            function setMousePanMode(panEnabled) {
+                state.mousePanMode = panEnabled;
+                if (panEnabled) {
+                    btnMousePan.className = 'py-1 px-2 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40 transition';
+                    btnMouseRotate.className = 'py-1 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+                } else {
+                    btnMouseRotate.className = 'py-1 px-2 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40 transition';
+                    btnMousePan.className = 'py-1 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+                }
+            }
+            btnMouseRotate.addEventListener('click', function () { setMousePanMode(false); });
+            btnMousePan.addEventListener('click', function () { setMousePanMode(true); });
+
+            btnResetCam.addEventListener('click', function () {
+                if (state.phase === 2) {
+                    state.focusTargetType = 'bundle';
+                    setZoomNormalized(0.50, true);
+                } else {
+                    state.trackedColumn = 'left';
+                    updateColumnButtonsUI();
+                    state.focusTargetType = 'column';
+                    setZoomNormalized(0.42, true);
+                }
+            });
+
+            tempSlider.addEventListener('input', function (e) {
+                state.temperatureFactor = parseFloat(e.target.value) / 100.0;
+                const kVal = (state.temperatureFactor * 1.0).toFixed(1);
+                tempLabel.textContent = state.temperatureFactor.toFixed(2) + '× (' + kVal + '·10⁵ K)';
+            });
+
+            const netForceBadge = document.getElementById('net-force-badge');
+            function updateForceLabels() {
+                const f1 = Math.round(state.force1Pct);
+                force1Label.textContent = f1 === 0 ? '0%' : (f1 > 0 ? '+' + f1 + '% →' : '← ' + f1 + '%');
+                const f2 = Math.round(state.force2Pct);
+                force2Label.textContent = f2 === 0 ? '0%' : (f2 > 0 ? '+' + f2 + '% →' : '← ' + f2 + '%');
+                const fNet = Math.round(state.force1Pct + 0.5 * state.force2Pct);
+                if (netForceBadge) {
+                    if (fNet === 0) {
+                        netForceBadge.innerHTML = 'F<sub>net</sub> = 0% (' + T('Equil.', 'Equil.') + ')';
+                        netForceBadge.className = 'mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    } else {
+                        netForceBadge.innerHTML = 'F<sub>net</sub> = ' + (fNet > 0 ? '+' + fNet + '% →' : '← ' + fNet + '%');
+                        netForceBadge.className = 'mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-500/40';
+                    }
+                }
+            }
+
+            function applyForcesValues(f1Val, f2Val) {
+                state.force1Pct = Math.max(-100, Math.min(100, f1Val));
+                state.force2Pct = Math.max(-100, Math.min(100, f2Val));
+                force1Slider.value = state.force1Pct;
+                force2Slider.value = state.force2Pct;
+                if (state.phase === 1 && (Math.abs(state.force1Pct) > 0 || Math.abs(state.force2Pct) > 0)) {
+                    setSimulationPhase(2, false);
+                }
+                updateForceLabels();
+                updateMultiscaleVisibilityAndHUD();
+            }
+
+            document.querySelectorAll('.preset-f1-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    applyForcesValues(parseFloat(btn.getAttribute('data-f1')), state.force2Pct);
+                });
+            });
+
+            document.querySelectorAll('.preset-f2-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    applyForcesValues(state.force1Pct, parseFloat(btn.getAttribute('data-f2')));
+                });
+            });
+
+            document.getElementById('btn-forces-oppose').addEventListener('click', function () {
+                applyForcesValues(40, -80);
+            });
+
+            document.getElementById('btn-forces-reset').addEventListener('click', function () {
+                applyForcesValues(0, 0);
+            });
+
+            force1Slider.addEventListener('input', function (e) {
+                state.force1Pct = parseFloat(e.target.value);
+                if (state.phase === 1 && Math.abs(state.force1Pct) > 0) {
+                    setSimulationPhase(2, false);
+                }
+                updateForceLabels();
+                updateMultiscaleVisibilityAndHUD();
+            });
+
+            force2Slider.addEventListener('input', function (e) {
+                state.force2Pct = parseFloat(e.target.value);
+                if (state.phase === 1 && Math.abs(state.force2Pct) > 0) {
+                    setSimulationPhase(2, false);
+                }
+                updateForceLabels();
+                updateMultiscaleVisibilityAndHUD();
+            });
+
+            document.getElementById('btn-zero-f1').addEventListener('click', function () {
+                state.force1Pct = 0;
+                force1Slider.value = 0;
+                updateForceLabels();
+                updateMultiscaleVisibilityAndHUD();
+            });
+
+            document.getElementById('btn-zero-f2').addEventListener('click', function () {
+                state.force2Pct = 0;
+                force2Slider.value = 0;
+                updateForceLabels();
+                updateMultiscaleVisibilityAndHUD();
+            });
+
+            zoomSlider.addEventListener('input', function (e) {
+                setZoomNormalized(parseFloat(e.target.value) / 1000.0, false);
+            });
+
+            document.querySelectorAll('.preset-zoom-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const preset = btn.getAttribute('data-preset');
+                    if (preset === 'macro') {
+                        state.focusTargetType = 'macro';
+                        setZoomNormalized(0.0, true);
+                    } else if (preset === 'bundle') {
+                        state.focusTargetType = state.phase === 1 ? 'column' : 'bundle';
+                        setZoomNormalized(0.50, true);
+                    } else if (preset === 'proton') {
+                        state.focusTargetType = 'proton';
+                        setZoomNormalized(0.68, true);
+                    } else if (preset === 'electron') {
+                        state.focusTargetType = 'electron';
+                        setZoomNormalized(state.didacticRatio ? 0.80 : 0.97, true);
+                    }
+                });
+            });
+
+            function updateSpeedUI(speedVal) {
+                state.timeScale = speedVal;
+                speedSlider.value = Math.round(speedVal * 100);
+                speedLabel.textContent = speedVal.toFixed(2) + 'x';
+            }
+
+            speedSlider.addEventListener('input', function (e) {
+                updateSpeedUI(parseFloat(e.target.value) / 100.0);
+            });
+
+            document.querySelectorAll('.preset-speed-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (state.isPaused) toggleInspectStop();
+                    updateSpeedUI(parseFloat(btn.getAttribute('data-speed')));
+                });
+            });
+
+            function setDidacticRatio(didactic) {
+                state.didacticRatio = didactic;
+                if (didactic) {
+                    btnRatioDidactic.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition';
+                    btnRatioPhysical.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition';
+                } else {
+                    btnRatioPhysical.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition';
+                    btnRatioDidactic.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition';
+                }
+                if (state.focusTargetType === 'electron') {
+                    setZoomNormalized(state.didacticRatio ? 0.80 : 0.97, false);
+                }
+            }
+            btnRatioDidactic.addEventListener('click', function () { setDidacticRatio(true); });
+            btnRatioPhysical.addEventListener('click', function () { setDidacticRatio(false); });
+
+            document.getElementById('chk-hide-sun').addEventListener('change', function (e) {
+                state.hideSun = e.target.checked;
+                solarGroup.visible = !state.hideSun;
+            });
+
+            document.getElementById('chk-larmor-vectors').addEventListener('change', function (e) {
+                state.showLarmorVectors = e.target.checked;
+            });
+
+            document.getElementById('chk-resultant-force').addEventListener('change', function (e) {
+                state.showResultantForce = e.target.checked;
+            });
+
+            document.getElementById('chk-b-vector').addEventListener('change', function (e) {
+                state.showBVector = e.target.checked;
+                updateMacroVectors();
+            });
+
+            const chkProj = document.getElementById('chk-projection-mode');
+            if (chkProj) {
+                chkProj.checked = state.projectionMode;
+                chkProj.addEventListener('change', function (e) {
+                    state.projectionMode = !!e.target.checked;
+                    writeStoredProjMode(state.projectionMode);
+                    outerFluxLines.forEach(function (item) {
+                        item.line.material.opacity = state.projectionMode ? 0.58 : 0.24;
+                    });
+                    ALL_PARTICLES.forEach(function (p) {
+                        p.guideLine.material.opacity = state.projectionMode ? 0.88 : 0.48;
+                        p.helixLine.material.opacity = state.projectionMode ? 1.0 : 0.96;
+                    });
+                    tubeOuterMat.opacity = state.projectionMode ? 0.22 : 0.14;
+                    tubeWireMat.opacity = state.projectionMode ? 0.15 : 0.06;
+                    updateMacroVectors();
+                });
+                if (state.projectionMode) {
+                    chkProj.dispatchEvent(new Event('change'));
+                }
+            }
+
+            const togglePanelBtn = document.getElementById('toggle-panel-btn');
+            const controlsBody = document.getElementById('controls-body');
+            let isExpanded = true;
+            togglePanelBtn.addEventListener('click', function () {
+                isExpanded = !isExpanded;
+                controlsBody.style.display = isExpanded ? 'block' : 'none';
+                togglePanelBtn.textContent = isExpanded ? T('Riduci', 'Collapse') : T('Espandi', 'Expand');
+            });
+
+            // --- GESTIONE RESIZE ---
+            function handleResize() {
+                const sz = getViewportSize();
+                camera.aspect = sz.width / sz.height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(sz.width, sz.height);
+            }
+
+            window.addEventListener('resize', handleResize);
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(handleResize).observe(container);
+            }
+
+            // --- CICLO DI RENDERING PRINCIPALE ---
+            let lastTime = performance.now();
+
+            function animate(now) {
+                requestAnimationFrame(animate);
+
+                const dt = Math.min(0.05, (now - lastTime) / 1000.0);
+                lastTime = now;
+
+                const dtSim = state.isPaused ? 0.0 : dt * state.timeScale;
+                if (!state.isPaused) {
+                    state.simTime += dtSim;
+
+                    // Evoluzione molto lenta della Fase 1 (~68 secondi a velocità 0.35x) per ispezionare con calma la risalita
+                    if (state.phase === 1) {
+                        state.emergenceProgress = Math.min(1.0, state.emergenceProgress + dtSim * 0.042);
+                        state.emergenceVelocity = Math.pow(1.0 - state.emergenceProgress, 1.45);
+                        rebuildMacroTubeGeometryIfNeeded();
+                        updatePhotosphereSectionsTransform();
+
+                        if (state.emergenceProgress >= 1.0) {
+                            setSimulationPhase(2, false);
+                        }
+                    }
+                }
+
+                handleKeyboardPan(dt);
+                updateParticlesAndTrails(dtSim);
+                updateMultiscaleVisibilityAndHUD();
+                updateCameraTargetForCurrentMode();
+
+                camCtrl.applyToCamera();
+                renderer.render(scene, camera);
+            }
+
+            // Avvio immediato dalla Fase 1 inseguendo la Colonna Sx
+            setSimulationPhase(1, true);
+            updateParticlesAndTrails(0.0);
+            handleResize();
+            camCtrl.applyToCamera();
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        });
+    </script>
+    <style id="cc-copyright">
+    .tools{margin:6px 0 6px;display:flex;flex-wrap:wrap;gap:6px}
+    .tools .cc-badge{margin-left:0}
+    .cc-badge{display:inline-block;vertical-align:middle;margin:0 0 0 .5em;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font:400 11.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;max-width:100%;box-sizing:border-box;opacity:.85;color:inherit;text-shadow:none;pointer-events:auto}
+    .cc-n,.cc-badge a{white-space:nowrap}
+    .cc-badge a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+    .cc-badge.cc-doc{text-decoration:none;opacity:1;font-weight:600;margin-left:.4em}
+    .cc-badge.lang-sw{opacity:1;margin-left:.4em}.cc-badge.lang-sw a{cursor:pointer}
+    @media (max-width:520px){.cc-badge{font-size:11px;padding:2px 7px}}
+    </style>
+    <script src="dinamica_tubo_flusso_scheda.js"></script>
+    <script src="dinamica_tubo_flusso_scheda_en.js"></script>
+    <script>
+    (function () {
+        if (window.__CARLO_SCHEDA_INIT__) return;
+        window.__CARLO_SCHEDA_INIT__ = true;
+
+        function renderMarkdownSheet(raw) {
+            if (!raw) return '<p>Scheda non disponibile.</p>';
+            const lines = raw.split(/\r?\n/);
+            const out = [];
+            let inList = false;
+
+            function inlineFmt(str) {
+                let s = str
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                // Preserva formule $...$ come span formattato
+                s = s.replace(/\$\$([^$]+)\$\$/g, '<div class="my-2 px-3 py-1.5 rounded bg-slate-900/90 border border-sky-500/30 font-mono text-sky-200 text-xs overflow-x-auto">$1</div>');
+                s = s.replace(/\$([^$]+)\$/g, '<span class="font-mono text-sky-300 bg-white/5 px-1 rounded">$1</span>');
+                s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+                s = s.replace(/\*([^*]+)\*/g, '<em class="text-amber-200/90">$1</em>');
+                return s;
+            }
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line.startsWith('%%')) continue;
+                if (!line) {
+                    if (inList) { out.push('</ul>'); inList = false; }
+                    continue;
+                }
+                if (line.startsWith('### ')) {
+                    if (inList) { out.push('</ul>'); inList = false; }
+                    out.push('<h3 class="text-sm font-bold text-amber-300 mt-4 mb-1.5">' + inlineFmt(line.slice(4)) + '</h3>');
+                } else if (line.startsWith('## ')) {
+                    if (inList) { out.push('</ul>'); inList = false; }
+                    out.push('<h2 class="text-base font-bold text-sky-300 mt-5 mb-2 pb-1 border-b border-white/10">' + inlineFmt(line.slice(3)) + '</h2>');
+                } else if (line.startsWith('# ')) {
+                    if (inList) { out.push('</ul>'); inList = false; }
+                    out.push('<h1 class="text-lg font-bold text-white mb-3">' + inlineFmt(line.slice(2)) + '</h1>');
+                } else if (line.startsWith('- ') || line.startsWith('* ')) {
+                    if (!inList) { out.push('<ul class="list-disc pl-5 space-y-1.5 my-2 text-slate-300">'); inList = true; }
+                    out.push('<li>' + inlineFmt(line.slice(2)) + '</li>');
+                } else {
+                    if (inList) { out.push('</ul>'); inList = false; }
+                    out.push('<p class="my-2 text-slate-300 leading-relaxed">' + inlineFmt(line) + '</p>');
+                }
+            }
+            if (inList) out.push('</ul>');
+            return out.join('\n');
+        }
+
+        function initSheetModal() {
+            const btn = document.querySelector('[data-scheda]');
+            if (!btn || btn.dataset.schedaBound) return;
+            btn.dataset.schedaBound = '1';
+
+            const modal = document.createElement('div');
+            modal.id = 'scheda-modal-overlay';
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.82);backdrop-filter:blur(8px);padding:16px;';
+            modal.innerHTML =
+                '<div style="max-width:780px;width:100%;max-height:86vh;display:flex;flex-direction:column;background:rgba(10,15,28,0.96);border:1px solid rgba(56,189,248,0.35);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.85);overflow:hidden;">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.9);">' +
+                        '<span style="font-size:12px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#38bdf8;">' +
+                            (window.LANG === 'en' ? 'Animation Documentation Sheet' : 'Scheda Tecnica dell\'Animazione') +
+                        '</span>' +
+                        '<button id="scheda-close-btn" style="padding:4px 12px;border-radius:8px;background:rgba(255,255,255,0.1);color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,0.18);">' +
+                            (window.LANG === 'en' ? '✕ Close' : '✕ Chiudi') +
+                        '</button>' +
+                    '</div>' +
+                    '<div id="scheda-modal-body" style="padding:20px 24px;overflow-y:auto;font-size:13.5px;line-height:1.6;color:#cbd5e1;user-select:text;"></div>' +
+                '</div>';
+            document.body.appendChild(modal);
+
+            const bodyEl = document.getElementById('scheda-modal-body');
+            const closeBtn = document.getElementById('scheda-close-btn');
+
+            function closeModal() {
+                modal.style.display = 'none';
+            }
+
+            closeBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function (ev) {
+                if (ev.target === modal) closeModal();
+            });
+            window.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Escape' && modal.style.display === 'flex') closeModal();
+            });
+
+            btn.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                const isEn = window.LANG === 'en';
+                const rawText = isEn
+                    ? (typeof window.SCHEDA_EN !== 'undefined' ? window.SCHEDA_EN : (typeof window.SCHEDA !== 'undefined' ? window.SCHEDA : ''))
+                    : (typeof window.SCHEDA !== 'undefined' ? window.SCHEDA : '');
+                bodyEl.innerHTML = renderMarkdownSheet(rawText);
+                modal.style.display = 'flex';
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initSheetModal);
+        } else {
+            initSheetModal();
+        }
+    })();
+    </script>
+</body>
+</html>

@@ -28,7 +28,7 @@
     </style>
 </head>
 <body>
-    <p class="lingua"><span data-lang-switch></span></p>
+    <p class="lingua" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;"><label style="display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid #c8d1da;border-radius:999px;font-size:13px;color:#333;cursor:pointer;background:#f8fafc;"><input id="chk-proj-index" type="checkbox" style="margin:0;cursor:pointer;"> <span data-en="Thick Lines">Linee Spesse</span></label><span data-lang-switch></span></p>
     <h1 data-en="Index of the Animations - The Sun">Indice delle Animazioni - Il Sole</h1>
     <p data-en="Collection of the interactive simulations and multimedia content for the book on solar astrophysics.">Raccolta delle simulazioni interattive e dei contenuti multimediali per il libro di Astrofisica solare.</p>
 
@@ -90,6 +90,8 @@
         <li>👉 <a href="risalita_tubo_flusso.html" data-en="Rise of the magnetic flux tubes">Risalita dei tubi di flusso del campo magnetico</a></li>
         <li>👉 <a href="emersione_macchie.html" data-en="Emergence of sunspots">Emersione macchie</a></li>
         <li>👉 <a href="confinamento_larmor.html" data-en="Magnetic confinement and Larmor radii">Confinamento magnetico e raggi di Larmor</a></li>
+        <li>👉 <a href="dinamica_tubo_flusso.html" data-en="Plasma Dynamics in a Flux Tube (Emergence, Larmor Gyration &amp; Equilibrium)">Dinamica del plasma in un tubo di flusso (emersione, Larmor ed equilibrio)</a></li>
+        <li>👉 <a href="torsione_piede_tubo.html" data-en="Footpoint Twist &amp; Closed-Loop Current">Torsione del piede del tubo e circuito chiuso</a></li>
     </ul>
 
     <!-- SEZIONE CAPITOLO 6 -->
@@ -158,5 +160,32 @@
         <p><span data-en="Distributed under the">Distribuito con licenza</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" rel="license">CC BY-NC-ND 4.0</a> <span data-en="license"></span> &bull; <a href="LICENSE" data-en="details">dettagli</a>.</p>
     </footer>
     <script src="lingua.js"></script>
+    <script>
+    (function () {
+        const chk = document.getElementById('chk-proj-index');
+        if (!chk) return;
+        const KEY = 'il_sole_proj';
+        let saved = false;
+        try { saved = localStorage.getItem(KEY) === '1'; } catch (e) {}
+        chk.checked = saved;
+
+        function syncLinks(enabled) {
+            document.querySelectorAll('ul li a[href]').forEach(function (a) {
+                const rawHref = a.getAttribute('href');
+                if (!rawHref || rawHref.startsWith('http') || rawHref.startsWith('#')) return;
+                const cleanHref = rawHref.split('?')[0];
+                a.setAttribute('href', enabled ? (cleanHref + '?proj=1') : cleanHref);
+            });
+        }
+
+        syncLinks(saved);
+
+        chk.addEventListener('change', function () {
+            const enabled = !!chk.checked;
+            try { localStorage.setItem(KEY, enabled ? '1' : '0'); } catch (e) {}
+            syncLinks(enabled);
+        });
+    })();
+    </script>
 </body>
 </html>
