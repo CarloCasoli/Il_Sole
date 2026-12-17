@@ -342,6 +342,10 @@
                 <!-- 9. Opzioni Visive -->
                 <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs">
                     <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300" data-en="Neutral Atoms H⁰ (collisional drag by p⁺)">Atomi Neutri H⁰ (trascinamento collisionale)</span>
+                        <input id="chk-neutrals" type="checkbox" class="accent-slate-200 w-4 h-4 rounded">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
                         <span class="text-slate-300" data-en="Pure Black Background (Hide Photosphere)">Sfondo Nero Puro (Nascondi Fotosfera)</span>
                         <input id="chk-hide-sun" type="checkbox" class="accent-sky-400 w-4 h-4 rounded">
                     </label>
@@ -374,6 +378,10 @@
                 <span class="w-4 h-0.5 bg-[#a855f7] shadow-[0_0_6px_#a855f7]"></span>
                 <span class="w-2.5 h-2.5 rounded-full bg-[#00b0ff] shadow-[0_0_8px_#00e5ff]"></span>
                 <span data-en="&lt;strong&gt;Electrons (e⁻)&lt;/strong&gt;: purple guide lines, counter-clockwise along B⃗"><strong>Elettroni (e⁻)</strong>: linee viola, antiorario lungo B⃗</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-100 border border-slate-300 shadow-[0_0_8px_#e2e8f0]"></span>
+                <span data-en="&lt;strong&gt;Neutral H⁰&lt;/strong&gt;: unmagnetized; dragged by p⁺ collisions"><strong>Neutri (H⁰)</strong>: non sentono B⃗; trascinati dagli urti con p⁺</span>
             </div>
             <div class="flex items-center gap-2">
                 <span class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
@@ -480,6 +488,7 @@
                 isPaused: false,
                 simTime: 0.0,
                 didacticRatio: true,        // true = 6:1, false = 42.8:1
+                showNeutrals: false,
                 hideSun: false,
                 showLarmorVectors: false,
                 showResultantForce: true,
@@ -1605,6 +1614,148 @@
                 };
             }
 
+            // --- ATOMI NEUTRI (H⁰): NON MAGNETIZZATI, ACCOPPIATI COLLISIONALMENTE AL FASCIO DI CARICHE ---
+            const neutralsGroup = new THREE.Group();
+            neutralsGroup.visible = state.showNeutrals;
+            scene.add(neutralsGroup);
+
+            const neutralSphereGeo = new THREE.SphereGeometry(BASE_PROTON_REF * 0.17, 14, 14);
+            const neutralHaloGeo = new THREE.SphereGeometry(BASE_PROTON_REF * 0.31, 14, 14);
+            const NEUTRALS_PER_COLUMN = 8;
+            const NEUTRAL_ATOMS = [];
+
+            ['left', 'right'].forEach(function (colName, colIdx) {
+                for (let idx = 0; idx < NEUTRALS_PER_COLUMN; idx++) {
+                    const nMat = new THREE.MeshBasicMaterial({
+                        color: 0xf8fafc,
+                        transparent: true,
+                        opacity: 0.92
+                    });
+                    const nHaloMat = new THREE.MeshBasicMaterial({
+                        color: 0xe2e8f0,
+                        transparent: true,
+                        opacity: 0.22,
+                        depthWrite: false
+                    });
+                    const nMesh = new THREE.Mesh(neutralSphereGeo, nMat);
+                    const nHalo = new THREE.Mesh(neutralHaloGeo, nHaloMat);
+                    nMesh.add(nHalo);
+                    nMesh.frustumCulled = false;
+                    neutralsGroup.add(nMesh);
+
+                    const ang = (idx / NEUTRALS_PER_COLUMN) * Math.PI * 2.0 + colIdx * 0.55;
+                    const rad = 0.020 + 0.048 * ((idx * 3 + colIdx) % 4) / 3.0;
+                    const relL = (((idx - (NEUTRALS_PER_COLUMN - 1) * 0.5) / NEUTRALS_PER_COLUMN) * 0.0036);
+
+                    NEUTRAL_ATOMS.push({
+                        column: colName,
+                        idxInCol: idx,
+                        uOff: rad * Math.cos(ang),
+                        vOff: rad * Math.sin(ang),
+                        relL: relL,
+                        lagL: 0.0,
+                        vLagL: 0.0,
+                        cooldown: 0.0,
+                        flash: 0.0,
+                        thermalPhase: (idx * 2.39996 + colIdx * 1.1) % (Math.PI * 2.0),
+                        thermalFreq: 1.25 + 0.24 * (idx % 5),
+                        mesh: nMesh,
+                        halo: nHalo,
+                        mat: nMat,
+                        haloMat: nHaloMat
+                    });
+                }
+            });
+
+            function resetNeutralAtomsMotion() {
+                NEUTRAL_ATOMS.forEach(function (n) {
+                    n.lagL = 0.0;
+                    n.vLagL = 0.0;
+                    n.cooldown = 0.0;
+                    n.flash = 0.0;
+                });
+            }
+
+            function updateNeutralAtoms(dtSim) {
+                neutralsGroup.visible = state.showNeutrals;
+                if (!state.showNeutrals) return;
+
+                const sqrtT = Math.sqrt(state.temperatureFactor);
+                const projScale = 1.0 + 0.35 * (getProjLineScale() - 1.0);
+                const lColLeft = getColumnBaseL('left');
+                const lColRight = getColumnBaseL('right');
+                const vBulk = getNetExternalVelocityL();
+
+                const vProtonLeft = state.phase === 1
+                    ? (0.042 * state.emergenceVelocity * Math.max(0.25, state.timeScale / 0.35))
+                    : vBulk;
+                const vProtonRight = state.phase === 1
+                    ? (-0.042 * state.emergenceVelocity * Math.max(0.25, state.timeScale / 0.35))
+                    : vBulk;
+
+                NEUTRAL_ATOMS.forEach(function (n) {
+                    const isLeft = n.column === 'left';
+                    const activeInPhase = (state.phase === 1) || isLeft;
+                    n.mesh.visible = activeInPhase;
+                    if (!activeInPhase) return;
+
+                    // Centro longitudinale del gruppo di cariche a cui il neutro è agganciato
+                    const groupCenterL = state.phase === 1
+                        ? (isLeft ? lColLeft : lColRight)
+                        : state.bundleCenterL;
+
+                    if (!state.isPaused && dtSim > 0) {
+                        n.cooldown = Math.max(0.0, n.cooldown - dtSim);
+                        const vProton = isLeft ? vProtonLeft : vProtonRight;
+                        let collided = false;
+
+                        if (Math.abs(vProton) > 0.0005 && n.cooldown <= 0.0) {
+                            for (let k = 0; k < ALL_PARTICLES.length; k++) {
+                                const p = ALL_PARTICLES[k];
+                                if (p.type !== 'proton') continue;
+                                if (state.phase === 1 && p.column !== n.column) continue;
+                                if (state.phase === 2 && p.column !== 'left') continue;
+                                const d2 = n.mesh.position.distanceToSquared(p.mesh.position);
+                                if (d2 < 0.022) {
+                                    collided = true;
+                                    n.cooldown = 0.25;
+                                    // Piccolo ritardo/impulso collisionale relativo al gruppo, richiamato subito al fascio
+                                    n.vLagL = -Math.sign(vProton || 1) * 0.0045;
+                                    n.flash = 1.0;
+                                    break;
+                                }
+                            }
+                        }
+
+                        // Richiamo elastico-collisionale verso il gruppo di cariche così i neutri restano sempre nel fascio
+                        const springK = 8.5;
+                        const dampC = 5.5;
+                        const accelLag = -springK * n.lagL - dampC * n.vLagL;
+                        n.vLagL += accelLag * dtSim;
+                        n.lagL += n.vLagL * dtSim;
+                        n.lagL = Math.max(-0.0028, Math.min(0.0028, n.lagL));
+
+                        if (collided) {
+                            n.flash = 1.0;
+                        } else {
+                            n.flash = Math.max(0.0, n.flash - 2.6 * dtSim);
+                        }
+                    }
+
+                    const thermalOsc = 0.00038 * sqrtT * Math.sin(state.simTime * n.thermalFreq + n.thermalPhase);
+                    const lFinal = Math.max(0.01, Math.min(0.99, groupCenterL + n.relL + n.lagL + thermalOsc));
+
+                    const jitterR = 0.012 * sqrtT;
+                    const uNeut = n.uOff + jitterR * Math.cos(state.simTime * 1.9 + n.thermalPhase);
+                    const vNeut = n.vOff + jitterR * Math.sin(state.simTime * 1.7 + n.thermalPhase * 1.2);
+
+                    const pt = getFieldLinePointOffset(lFinal, uNeut, vNeut);
+                    n.mesh.position.copy(pt);
+                    n.mesh.scale.setScalar(sqrtT * projScale * (1.0 + 0.35 * n.flash));
+                    n.haloMat.opacity = 0.20 + 0.48 * n.flash;
+                });
+            }
+
             function clearAllParticleTrails() {
                 ALL_PARTICLES.forEach(function (p) {
                     p.trailHistory.length = 0;
@@ -1612,6 +1763,7 @@
                     p.helixLine.geometry.setDrawRange(0, 0);
                     p.guideLine.geometry.setDrawRange(0, 0);
                 });
+                resetNeutralAtomsMotion();
             }
 
             const trackedTargets = {
@@ -1672,38 +1824,43 @@
                     colForceArrowRight.group.visible = false;
                 }
 
-                // Frecce esterne F1, F2 e Risultante F_net = F1 + F2 ben visibili sopra la sfera di plasma in Fase 2
+                // Frecce esterne F1, F2 e Risultante F_net = F1 + F2 ancorate solidalmente al centro del fascio in Fase 2
                 if (showVecs && state.phase === 2) {
                     const lRef = state.bundleCenterL;
                     const f1Norm = state.force1Pct / 100.0;
                     const f2Norm = state.force2Pct / 100.0;
                     const fNetNorm = f1Norm + 0.5 * f2Norm;
-                    const zoomScale = Math.max(0.14, Math.min(1.0, camCtrl.spherical.radius / 12.0));
+                    const camDist = camCtrl.spherical.radius;
+                    const zoomScale = Math.max(0.06, Math.min(1.0, camDist / 12.0));
 
                     function placeTangentArrow(arrowObj, lCenter, signedVal, radialOffset, maxWorldLen, thickScale) {
-                        if (Math.abs(signedVal) <= 0.02) {
+                        if (Math.abs(signedVal) <= 0.015) {
                             arrowObj.group.visible = false;
                             return;
                         }
                         const pCenter = getFieldLinePointOffset(lCenter, 0, radialOffset);
                         const pAhead = getFieldLinePointOffset(Math.min(0.998, lCenter + 0.002), 0, radialOffset);
                         const tDir = new THREE.Vector3().subVectors(pAhead, pCenter).normalize();
-                        const len = maxWorldLen * Math.abs(signedVal);
+                        const len = maxWorldLen * Math.min(1.0, Math.abs(signedVal) * 2.2);
                         const dir = signedVal >= 0 ? tDir : tDir.clone().negate();
-                        const pStart = pCenter.clone().addScaledVector(dir, -len * 0.5);
-                        const pEnd = pCenter.clone().addScaledVector(dir, len * 0.5);
-                        arrowObj.setFromTo(pStart, pEnd, thickScale * zoomScale);
+                        const pStart = pCenter.clone().addScaledVector(dir, -len * 0.25);
+                        const pEnd = pCenter.clone().addScaledVector(dir, len * 0.75);
+                        arrowObj.setFromTo(pStart, pEnd, thickScale * zoomScale, zoomScale);
                         if (arrowObj.sprite) {
-                            arrowObj.sprite.scale.set(0.95 * zoomScale * 2.2, 0.20 * zoomScale * 2.2, 1);
-                            arrowObj.sprite.position.set(0, 0.32 * zoomScale, len * 0.5);
+                            arrowObj.sprite.scale.set(
+                                arrowObj.sprite.userData.baseW * zoomScale * 1.45,
+                                arrowObj.sprite.userData.baseH * zoomScale * 1.45,
+                                1
+                            );
+                            arrowObj.sprite.position.set(0, 0.22 * zoomScale, len * 0.5);
                         }
                     }
 
-                    const baseR = 0.22 + 0.35 * zoomScale;
-                    const maxLen = 1.4 + 4.5 * zoomScale;
+                    const baseR = 0.14 + 0.28 * zoomScale;
+                    const maxLen = 0.35 + 3.2 * zoomScale;
                     placeTangentArrow(force1MacroArrow, lRef, f1Norm, baseR, maxLen, 0.42);
-                    placeTangentArrow(force2MacroArrow, lRef, f2Norm, baseR + 0.18 + 0.45 * zoomScale, maxLen * 0.85, 0.36);
-                    placeTangentArrow(forceNetMacroArrow, lRef, fNetNorm, baseR + 0.38 + 0.95 * zoomScale, maxLen, 0.52);
+                    placeTangentArrow(force2MacroArrow, lRef, f2Norm, baseR + 0.14 + 0.35 * zoomScale, maxLen * 0.85, 0.36);
+                    placeTangentArrow(forceNetMacroArrow, lRef, fNetNorm, baseR + 0.28 + 0.72 * zoomScale, maxLen, 0.52);
                 } else {
                     force1MacroArrow.group.visible = false;
                     force2MacroArrow.group.visible = false;
@@ -2418,6 +2575,11 @@
             btnRatioDidactic.addEventListener('click', function () { setDidacticRatio(true); });
             btnRatioPhysical.addEventListener('click', function () { setDidacticRatio(false); });
 
+            document.getElementById('chk-neutrals').addEventListener('change', function (e) {
+                state.showNeutrals = e.target.checked;
+                neutralsGroup.visible = state.showNeutrals;
+            });
+
             document.getElementById('chk-hide-sun').addEventListener('change', function (e) {
                 state.hideSun = e.target.checked;
                 solarGroup.visible = !state.hideSun;
@@ -2508,6 +2670,7 @@
 
                 handleKeyboardPan(dt);
                 updateParticlesAndTrails(dtSim);
+                updateNeutralAtoms(dtSim);
                 updateMultiscaleVisibilityAndHUD();
                 updateCameraTargetForCurrentMode();
 
