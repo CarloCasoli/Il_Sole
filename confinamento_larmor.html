@@ -107,9 +107,9 @@
                 <span data-en="Photospheric Cross-Sections &amp; Larmor Helices (6+6)">Sezioni sulla Fotosfera &amp; Eliche di Larmor (6+6)</span>
                 <span class="cc-badge"><span class="cc-n">© 2026 Carlo Casoli ·</span> <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a></span>
             </h1>
-            <div class="tools"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span></div>
+            <div class="tools" style="flex-wrap:wrap;gap:6px;align-items:center;"><a class="cc-badge cc-doc" href="#scheda" data-scheda data-en="📖 Animation description">📖 Scheda dell'animazione</a> <span data-lang-switch></span> </div>
             <p id="physics-description" class="text-xs text-slate-300 mt-1 leading-relaxed">
-                Dalla <strong>Sezione Iniziazione (Fotosfera Sx, l = 0)</strong> emergono a velocità d'arco uniforme <strong>6 protoni (linee verdi)</strong> e <strong>6 elettroni (linee viola)</strong> che rientrano nella <strong>Sezione Entrata (Fotosfera Dx, l = 1)</strong>.
+                Per effetto della <strong>forza di Lorentz F⃗<sub>L</sub> = q (v⃗ × B⃗)</strong>, dalla <strong>Sezione Iniziazione (Fotosfera Sx, l = 0)</strong> emergono <strong>6 protoni (p⁺, orario lungo B⃗)</strong> e <strong>6 elettroni (e⁻, antiorario lungo B⃗)</strong> lungo le linee di campo fino alla <strong>Fotosfera Dx (l = 1)</strong>.
             </p>
             <div class="mt-2.5 pt-2 border-t border-white/10 grid grid-cols-2 gap-1.5 text-[11px]">
                 <div class="bg-white/5 rounded-lg px-2 py-1">
@@ -331,8 +331,19 @@
                 hideSun: false,
                 showLarmorVectors: true,
                 showBVector: true,
-                mousePanMode: false
+                mousePanMode: false,
+                projectionMode: false
             };
+            try {
+                const sp = new URLSearchParams(window.location.search);
+                if (sp.has('proj') || sp.has('projection')) {
+                    const v = (sp.get('proj') === '1' || sp.get('projection') === '1') ? '1' : '0';
+                    localStorage.setItem('il_sole_proj', v);
+                    state.projectionMode = v === '1';
+                } else {
+                    state.projectionMode = localStorage.getItem('il_sole_proj') === '1';
+                }
+            } catch (e) {}
 
             // --- RIFERIMENTI DOM ---
             const container = document.getElementById('canvas-container');
@@ -1456,7 +1467,7 @@
                 if (z < 0.28) {
                     regimeBadge.textContent = T('1. Tubo Intero (Macro)', '1. Full Flux Tube (Macro)');
                     regimeBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
-                    physicsDescription.innerHTML = T('Dalla <strong>Sezione Iniziazione (Fotosfera Sx, l = 0)</strong> emergono a velocità d\'arco uniforme <strong>6 protoni (linee verdi)</strong> e <strong>6 elettroni (linee viola)</strong> che rientrano nella <strong>Sezione Entrata (Fotosfera Dx, l = 1)</strong>.', 'From the <strong>Initiation Section (Left Photosphere, l = 0)</strong>, <strong>6 protons (green guide lines)</strong> and <strong>6 electrons (purple guide lines)</strong> emerge at uniform arc speed and re-enter the <strong>Entry Section (Right Photosphere, l = 1)</strong>.');
+                    physicsDescription.innerHTML = T('Dalla <strong>Sezione Iniziazione (Fotosfera Sx, l = 0)</strong> emergono a velocità d\'arco uniforme <strong>6 protoni (linee verdi)</strong> e <strong>6 elettroni (linee viola)</strong> che rientrano nella <strong>Sezione Entrata (Fotosfera Dx, l = 1)</strong>.', 'Under the <strong>Lorentz force F⃗<sub>L</sub> = q (v⃗ × B⃗)</strong>, <strong>6 protons (p⁺, clockwise along B⃗)</strong> and <strong>6 electrons (e⁻, counter-clockwise along B⃗)</strong> spiral along field lines from the <strong>Initiation Section (Left Photosphere, l = 0)</strong> to the <strong>Entry Section (Right Photosphere, l = 1)</strong>.');
                 } else if (state.focusTargetType === 'proton' && z >= 0.55) {
                     regimeBadge.textContent = T('3. Focus Protone (p⁺)', '3. Proton Focus (p⁺)');
                     regimeBadge.className = 'px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
@@ -1653,6 +1664,31 @@
                 state.showBVector = e.target.checked;
                 updateIsolatedBVector();
             });
+
+            const chkProj = document.getElementById('chk-projection-mode');
+            function applyProjStyle() {
+                const thick = !!state.projectionMode;
+                if (tubeOuterMat) tubeOuterMat.opacity = thick ? 0.22 : 0.14;
+                if (tubeWireMat) tubeWireMat.opacity = thick ? 0.15 : 0.06;
+                outerFieldLinesGroup.children.forEach(function (ln, idx) {
+                    if (ln.material) ln.material.opacity = thick ? 0.58 : (idx < 8 ? 0.28 : 0.16);
+                });
+                WAVES.forEach(function (w) {
+                    w.particles.forEach(function (p) {
+                        p.guideLine.material.opacity = thick ? 0.95 : 0.88;
+                        p.helixLine.material.opacity = thick ? 1.0 : 0.96;
+                    });
+                });
+            }
+            if (chkProj) {
+                chkProj.checked = state.projectionMode;
+                chkProj.addEventListener('change', function (e) {
+                    state.projectionMode = !!e.target.checked;
+                    try { localStorage.setItem('il_sole_proj', state.projectionMode ? '1' : '0'); } catch (err) {}
+                    applyProjStyle();
+                });
+                applyProjStyle();
+            }
 
             const togglePanelBtn = document.getElementById('toggle-panel-btn');
             const controlsBody = document.getElementById('controls-body');
