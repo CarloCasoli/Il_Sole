@@ -206,8 +206,8 @@ let sweeping = false;
 let sweepDir = 1;
 let lastTime = performance.now();
 
-// Approssimazione razionale liscia (Humlicek w4) per Re[w(z)] = H(a, v),
-// priva di aliasing o oscillazioni a griglia anche per valori molto piccoli di a.
+// Quadratura trapezoidale troncata su [-8, 8] (passo 0.25) per la parte reale di w(z) = H(a, x),
+// con ramo asintotico per |x| > 6 o y > 6. Adatta alla resa grafica; non è Humlicek w4.
 function voigtH(a, v) {
   if (a <= 1e-6) return Math.exp(-v * v);
   const x = Math.abs(v);
